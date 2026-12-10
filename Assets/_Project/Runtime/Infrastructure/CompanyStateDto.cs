@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace RD.Corporation
 {
@@ -13,10 +14,13 @@ namespace RD.Corporation
 		public int Seed;
 		public List<RandomStreamCursor> RandomCursors = new();
 		public int NextOrderId;
+		// Fields below preserve the version 1–6 save shape.
 		public long Cash;
 		public long Debt;
 		public long Receipts;
 		public long Payments;
+		public List<LegacyLedgerEntryDto> Ledger = new();
+		public FinanceState Finance = new();
 		public int Reputation;
 		public bool HasQaStand;
 		public bool Expanded;
@@ -25,6 +29,10 @@ namespace RD.Corporation
 		public int PositivePeriods;
 		public int LastOperatingProfit;
 		public int CompletedMigrations;
+		public long RestructuringEndsAt;
+		public long RescueCooldownEndsAt;
+		public int RescuesThisCrisis;
+		public bool IsBankrupt;
 		public int NextOperationId;
 		public int EventHistory;
 		public long NextEventAt;
@@ -36,14 +44,13 @@ namespace RD.Corporation
 		public List<EmployeeState> Employees = new();
 		public List<ModuleState> Modules = new();
 		public List<OrderState> Orders = new();
-		public List<LedgerEntry> Ledger = new();
 
 		public static CompanyStateDto FromState(CompanyState state)
 		{
 			if (state == null)
 				throw new ArgumentNullException(nameof(state));
 
-			return new CompanyStateDto
+			CompanyStateDto dto = new()
 			{
 				Schema = state.Schema,
 				GameSeconds = state.GameSeconds,
@@ -51,10 +58,6 @@ namespace RD.Corporation
 				Seed = state.Seed,
 				RandomCursors = state.RandomCursors,
 				NextOrderId = state.NextOrderId,
-				Cash = state.Cash,
-				Debt = state.Debt,
-				Receipts = state.Receipts,
-				Payments = state.Payments,
 				Reputation = state.Reputation,
 				HasQaStand = state.HasQaStand,
 				Expanded = state.Expanded,
@@ -63,6 +66,10 @@ namespace RD.Corporation
 				PositivePeriods = state.PositivePeriods,
 				LastOperatingProfit = state.LastOperatingProfit,
 				CompletedMigrations = state.CompletedMigrations,
+				RestructuringEndsAt = state.RestructuringEndsAt,
+				RescueCooldownEndsAt = state.RescueCooldownEndsAt,
+				RescuesThisCrisis = state.RescuesThisCrisis,
+				IsBankrupt = state.IsBankrupt,
 				NextOperationId = state.NextOperationId,
 				EventHistory = state.EventHistory,
 				NextEventAt = state.NextEventAt,
@@ -73,9 +80,30 @@ namespace RD.Corporation
 				Furniture = state.Furniture,
 				Employees = state.Employees,
 				Modules = state.Modules,
-				Orders = state.Orders,
-				Ledger = state.Ledger
+				Orders = state.Orders
 			};
+
+			if (state.Schema < CompanySimulation.FinanceSchema)
+			{
+				dto.Cash = state.Finance.Cash;
+				dto.Debt = state.Finance.Debt;
+				dto.Receipts = state.Finance.Receipts;
+				dto.Payments = state.Finance.Payments;
+				dto.Ledger = state.Finance.Transactions?.Select(item => new LegacyLedgerEntryDto
+				{
+					At = item.At,
+					Amount = item.Amount,
+					Reason = item.Reason,
+					OrderId = item.ProjectId
+				}).ToList();
+				dto.Finance = null;
+			}
+			else
+			{
+				dto.Finance = state.Finance;
+			}
+
+			return dto;
 		}
 
 		public CompanyState ToState() => new()
@@ -86,10 +114,7 @@ namespace RD.Corporation
 			Seed = Seed,
 			RandomCursors = RandomCursors,
 			NextOrderId = NextOrderId,
-			Cash = Cash,
-			Debt = Debt,
-			Receipts = Receipts,
-			Payments = Payments,
+			Finance = Schema < CompanySimulation.FinanceSchema ? LegacyFinance() : Finance,
 			Reputation = Reputation,
 			HasQaStand = HasQaStand,
 			Expanded = Expanded,
@@ -98,6 +123,10 @@ namespace RD.Corporation
 			PositivePeriods = PositivePeriods,
 			LastOperatingProfit = LastOperatingProfit,
 			CompletedMigrations = CompletedMigrations,
+			RestructuringEndsAt = RestructuringEndsAt,
+			RescueCooldownEndsAt = RescueCooldownEndsAt,
+			RescuesThisCrisis = RescuesThisCrisis,
+			IsBankrupt = IsBankrupt,
 			NextOperationId = NextOperationId,
 			EventHistory = EventHistory,
 			NextEventAt = NextEventAt,
@@ -108,8 +137,31 @@ namespace RD.Corporation
 			Furniture = Furniture,
 			Employees = Employees,
 			Modules = Modules,
-			Orders = Orders,
-			Ledger = Ledger
+			Orders = Orders
 		};
+
+		private FinanceState LegacyFinance() => new()
+		{
+			Cash = Cash,
+			Debt = Debt,
+			Receipts = Receipts,
+			Payments = Payments,
+			Transactions = Ledger?.Select(item => item == null ? null : new FinanceTransaction
+			{
+				At = item.At,
+				Amount = item.Amount,
+				Reason = item.Reason,
+				ProjectId = item.OrderId
+			}).ToList()
+		};
+	}
+
+	[Serializable]
+	public sealed class LegacyLedgerEntryDto
+	{
+		public long At;
+		public long Amount;
+		public CashReason Reason;
+		public int OrderId;
 	}
 }

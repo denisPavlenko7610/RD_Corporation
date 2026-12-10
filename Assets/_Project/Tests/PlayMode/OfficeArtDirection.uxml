@@ -1,0 +1,65 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="OfficeArtDirection.uss"/>
+    <ui:VisualElement name="shell" class="fixture-shell rd-root">
+        <ui:VisualElement class="fixture-hud fixture-rail">
+            <ui:Label text="RD Corporation" class="fixture-hud-title"/>
+            <ui:Label text="6,000 cr"/>
+            <ui:Label text="−950 cr last month"/>
+            <ui:Label text="Indie · Week 3"/>
+            <ui:Label text="2 / 2 staff"/>
+            <ui:Button text="Inbox · 1" class="fixture-button fixture-inbox"/>
+            <ui:Button text="Pause" class="fixture-button"/>
+            <ui:Button text="1×" class="fixture-button fixture-selected"/>
+            <ui:Button text="2×" class="fixture-button"/>
+            <ui:Button text="4×" class="fixture-button"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="office-workspace" class="fixture-workspace">
+            <ui:VisualElement class="fixture-drawer-backdrop" picking-mode="Ignore"/>
+            <ui:VisualElement name="inspector" class="fixture-panel fixture-inspector">
+                <ui:Label text="Employee" class="fixture-kicker"/>
+                <ui:Label text="Morgan Lee" class="fixture-heading"/>
+                <ui:Label text="Developer · Desk 02" class="fixture-muted"/>
+                <ui:VisualElement class="fixture-divider"/>
+                <ui:Label text="Current assignment" class="fixture-caption"/>
+                <ui:Label text="Signal Yard · Gameplay"/>
+                <ui:Button text="Focus camera" class="fixture-button fixture-secondary"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="projects" class="fixture-panel fixture-drawer">
+                <ui:Label text="Projects" class="fixture-heading"/>
+                <ui:VisualElement class="fixture-card">
+                    <ui:Label text="Active project" class="fixture-kicker"/>
+                    <ui:Label text="Signal Yard" class="fixture-heading"/>
+                    <ui:Label text="Tiny · PC · Simulation" class="fixture-muted"/>
+                    <ui:VisualElement class="fixture-track">
+                        <ui:VisualElement class="fixture-progress"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Production · 28 / 40 WU" class="fixture-caption"/>
+                    <ui:Label text="! QA station occupied" class="fixture-warning"/>
+                    <ui:Button name="open-modal" text="Review priority" class="fixture-button fixture-primary"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="dock" class="fixture-dock fixture-rail">
+            <ui:Button text="Projects" icon-image="/Assets/_Project/UI/Icons/orders.png"
+                       class="fixture-button fixture-selected"/>
+            <ui:Button text="Games" text-tooltip="Games" class="fixture-button"/>
+            <ui:Button text="Team" icon-image="/Assets/_Project/UI/Icons/team.png" class="fixture-button"/>
+            <ui:Button text="Build" icon-image="/Assets/_Project/UI/Icons/build.png" class="fixture-button"/>
+            <ui:Button text="Tech" icon-image="/Assets/_Project/UI/Icons/platform.png" class="fixture-button"/>
+            <ui:Button text="Market" icon-image="/Assets/_Project/UI/Icons/trend.png" class="fixture-button"/>
+            <ui:Button text="Finance" icon-image="/Assets/_Project/UI/Icons/coin.png" class="fixture-button"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="modal-scrim" class="fixture-scrim">
+            <ui:VisualElement name="modal" class="fixture-panel fixture-modal">
+                <ui:Label text="Project priority" class="fixture-kicker"/>
+                <ui:Label text="Prioritize Signal Yard?" class="fixture-heading"/>
+                <ui:Label text="Signal Yard will move ahead of the other project in the QA queue."
+                          class="fixture-muted"/>
+                <ui:VisualElement class="fixture-modal-actions">
+                    <ui:Button name="cancel-modal" text="Cancel" class="fixture-button fixture-secondary"/>
+                    <ui:Button name="confirm-modal" text="Change priority" class="fixture-button fixture-primary"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

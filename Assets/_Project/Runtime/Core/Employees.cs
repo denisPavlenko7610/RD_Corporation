@@ -55,8 +55,8 @@ namespace RD.Corporation
 	{
 		private static readonly EmployeeDefinition[] Definitions =
 		{
-			new(1, EmployeeRole.Generalist, EmployeeTrait.Mentor, 1, 60, 0),
-			new(2, EmployeeRole.Developer, EmployeeTrait.Focus, 1, 60, 0),
+			new(1, EmployeeRole.Generalist, EmployeeTrait.Mentor, 1, 350, 0),
+			new(2, EmployeeRole.Developer, EmployeeTrait.Focus, 1, 350, 0),
 			new(3, EmployeeRole.Tester, EmployeeTrait.Quality, 2, 90, 180),
 			new(4, EmployeeRole.Generalist, EmployeeTrait.Mentor, 2, 110, 270),
 			new(5, EmployeeRole.Developer, EmployeeTrait.Focus, 3, 145, 350),

@@ -1,0 +1,1036 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21ae60fbd93e7c943ade21867888c158, type: 3}
+  m_Name: ContentDefinitions
+  m_EditorClassIdentifier: RD.Corporation.Runtime::RD.Corporation.ContentDefinitionsAsset
+  _offices:
+  - Id: garage
+    NameKey: office.garage
+    MinimumEraId: indie
+    Demo: 1
+    Width: 9
+    Depth: 6
+    MoveCost: 0
+    MonthlyCost: 250
+    Capacity: 6
+    MinimumReputation: 0
+    PowerCapacity: 4
+    EntranceX: 2
+    EntranceZ: 1
+    ReservedEntranceRotation: 0
+  - Id: loft
+    NameKey: office.loft
+    MinimumEraId: professional
+    Demo: 0
+    Width: 12
+    Depth: 8
+    MoveCost: 3500
+    MonthlyCost: 550
+    Capacity: 12
+    MinimumReputation: 10
+    PowerCapacity: 10
+    EntranceX: 5
+    EntranceZ: 1
+    ReservedEntranceRotation: 0
+  - Id: studio
+    NameKey: office.studio
+    MinimumEraId: professional
+    Demo: 0
+    Width: 16
+    Depth: 10
+    MoveCost: 12000
+    MonthlyCost: 1200
+    Capacity: 20
+    MinimumReputation: 25
+    PowerCapacity: 22
+    EntranceX: 7
+    EntranceZ: 1
+    ReservedEntranceRotation: 0
+  - Id: hq
+    NameKey: office.hq
+    MinimumEraId: hybrid
+    Demo: 0
+    Width: 20
+    Depth: 14
+    MoveCost: 35000
+    MonthlyCost: 2500
+    Capacity: 42
+    MinimumReputation: 60
+    PowerCapacity: 48
+    EntranceX: 9
+    EntranceZ: 1
+    ReservedEntranceRotation: 0
+  _furniture:
+  - Id: desk
+    NameKey: furniture.desk
+    MinimumEraId: indie
+    Demo: 1
+    Cost: 300
+    Width: 1
+    Depth: 1
+    DeskSlots: 1
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.desk
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: dev_workstation
+    NameKey: furniture.dev_workstation
+    MinimumEraId: indie
+    Demo: 1
+    Cost: 650
+    Width: 1
+    Depth: 1
+    DeskSlots: 1
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 1
+    EquipmentRateBasisPoints: 12000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.dev_workstation
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: art_desk
+    NameKey: furniture.art_desk
+    MinimumEraId: professional
+    Demo: 0
+    Cost: 750
+    Width: 1
+    Depth: 1
+    DeskSlots: 1
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 1
+    EquipmentRateBasisPoints: 12000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.art_desk
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: qa_stand
+    NameKey: furniture.qa_stand
+    MinimumEraId: indie
+    Demo: 1
+    Cost: 450
+    Width: 1
+    Depth: 2
+    DeskSlots: 0
+    QaSlots: 1
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 1
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.qa_stand
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: meeting_table
+    NameKey: furniture.meeting_table
+    MinimumEraId: indie
+    Demo: 1
+    Cost: 650
+    Width: 2
+    Depth: 2
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.meeting_table
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: planning_board
+    NameKey: furniture.planning_board
+    MinimumEraId: indie
+    Demo: 1
+    Cost: 240
+    Width: 1
+    Depth: 1
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.planning_board
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: kitchen
+    NameKey: furniture.kitchen
+    MinimumEraId: indie
+    Demo: 1
+    Cost: 500
+    Width: 2
+    Depth: 1
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.kitchen
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: quiet_booth
+    NameKey: furniture.quiet_booth
+    MinimumEraId: professional
+    Demo: 0
+    Cost: 500
+    Width: 1
+    Depth: 2
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.quiet_booth
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: partition
+    NameKey: furniture.partition
+    MinimumEraId: indie
+    Demo: 1
+    Cost: 100
+    Width: 1
+    Depth: 1
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.partition
+    ApproachSide: 0
+    BlocksWalk: 1
+  - Id: sofa
+    NameKey: furniture.sofa
+    MinimumEraId: indie
+    Demo: 1
+    Cost: 300
+    Width: 2
+    Depth: 1
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.sofa
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: plant
+    NameKey: furniture.plant
+    MinimumEraId: indie
+    Demo: 1
+    Cost: 80
+    Width: 1
+    Depth: 1
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.plant
+    ApproachSide: 0
+    BlocksWalk: 1
+  - Id: shelf
+    NameKey: furniture.shelf
+    MinimumEraId: professional
+    Demo: 0
+    Cost: 200
+    Width: 1
+    Depth: 1
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.shelf
+    ApproachSide: 0
+    BlocksWalk: 1
+  - Id: decoration
+    NameKey: furniture.decoration
+    MinimumEraId: professional
+    Demo: 0
+    Cost: 100
+    Width: 1
+    Depth: 1
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.decoration
+    ApproachSide: 0
+    BlocksWalk: 0
+  - Id: training
+    NameKey: furniture.training
+    MinimumEraId: indie
+    Demo: 1
+    Cost: 600
+    Width: 1
+    Depth: 2
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 1
+    SupportSlots: 0
+    PrefabId: furniture.training
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: support
+    NameKey: furniture.support
+    MinimumEraId: professional
+    Demo: 0
+    Cost: 420
+    Width: 1
+    Depth: 2
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 1
+    PrefabId: furniture.support
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: marketing
+    NameKey: furniture.marketing
+    MinimumEraId: professional
+    Demo: 0
+    Cost: 600
+    Width: 1
+    Depth: 1
+    DeskSlots: 1
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 1
+    EquipmentRateBasisPoints: 11000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.marketing
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: rack
+    NameKey: furniture.rack
+    MinimumEraId: ai
+    Demo: 0
+    Cost: 1500
+    Width: 1
+    Depth: 2
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 1
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.rack
+    ApproachSide: 0
+    BlocksWalk: 1
+  - Id: local_ai_server
+    NameKey: furniture.local_ai_server
+    MinimumEraId: ai
+    Demo: 0
+    Cost: 4000
+    Width: 1
+    Depth: 2
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 4
+    ChargeSlots: 0
+    PowerDraw: 3
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.local_ai_server
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: charge_station
+    NameKey: furniture.charge_station
+    MinimumEraId: hybrid
+    Demo: 0
+    Cost: 900
+    Width: 1
+    Depth: 2
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 2
+    PowerDraw: 2
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.charge_station
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: robot_service
+    NameKey: furniture.robot_service
+    MinimumEraId: hybrid
+    Demo: 0
+    Cost: 1200
+    Width: 2
+    Depth: 2
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 2
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.robot_service
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: premium_desk
+    NameKey: furniture.premium_desk
+    MinimumEraId: hybrid
+    Demo: 0
+    Cost: 1500
+    Width: 1
+    Depth: 1
+    DeskSlots: 1
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 2
+    EquipmentRateBasisPoints: 14000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.premium_desk
+    ApproachSide: 1
+    BlocksWalk: 1
+  - Id: trophy
+    NameKey: furniture.trophy
+    MinimumEraId: professional
+    Demo: 0
+    Cost: 300
+    Width: 1
+    Depth: 1
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.trophy
+    ApproachSide: 0
+    BlocksWalk: 1
+  - Id: poster
+    NameKey: furniture.poster
+    MinimumEraId: professional
+    Demo: 0
+    Cost: 80
+    Width: 1
+    Depth: 1
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.poster
+    ApproachSide: 0
+    BlocksWalk: 0
+  - Id: reception
+    NameKey: furniture.reception
+    MinimumEraId: professional
+    Demo: 0
+    Cost: 400
+    Width: 2
+    Depth: 1
+    DeskSlots: 0
+    QaSlots: 0
+    ComputeCapacity: 0
+    ChargeSlots: 0
+    PowerDraw: 0
+    EquipmentRateBasisPoints: 10000
+    TrainingSlots: 0
+    SupportSlots: 0
+    PrefabId: furniture.reception
+    ApproachSide: 1
+    BlocksWalk: 1
+  _furnitureEffects:
+  - FurnitureId: qa_stand
+    Kind: 0
+    TargetId: qa_near_dev
+    RadiusCells: 2
+    AmountBasisPoints: 1000
+  - FurnitureId: kitchen
+    Kind: 1
+    TargetId: human
+    RadiusCells: 3
+    AmountBasisPoints: 500
+  - FurnitureId: quiet_booth
+    Kind: 2
+    TargetId: human
+    RadiusCells: 1
+    AmountBasisPoints: 1000
+  - FurnitureId: partition
+    Kind: 3
+    TargetId: human
+    RadiusCells: 1
+    AmountBasisPoints: 1000
+  - FurnitureId: meeting_table
+    Kind: 4
+    TargetId: design
+    RadiusCells: 2
+    AmountBasisPoints: 1000
+  - FurnitureId: planning_board
+    Kind: 5
+    TargetId: design
+    RadiusCells: 2
+    AmountBasisPoints: 500
+  - FurnitureId: sofa
+    Kind: 6
+    TargetId: human
+    RadiusCells: 1
+    AmountBasisPoints: 1000
+  - FurnitureId: plant
+    Kind: 1
+    TargetId: human
+    RadiusCells: 2
+    AmountBasisPoints: 200
+  - FurnitureId: trophy
+    Kind: 1
+    TargetId: human
+    RadiusCells: 2
+    AmountBasisPoints: 200
+  _startingFurniture:
+  - InstanceId: 1
+    FurnitureId: desk
+    X: 1
+    Z: 4
+    Rotation: 0
+    PaidCost: 300
+  - InstanceId: 2
+    FurnitureId: desk
+    X: 3
+    Z: 4
+    Rotation: 0
+    PaidCost: 300
+  - InstanceId: 3
+    FurnitureId: qa_stand
+    X: 7
+    Z: 2
+    Rotation: 0
+    PaidCost: 450
+  _startingEmployees:
+  - InstanceId: 1
+    RoleId: generalist
+    DeskInstanceId: 1
+    SkillLevel: 2
+    Salary: 350
+    Motivation: 80
+    Fatigue: 0
+    TraitId: adaptive
+  - InstanceId: 2
+    RoleId: programmer
+    DeskInstanceId: 2
+    SkillLevel: 2
+    Salary: 350
+    Motivation: 80
+    Fatigue: 0
+    TraitId: prototyper
+  _workPackages:
+  - Id: design
+    NameKey: ui.work.design
+    RequiredResource: 1
+    HumanRequired: 1
+  - Id: programming
+    NameKey: ui.work.programming
+    RequiredResource: 1
+    HumanRequired: 1
+  - Id: art
+    NameKey: ui.work.art
+    RequiredResource: 1
+    HumanRequired: 1
+  - Id: qa
+    NameKey: ui.work.qa
+    RequiredResource: 2
+    HumanRequired: 0
+  - Id: support
+    NameKey: ui.work.support
+    RequiredResource: 1
+    HumanRequired: 0
+  - Id: marketing
+    NameKey: ui.work.marketing
+    RequiredResource: 1
+    HumanRequired: 1
+  - Id: build
+    NameKey: ui.work.build
+    RequiredResource: 1
+    HumanRequired: 0
+  - Id: research
+    NameKey: ui.work.research
+    RequiredResource: 1
+    HumanRequired: 1
+  - Id: ai_review
+    NameKey: ui.work.ai_review
+    RequiredResource: 1
+    HumanRequired: 1
+  - Id: maintenance
+    NameKey: ui.work.maintenance
+    RequiredResource: 3
+    HumanRequired: 1
+  - Id: office_service
+    NameKey: ui.work.office_service
+    RequiredResource: 0
+    HumanRequired: 0
+  _balance:
+  - Id: seconds_per_week
+    Value: 20
+    Unit: seconds
+    Source: gdd
+  - Id: weeks_per_month
+    Value: 4
+    Unit: weeks
+    Source: gdd
+  - Id: weeks_per_year
+    Value: 48
+    Unit: weeks
+    Source: gdd
+  - Id: start_year
+    Value: 2015
+    Unit: year
+    Source: gdd
+  - Id: start_cash
+    Value: 6000
+    Unit: credits
+    Source: gdd
+  - Id: start_employee_salary
+    Value: 350
+    Unit: credits/month
+    Source: gdd
+  - Id: office_expansion_cost
+    Value: 1800
+    Unit: credits
+    Source: legacy
+  - Id: office_expansion_reputation
+    Value: 6
+    Unit: points
+    Source: legacy
+  - Id: max_speed
+    Value: 4
+    Unit: multiplier
+    Source: gdd
+  - Id: max_people
+    Value: 30
+    Unit: count
+    Source: gdd
+  - Id: max_robots
+    Value: 12
+    Unit: count
+    Source: gdd
+  - Id: max_teams
+    Value: 3
+    Unit: count
+    Source: gdd
+  - Id: max_demo_people
+    Value: 6
+    Unit: count
+    Source: gdd
+  - Id: max_demo_teams
+    Value: 1
+    Unit: count
+    Source: proposal
+  - Id: max_open_events
+    Value: 2
+    Unit: count
+    Source: gdd
+  - Id: event_global_cooldown
+    Value: 2
+    Unit: weeks
+    Source: gdd
+  - Id: event_target_interval_min
+    Value: 4
+    Unit: weeks
+    Source: gdd
+  - Id: event_target_interval_max
+    Value: 6
+    Unit: weeks
+    Source: gdd
+  - Id: base_work_per_week
+    Value: 8
+    Unit: WU/week
+    Source: gdd
+  - Id: skill_max
+    Value: 5
+    Unit: level
+    Source: gdd
+  - Id: skill_factor_min
+    Value: 8000
+    Unit: bp
+    Source: gdd
+  - Id: skill_factor_max
+    Value: 16000
+    Unit: bp
+    Source: gdd
+  - Id: motivation_factor_min
+    Value: 6000
+    Unit: bp
+    Source: gdd
+  - Id: motivation_factor_max
+    Value: 11000
+    Unit: bp
+    Source: gdd
+  - Id: fatigue_factor_min
+    Value: 6000
+    Unit: bp
+    Source: gdd
+  - Id: fatigue_factor_max
+    Value: 10000
+    Unit: bp
+    Source: gdd
+  - Id: synergy_max
+    Value: 11500
+    Unit: bp
+    Source: gdd
+  - Id: zone_bonus_cap
+    Value: 2500
+    Unit: bp
+    Source: gdd
+  - Id: furniture_resale
+    Value: 5000
+    Unit: bp
+    Source: gdd
+  - Id: debt_repay
+    Value: 2500
+    Unit: bp
+    Source: gdd
+  - Id: contract_advance
+    Value: 2500
+    Unit: bp
+    Source: gdd
+  - Id: contract_late_penalty
+    Value: 2000
+    Unit: bp
+    Source: gdd
+  - Id: new_module_debt
+    Value: 5
+    Unit: points
+    Source: gdd
+  - Id: rush_module_debt
+    Value: 15
+    Unit: points
+    Source: gdd
+  - Id: refactor_debt_reduction
+    Value: 20
+    Unit: points
+    Source: gdd
+  - Id: debt_warn
+    Value: 40
+    Unit: points
+    Source: gdd
+  - Id: debt_critical
+    Value: 70
+    Unit: points
+    Source: gdd
+  - Id: quality_base
+    Value: 40
+    Unit: points
+    Source: gdd
+  - Id: quality_skill_weight
+    Value: 3500
+    Unit: bp
+    Source: gdd
+  - Id: quality_fit_weight
+    Value: 2000
+    Unit: bp
+    Source: gdd
+  - Id: stability_base
+    Value: 50
+    Unit: points
+    Source: gdd
+  - Id: stability_qa_bonus
+    Value: 35
+    Unit: points
+    Source: gdd
+  - Id: stability_debt_weight
+    Value: 4000
+    Unit: bp
+    Source: gdd
+  - Id: stability_bug_weight
+    Value: 5000
+    Unit: bp
+    Source: gdd
+  - Id: review_design_weight
+    Value: 3000
+    Unit: bp
+    Source: gdd
+  - Id: review_tech_weight
+    Value: 2500
+    Unit: bp
+    Source: gdd
+  - Id: review_art_weight
+    Value: 2500
+    Unit: bp
+    Source: gdd
+  - Id: review_stability_weight
+    Value: 2000
+    Unit: bp
+    Source: gdd
+  - Id: review_noise_min
+    Value: -3
+    Unit: points
+    Source: gdd
+  - Id: review_noise_max
+    Value: 3
+    Unit: points
+    Source: gdd
+  - Id: sales_factor_min
+    Value: 2500
+    Unit: bp
+    Source: gdd
+  - Id: sales_factor_max
+    Value: 15000
+    Unit: bp
+    Source: gdd
+  - Id: freshness_decay
+    Value: 8200
+    Unit: bp/week
+    Source: gdd
+  - Id: freshness_floor
+    Value: 200
+    Unit: bp
+    Source: gdd
+  - Id: sales_price_min
+    Value: 5
+    Unit: credits
+    Source: gdd
+  - Id: sales_price_max
+    Value: 60
+    Unit: credits
+    Source: gdd
+  - Id: refund_cap
+    Value: 2000
+    Unit: bp
+    Source: gdd
+  - Id: max_dlc_per_game
+    Value: 2
+    Unit: count
+    Source: gdd
+  - Id: max_engine_license
+    Value: 3
+    Unit: count
+    Source: gdd
+  - Id: forecast_short
+    Value: 4
+    Unit: weeks
+    Source: gdd
+  - Id: forecast_long
+    Value: 12
+    Unit: weeks
+    Source: gdd
+  - Id: restructure_duration
+    Value: 8
+    Unit: weeks
+    Source: gdd
+  - Id: rescue_cash_threshold
+    Value: 500
+    Unit: credits
+    Source: gdd
+  - Id: rescue_reward
+    Value: 900
+    Unit: credits
+    Source: gdd
+  - Id: rescue_cooldown
+    Value: 16
+    Unit: weeks
+    Source: gdd
+  - Id: rescue_max_per_crisis
+    Value: 1
+    Unit: count
+    Source: gdd
+  - Id: starting_motivation
+    Value: 80
+    Unit: points
+    Source: proposal
+  - Id: starting_fatigue
+    Value: 0
+    Unit: points
+    Source: proposal
+  - Id: fatigue_work_gain
+    Value: 5
+    Unit: points/week
+    Source: proposal
+  - Id: fatigue_rest_recovery
+    Value: 20
+    Unit: points/week
+    Source: proposal
+  - Id: motivation_crunch_loss
+    Value: 8
+    Unit: points/week
+    Source: proposal
+  - Id: crunch_max_weeks
+    Value: 2
+    Unit: weeks
+    Source: proposal
+  - Id: crunch_rate_bonus
+    Value: 2500
+    Unit: bp
+    Source: proposal
+  - Id: mentor_training_speed
+    Value: 1500
+    Unit: bp
+    Source: gdd
+  - Id: mentor_capacity_cost
+    Value: 2000
+    Unit: bp
+    Source: proposal
+  - Id: robot_condition_loss
+    Value: 3
+    Unit: points/week
+    Source: proposal
+  - Id: robot_repair_work
+    Value: 8
+    Unit: WU
+    Source: proposal
+  - Id: robot_repair_cost
+    Value: 150
+    Unit: credits
+    Source: proposal
+  - Id: robot_repair_restore
+    Value: 60
+    Unit: points
+    Source: proposal
+  - Id: release_first_sales_delay
+    Value: 1
+    Unit: weeks
+    Source: gdd
+  - Id: archive_history_weeks
+    Value: 104
+    Unit: weeks
+    Source: proposal
+  - Id: ledger_history_limit
+    Value: 2048
+    Unit: count
+    Source: proposal
+  - Id: loan_term
+    Value: 48
+    Unit: weeks
+    Source: gdd
+  - Id: loan_limit
+    Value: 10000
+    Unit: credits
+    Source: proposal
+  - Id: loan_interest_total
+    Value: 1000
+    Unit: bp
+    Source: proposal
+  - Id: support_backlog_cap
+    Value: 120
+    Unit: WU
+    Source: proposal
+  - Id: support_base_weekly
+    Value: 1
+    Unit: WU
+    Source: proposal
+  - Id: support_debt_divisor
+    Value: 20
+    Unit: points
+    Source: proposal
+  - Id: fan_inheritance
+    Value: 3500
+    Unit: bp
+    Source: proposal
+  - Id: franchise_fatigue_per_sequel
+    Value: 700
+    Unit: bp
+    Source: proposal
+  - Id: publisher_max_share
+    Value: 3000
+    Unit: bp
+    Source: proposal
+  - Id: marketing_awareness_cap
+    Value: 15000
+    Unit: bp
+    Source: proposal
+  - Id: marketing_decay
+    Value: 9000
+    Unit: bp/week
+    Source: proposal
+  - Id: market_saturation_decay
+    Value: 9000
+    Unit: bp/week
+    Source: proposal
+  - Id: market_rival_releases_month_max
+    Value: 2
+    Unit: count
+    Source: gdd
+  - Id: market_trend_min
+    Value: 7500
+    Unit: bp
+    Source: proposal
+  - Id: market_trend_max
+    Value: 12500
+    Unit: bp
+    Source: proposal
+  - Id: market_trend_step_max
+    Value: 500
+    Unit: bp
+    Source: proposal
+  - Id: ai_review_rush_debt
+    Value: 10
+    Unit: points
+    Source: proposal
+  - Id: ai_local_upkeep
+    Value: 100
+    Unit: credits/month
+    Source: proposal
+  - Id: ai_cloud_capacity
+    Value: 4
+    Unit: units
+    Source: proposal

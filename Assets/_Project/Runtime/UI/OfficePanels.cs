@@ -43,6 +43,7 @@ namespace RD.Corporation
 			{
 				Button tab = _root.Q<Button>("tab-" + name);
 				tab.text = _text.Get("tab-" + name);
+				tab.focusable = true;
 				tab.clicked += () => SelectTab(name);
 				VisualElement badge = new() { pickingMode = PickingMode.Ignore };
 				badge.AddToClassList("tab-badge");
@@ -51,6 +52,8 @@ namespace RD.Corporation
 				_badges[name] = badge;
 			}
 
+			_root.RegisterCallback<NavigationMoveEvent>(OnTabNavigationMove, TrickleDown.TrickleDown);
+			_root.RegisterCallback<KeyDownEvent>(OnTabKeyDown, TrickleDown.TrickleDown);
 			SelectTab("orders");
 		}
 
@@ -126,7 +129,9 @@ namespace RD.Corporation
 				VisualElement pane = _root.Q(name == "orders" ? "ordersPane" : name);
 				bool selected = name == key;
 				pane.style.display = selected ? DisplayStyle.Flex : DisplayStyle.None;
-				_root.Q<Button>("tab-" + name).EnableInClassList("tab-selected", selected);
+				Button tab = _root.Q<Button>("tab-" + name);
+				tab.EnableInClassList("tab-selected", selected);
+				tab.tabIndex = selected ? 0 : -1;
 				_root.Q("panelGlyph").EnableInClassList("icon-" + name, selected);
 				if (selected)
 					OfficeUi.Pulse(pane, "pane-enter", 30);
@@ -137,6 +142,59 @@ namespace RD.Corporation
 
 			if (_state != null)
 				Render(_state, _report);
+		}
+
+		private void OnTabNavigationMove(NavigationMoveEvent evt)
+		{
+			int current = TabIndex(evt.target as VisualElement);
+			if (current < 0)
+				return;
+
+			int next = evt.direction switch
+			{
+				NavigationMoveEvent.Direction.Left => (current + _tabs.Length - 1) % _tabs.Length,
+				NavigationMoveEvent.Direction.Right => (current + 1) % _tabs.Length,
+				_ => -1
+			};
+			SelectTabFromKeyboard(next, evt);
+		}
+
+		private void OnTabKeyDown(KeyDownEvent evt)
+		{
+			if (TabIndex(evt.target as VisualElement) < 0)
+				return;
+
+			int next = evt.keyCode switch
+			{
+				KeyCode.Home => 0,
+				KeyCode.End => _tabs.Length - 1,
+				_ => -1
+			};
+			SelectTabFromKeyboard(next, evt);
+		}
+
+		private int TabIndex(VisualElement target)
+		{
+			while (target != null && target != _root)
+			{
+				if (target.name.StartsWith("tab-", StringComparison.Ordinal))
+					return Array.IndexOf(_tabs, target.name.Substring("tab-".Length));
+				target = target.parent;
+			}
+
+			return -1;
+		}
+
+		private void SelectTabFromKeyboard(int next, EventBase evt)
+		{
+			if (next < 0)
+				return;
+
+			evt.PreventDefault();
+			evt.StopPropagation();
+			string target = _tabs[next];
+			SelectTab(target);
+			_root.Q<Button>("tab-" + target).Focus();
 		}
 
 		private void Draw()
@@ -264,7 +322,7 @@ namespace RD.Corporation
 						}
 					}
 				);
-				dismiss.AddToClassList("danger");
+				dismiss.AddToClassList("rd-button--destructive");
 				actions.Add(dismiss);
 			}
 
@@ -308,17 +366,22 @@ namespace RD.Corporation
 			return card;
 		}
 
-		private static VisualElement StatusLine(string text, string tone)
+		private static OfficeStatusChip StatusLine(string text, string tone)
 		{
-			VisualElement row = OfficeUi.Row("status-row");
-			VisualElement dot = new() { pickingMode = PickingMode.Ignore };
-			dot.AddToClassList("status-dot");
-			if (tone != "idle")
-				dot.AddToClassList("status-dot-" + tone);
+			string icon = tone switch
+			{
+				"train" => "flask",
+				"busy" => "clock",
+				_ => "check"
+			};
+			OfficeStatusTone status = tone switch
+			{
+				"train" => OfficeStatusTone.Info,
+				"busy" => OfficeStatusTone.Warning,
+				_ => OfficeStatusTone.Success
+			};
 
-			row.Add(dot);
-			row.Add(Detail(text, "card-text-inline"));
-			return row;
+			return new OfficeStatusChip(text, icon, status) { name = "staff-status" };
 		}
 
 		private void DrawBuild(VisualElement panel)
@@ -342,16 +405,16 @@ namespace RD.Corporation
 					"expand-office",
 					_text.Get(
 						"expansion",
-						CompanySimulation.ExpansionPrice,
-						CompanySimulation.ExpansionReputation
+						_state.ExpansionCost,
+						_state.ExpansionReputationRequired
 					),
 					() => _commit(new ExpandOfficeCommand()),
 					true
 				);
 				expand.AddToClassList("wide");
 				expand.SetEnabled(
-					_state.Reputation >= CompanySimulation.ExpansionReputation &&
-					_state.Cash >= CompanySimulation.ExpansionPrice
+					_state.Reputation >= _state.ExpansionReputationRequired &&
+					_state.Cash >= _state.ExpansionCost
 				);
 				panel.Add(expand);
 			}
@@ -377,7 +440,7 @@ namespace RD.Corporation
 				tile.EnableInClassList("tile-selected", _draft?.Kind == kind && _draft.Id == 0);
 				tile.Add(OfficeUi.Text(_text.Get("mark-" + kind), "tile-mark"));
 				tile.Add(OfficeUi.Text(_text.Get(kind.ToString()), "tile-name"));
-				tile.Add(OfficeUi.Text(_text.Get("priceChip", OfficeGrid.Price(kind)), "tile-price"));
+				tile.Add(OfficeUi.Text(_text.Get("priceChip", _state.FurniturePrice(kind)), "tile-price"));
 				catalogue.Add(tile);
 			}
 
@@ -426,14 +489,14 @@ namespace RD.Corporation
 				);
 				Button sell = Action(
 					"sell-" + existing.Id,
-					_text.Get("sell", existing.PaidPrice / 2),
+					_text.Get("sell", _state.FurnitureSaleValue(existing.PaidPrice)),
 					() =>
 					{
 						_selected = 0;
 						_commit(new SellFurnitureCommand(existing.Id));
 					}
 				);
-				sell.AddToClassList("danger");
+				sell.AddToClassList("rd-button--destructive");
 				sell.SetEnabled(!_state.Employees.Any(worker => worker.DeskId == existing.Id));
 				actions.Add(sell);
 			}
@@ -459,7 +522,7 @@ namespace RD.Corporation
 				panel,
 				_text.Get(_draft.Kind.ToString()),
 				"draft-card",
-				_text.Get("placementCost", _draft.Id == 0 ? OfficeGrid.Price(_draft.Kind) : 0),
+				_text.Get("placementCost", _draft.Id == 0 ? _state.FurniturePrice(_draft.Kind) : 0),
 				mark,
 				accent: "card-accent"
 			);
@@ -619,8 +682,8 @@ namespace RD.Corporation
 			SetBadge(
 				"build",
 				!state.Expanded &&
-				state.Reputation >= CompanySimulation.ExpansionReputation &&
-				state.Cash >= CompanySimulation.ExpansionPrice
+				state.Reputation >= state.ExpansionReputationRequired &&
+				state.Cash >= state.ExpansionCost
 			);
 			SetBadge("platform", state.Modules.Any(module => module.Debt >= 60));
 		}
@@ -679,10 +742,12 @@ namespace RD.Corporation
 
 		private static Button Action(string name, string title, Action action, bool primary = false)
 		{
-			Button button = new(action) { name = name, text = title };
-			button.AddToClassList("action");
-			button.EnableInClassList("primary", primary);
-			return button;
+			return OfficeUi.ActionButton(
+				name,
+				title,
+				action,
+				primary ? OfficeButtonVariant.Primary : OfficeButtonVariant.Secondary
+			);
 		}
 	}
 }

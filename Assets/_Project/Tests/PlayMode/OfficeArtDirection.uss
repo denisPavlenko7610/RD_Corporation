@@ -1,0 +1,210 @@
+.fixture-shell {
+    --shell: var(--rd-color-shell);
+    --shell-text: var(--rd-color-shell-text);
+    --surface: var(--rd-color-surface);
+    --raised: var(--rd-color-surface-raised);
+    --muted-surface: var(--rd-color-surface-muted);
+    --ink: var(--rd-color-text);
+    --muted-ink: var(--rd-color-text-muted);
+    --border: var(--rd-color-border);
+    --primary: var(--rd-color-primary);
+    --primary-hover: var(--rd-color-primary-hover);
+    --selected: var(--rd-color-selection);
+    --warning: var(--rd-color-warning);
+    --focus: var(--rd-color-focus);
+    flex-grow: 1;
+    font-size: 16px;
+    color: var(--ink);
+}
+
+.fixture-rail {
+    background-color: var(--shell);
+    color: var(--shell-text);
+    min-height: 64px;
+    padding: 8px 16px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.fixture-hud > Label {
+    margin-right: 20px;
+}
+
+.fixture-hud-title {
+    font-size: 23px;
+    -unity-font-style: bold;
+}
+
+.fixture-inbox {
+    margin-left: auto;
+}
+
+.fixture-workspace {
+    position: relative;
+    flex-grow: 1;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 16px;
+}
+
+.fixture-drawer-backdrop {
+    position: absolute;
+    left: 68.75%;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    border-left-width: 1px;
+    border-left-color: var(--border);
+    background-color: var(--muted-surface);
+}
+
+.fixture-panel {
+    padding: 20px;
+    background-color: var(--surface);
+    border-radius: 14px;
+}
+
+.fixture-inspector {
+    width: 304px;
+    align-self: flex-start;
+}
+
+.fixture-drawer {
+    width: 30%;
+    align-self: flex-start;
+}
+
+.fixture-compact .fixture-inspector {
+    width: 240px;
+}
+
+.fixture-card {
+    margin-top: 12px;
+    padding: 16px;
+    border-radius: 10px;
+    background-color: var(--raised);
+}
+
+.fixture-heading {
+    font-size: 24px;
+    -unity-font-style: bold;
+    white-space: normal;
+    margin-bottom: 6px;
+}
+
+.fixture-kicker {
+    color: var(--muted-ink);
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.fixture-muted {
+    color: var(--muted-ink);
+    white-space: normal;
+}
+
+.fixture-caption {
+    font-size: 14px;
+    -unity-font-style: bold;
+}
+
+.fixture-divider {
+    height: 1px;
+    background-color: var(--border);
+    margin: 12px 0;
+}
+
+.fixture-warning {
+    color: var(--warning);
+    white-space: normal;
+    margin: 6px 0;
+}
+
+.fixture-track {
+    height: 8px;
+    background-color: var(--muted-surface);
+    border-radius: 6px;
+    margin: 14px 0 8px;
+}
+
+.fixture-progress {
+    width: 70%;
+    height: 100%;
+    background-color: var(--primary);
+    border-radius: 6px;
+}
+
+.fixture-button {
+    min-height: 40px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    border-width: 2px;
+    border-color: var(--border);
+    background-color: var(--surface);
+    color: var(--ink);
+    font-size: 15px;
+}
+
+.fixture-button:hover, .fixture-secondary:hover {
+    background-color: var(--muted-surface);
+}
+
+.fixture-rail .fixture-button {
+    margin-right: 4px;
+}
+
+.fixture-button.fixture-selected {
+    background-color: var(--selected);
+    border-color: var(--selected);
+    -unity-font-style: bold;
+}
+
+.fixture-secondary {
+    margin-top: 8px;
+}
+
+.fixture-primary {
+    min-height: 44px;
+    margin-top: 8px;
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: var(--raised);
+    -unity-font-style: bold;
+}
+
+.fixture-primary:hover {
+    background-color: var(--primary-hover);
+}
+
+.fixture-button:focus {
+    border-color: var(--focus);
+}
+
+.fixture-dock {
+    justify-content: center;
+}
+
+.fixture-dock .fixture-button {
+    min-width: 112px;
+}
+
+.fixture-scrim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(24, 36, 44, 0.45);
+}
+
+.fixture-modal {
+    width: 480px;
+}
+
+.fixture-modal-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 12px;
+}

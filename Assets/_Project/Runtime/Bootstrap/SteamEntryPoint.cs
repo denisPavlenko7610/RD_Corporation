@@ -185,7 +185,8 @@ namespace RD.Corporation
 		{
 			string name = _companyName.value?.Trim();
 			long utcSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-			CompanyState state = CompanySimulation.Create(utcSeconds, unchecked((int)utcSeconds));
+			CompanyBalance balance = SimulationTimeConfig.Load().Balance;
+			CompanyState state = CompanySimulation.Create(utcSeconds, unchecked((int)utcSeconds), balance);
 			_busy = true;
 			_createSlotButton.SetEnabled(false);
 			try

@@ -44,8 +44,7 @@ namespace RD.Corporation
 				bool complete = _state.Chapter switch
 				{
 					CampaignChapter.Atelier => ReleasedContracts >= 2 && ReleasedReuse,
-					CampaignChapter.ProductStudio => ActiveClients >= 2 && _state.Expanded && _state.PositivePeriods >= 2
-						&& DeliveredIn(District.NorthMarket),
+					CampaignChapter.ProductStudio => ActiveClients >= 2 && _state.Expanded && DeliveredIn(District.NorthMarket),
 					CampaignChapter.DistrictPlatform => PublishedCapabilities >= 3 && ActiveClients >= 4 && _state.CompletedMigrations > 0
 						&& DeliveredIn(District.QuietQuay),
 					_ => false
@@ -116,10 +115,10 @@ namespace RD.Corporation
 				order.LegacyOffer = true;
 
 			// Only settled periods present in the ledger can be carried forward.
-			long period = _state.GameSeconds / PeriodSeconds * PeriodSeconds;
-			foreach (long at in new[] { period, period - PeriodSeconds })
+			long period = _state.GameSeconds / SettlementPeriodSeconds * SettlementPeriodSeconds;
+			foreach (long at in new[] { period, period - SettlementPeriodSeconds })
 			{
-				List<LedgerEntry> entries = _state.Ledger.Where(item => item.At == at).ToList();
+				List<FinanceTransaction> entries = _state.Finance.Transactions.Where(item => item.At == at).ToList();
 				if (!entries.Any(item => item.Reason == CashReason.Payroll) || !entries.Any(item => item.Reason == CashReason.Rent))
 					break;
 
@@ -132,7 +131,7 @@ namespace RD.Corporation
 				_state.PositivePeriods++;
 			}
 
-			int pilots = _state.Ledger.Count(item => item.Reason == CashReason.EventReward && item.Amount == 240);
+			int pilots = _state.Finance.Transactions.Count(item => item.Reason == CashReason.EventReward && item.Amount == 240);
 			int confirmedPins = _state.Orders.Where(IsClient).Count(order => order.Pins.Any(pin => pin.Version > 1 &&
 				(order.ReusedModules & pin.Capability) == 0));
 			_state.CompletedMigrations = Math.Max(pilots, confirmedPins);

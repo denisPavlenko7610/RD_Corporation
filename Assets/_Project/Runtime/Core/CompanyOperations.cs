@@ -12,10 +12,11 @@ namespace RD.Corporation
 
 		public bool Expand()
 		{
-			if (_state.Expanded || _state.Cash < ExpansionPrice || _state.Reputation < ExpansionReputation)
+			if (_state.Expanded || !FinanceSystem.CanSpend(_state.Finance, ExpansionCost) ||
+				_state.Reputation < ExpansionReputationRequired)
 				return false;
 
-			Spend(ExpansionPrice, CashReason.Expansion);
+			Spend(ExpansionCost, CashReason.Expansion);
 			_state.Expanded = true;
 			UpdateCampaign();
 			return true;
@@ -157,8 +158,7 @@ namespace RD.Corporation
 				if (worker == null)
 					break;
 
-				work.Add(new OperationWork(null, client, worker.Id, (EmployeeCatalog.Get(worker.DefinitionId).Role == EmployeeRole.SupportSpecialist ? 8 : 6) *
-					(75 + 25 * EmployeeCatalog.SkillOf(worker))));
+				work.Add(new OperationWork(null, client, worker.Id, SupportWorkRate(worker)));
 				busy.Add(worker.Id);
 				stands--;
 			}

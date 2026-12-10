@@ -86,7 +86,8 @@ namespace RD.Corporation
 			{
 				Func<long> utcNow = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 				CompanySave save = new(Path.Combine(Application.persistentDataPath, _profileFolder));
-				_session = new CompanySession(save, utcNow, SimulationTimeConfig.Load().SecondsPerWeek);
+				SimulationTimeConfig timeConfig = SimulationTimeConfig.Load();
+				_session = new CompanySession(save, utcNow, timeConfig.Balance, useSimulationRunner: false);
 			}
 
 			_session.SnapshotChanged += RenderSnapshot;
@@ -190,7 +191,13 @@ namespace RD.Corporation
 				_root.Q<Button>("districtBadge").clicked += _panels.OpenCity;
 				if (Camera.main != null)
 				{
-					OfficeCameraControls camera = new(Camera.main, _root, _text.Get("cameraReset"));
+					OfficeCameraControls camera = new(
+						Camera.main,
+						_root,
+						_text.Get("cameraZoomIn"),
+						_text.Get("cameraZoomOut"),
+						_text.Get("cameraReset")
+					);
 					camera.CellPicked += _panels.ChooseCell;
 					_employeeMarkers = new OfficeEmployeeMarkers(_root, Camera.main, _layout, _text, OpenEmployee);
 				}
@@ -735,8 +742,11 @@ namespace RD.Corporation
 			RenderTexture target = _panelSettings.targetTexture;
 			float width = target != null ? target.width : Screen.width;
 			float height = target != null ? target.height : Screen.height;
-			float referenceWidth = width < height ? 400f : 1280f;
-			float scale = Mathf.Max(1f, Mathf.Min(width / referenceWidth, height / 720f));
+			bool portrait = width < height;
+			float referenceWidth = portrait ? 400f : 1920f;
+			float referenceHeight = portrait ? 720f : 1080f;
+			float requestedScale = Mathf.Min(width / referenceWidth, height / referenceHeight);
+			float scale = Mathf.Clamp(requestedScale, 1f, 1.5f);
 			if (!Mathf.Approximately(_panelSettings.scale, scale))
 				_panelSettings.scale = scale;
 		}
@@ -773,12 +783,25 @@ namespace RD.Corporation
 			_root.Q<Button>("cancelResetSave").text = _text.Get("resetSaveCancel");
 			_root.Q<Button>("confirmResetSave").text = _text.Get("resetSaveConfirm");
 			SetSaveSettingsStatus(_saveSettingsStatus);
-			_root.Q<Button>("resetCamera").tooltip = _text.Get("cameraReset");
+			SetIconButtonLabel("zoomIn", "cameraZoomIn");
+			SetIconButtonLabel("zoomOut", "cameraZoomOut");
+			SetIconButtonLabel("resetCamera", "cameraReset");
 			_root.Q("statCash").tooltip = _text.Get("statCash");
 			_root.Q("statReputation").tooltip = _text.Get("statReputation");
 			_root.Q("statDebt").tooltip = _text.Get("statDebt");
 			_root.Q("statStaff").tooltip = _text.Get("statStaff");
 			_root.Q("statClock").tooltip = _text.Get("statClock");
+		}
+
+		private void SetIconButtonLabel(string name, string key)
+		{
+			OfficeActionButton button = _root.Q<OfficeActionButton>(name);
+			if (button == null)
+				return;
+
+			string label = _text.Get(key);
+			button.SetLabel(label);
+			button.SetTooltip(label);
 		}
 
 		private void SetDeskEnabled(bool enabled)

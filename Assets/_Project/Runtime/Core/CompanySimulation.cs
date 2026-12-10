@@ -4,13 +4,63 @@ using System.Linq;
 
 namespace RD.Corporation
 {
+	public sealed class RescueRules
+	{
+		public static readonly RescueRules Disabled = new();
+
+		private RescueRules()
+		{
+		}
+
+		public RescueRules(
+			int restructuringWeeks,
+			int cashThreshold,
+			int reward,
+			int cooldownWeeks,
+			int maximumPerCrisis,
+			int secondsPerWeek
+		)
+		{
+			if (restructuringWeeks <= 0)
+				throw new ArgumentOutOfRangeException(nameof(restructuringWeeks));
+			if (cashThreshold < 0)
+				throw new ArgumentOutOfRangeException(nameof(cashThreshold));
+			if (reward <= 0)
+				throw new ArgumentOutOfRangeException(nameof(reward));
+			if (cooldownWeeks < 0)
+				throw new ArgumentOutOfRangeException(nameof(cooldownWeeks));
+			if (maximumPerCrisis <= 0)
+				throw new ArgumentOutOfRangeException(nameof(maximumPerCrisis));
+			if (secondsPerWeek <= 0)
+				throw new ArgumentOutOfRangeException(nameof(secondsPerWeek));
+
+			Enabled = true;
+			CashThreshold = cashThreshold;
+			Reward = reward;
+			MaximumPerCrisis = maximumPerCrisis;
+			RestructuringSeconds = checked((long)restructuringWeeks * secondsPerWeek);
+			CooldownSeconds = checked((long)cooldownWeeks * secondsPerWeek);
+		}
+
+		public int CashThreshold { get; }
+		public int Reward { get; }
+		public int MaximumPerCrisis { get; }
+		public long RestructuringSeconds { get; }
+		public long CooldownSeconds { get; }
+		public bool Enabled { get; }
+	}
+
 	public sealed partial class CompanySimulation
 	{
-		public const int Schema = 6;
-		public const int PeriodSeconds = 600;
+		public const int FinanceSchema = 7;
+		public const int Schema = 9;
+		public const int SecondsPerWeek = 20;
+		public const int WeeksPerMonth = 4;
+		public const int PeriodSeconds = SecondsPerWeek * WeeksPerMonth;
+		public const int StartingCash = 6000;
+		public const int MonthlyRent = 250;
 		public const int OfflineLimitSeconds = 8 * 3600;
 		public const int QaStandPrice = 450;
-		private const int LedgerLimit = 256;
 		private static readonly AdvancePhase[] AdvancePipeline =
 		{
 			AdvancePhase.Completion,
@@ -20,27 +70,125 @@ namespace RD.Corporation
 			AdvancePhase.MarketAndEvents
 		};
 		private readonly CompanyState _state;
+		private readonly RescueRules _rescueRules;
+		private readonly CompanyBalance _balance;
 
 		public CompanySimulation(CompanyState state)
+			: this(state, RescueRules.Disabled, null)
+		{
+		}
+
+		public CompanySimulation(CompanyState state, RescueRules rescueRules)
+			: this(state, rescueRules, null)
+		{
+		}
+
+		public CompanySimulation(CompanyState state, RescueRules rescueRules, CompanyBalance balance)
 		{
 			_state = state ?? throw new ArgumentNullException(nameof(state));
+			_rescueRules = rescueRules ?? throw new ArgumentNullException(nameof(rescueRules));
+			_balance = balance;
 		}
+
+		public int SettlementPeriodSeconds => _balance?.SettlementPeriodSeconds ?? PeriodSeconds;
+		public int MonthlyRentCost => _balance?.MonthlyRent ?? MonthlyRent;
+		public int QaStandCost => FurniturePrice(FurnitureKind.QaStand);
+		public int ExpansionCost => _balance?.ExpansionCost ?? ExpansionPrice;
+		public int ExpansionReputationRequired => _balance?.ExpansionReputationRequired ?? ExpansionReputation;
+		public int DebtRepaymentBasisPoints => _balance?.DebtRepaymentBasisPoints ?? 2500;
+		public int ContractAdvanceBasisPoints => _balance?.ContractAdvanceBasisPoints ?? 2500;
+		public int ContractLatePenaltyBasisPoints => _balance?.ContractLatePenaltyBasisPoints ?? 2000;
+		public int FurnitureResaleBasisPoints => _balance?.FurnitureResaleBasisPoints ?? 5000;
+		public int MentorTrainingSpeedBasisPoints => _balance?.MentorTrainingSpeedBasisPoints ?? 2500;
+		public int BaseWorkPerWeek => _balance?.BaseWorkPerWeek ?? 8;
+		public int FurnitureSaleValue(int paidPrice) => checked((int)((long)paidPrice * FurnitureResaleBasisPoints / 10000));
+
+		public long MonthlySalary(int definitionId) => _balance != null && definitionId <= 2
+			? _balance.StartingEmployeeSalary
+			: EmployeeCatalog.Get(definitionId).Salary;
+
+		public int SupportWorkRate(EmployeeState worker)
+		{
+			EmployeeDefinition definition = EmployeeCatalog.Get(worker.DefinitionId);
+			int roleRate = definition.Role == EmployeeRole.SupportSpecialist
+				? BaseWorkPerWeek
+				: BaseWorkPerWeek * 75 / 100;
+			return roleRate * (75 + 25 * EmployeeCatalog.SkillOf(worker));
+		}
+
+		public int ContractAdvanceAmount(int templateId)
+		{
+			if (!OrderCatalog.IsKnown(templateId))
+				throw new ArgumentOutOfRangeException(nameof(templateId));
+
+			return AdvancePayment(OrderCatalog.Get(templateId));
+		}
+
+		public long TrainingDurationSeconds(bool hasMentor) => hasMentor
+			? checked(90L * 10000 / (10000 + MentorTrainingSpeedBasisPoints))
+			: 90;
+
+		public int FurniturePrice(FurnitureKind kind) => _balance != null && _balance.TryGetFurniturePrice(kind, out int cost)
+			? cost
+			: OfficeGrid.Price(kind);
 
 		public CommandResult ExecuteCommand(CompanyCommand command)
 		{
 			if (command == null)
 				throw new ArgumentNullException(nameof(command));
+			if (_state.IsBankrupt && command is not CloseCompanyCommand)
+				return CommandResult.Rejected("company.closed");
 
 			return command.Execute(this, _state);
 		}
 
+		public bool IsBankrupt => _state.IsBankrupt;
+
+		public int OrderReward(OrderState order)
+		{
+			if (order == null)
+				throw new ArgumentNullException(nameof(order));
+			if (!OrderCatalog.IsKnown(order.TemplateId))
+				throw new ArgumentOutOfRangeException(nameof(order));
+
+			if (order.TemplateId == OrderCatalog.RescueId)
+				return _rescueRules.Enabled ? _rescueRules.Reward : 0;
+
+			return OrderCatalog.Get(order.TemplateId).Price;
+		}
+
+		public bool CanDeclineRescue => !_state.IsBankrupt && IsRescueCrisis() &&
+			_state.RestructuringEndsAt > 0 && _state.GameSeconds >= _state.RestructuringEndsAt;
+
+		public bool CloseCompany()
+		{
+			if (_state.IsBankrupt)
+				return false;
+
+			_state.IsBankrupt = true;
+			_state.Orders.RemoveAll(order => order.TemplateId == OrderCatalog.RescueId && order.Stage == OrderStage.Offered);
+			return true;
+		}
+
+		public bool DeclineRescue()
+		{
+			if (!CanDeclineRescue)
+				return false;
+
+			return CloseCompany();
+		}
+
 		public static CompanyState Create(long utcSeconds, int seed)
+			=> Create(utcSeconds, seed, null);
+
+		public static CompanyState Create(long utcSeconds, int seed, CompanyBalance balance)
 		{
 			CompanyState state = new()
 			{
-				Schema = Schema, UtcSeconds = utcSeconds, Seed = seed, NextOrderId = 1, Cash = 2500
+				Schema = Schema, UtcSeconds = utcSeconds, Seed = seed, NextOrderId = 1
 			};
-			CompanySimulation simulation = new(state);
+			FinanceSystem.Initialize(state.Finance, balance?.StartingCash ?? StartingCash);
+			CompanySimulation simulation = new(state, RescueRules.Disabled, balance);
 			simulation.InitializeOffice(false);
 			simulation.Offer(0);
 			return state;
@@ -74,6 +222,11 @@ namespace RD.Corporation
 
 			if (order.TemplateId == OrderCatalog.RescueId && !CanRescue())
 				return false;
+			int advance = AdvancePayment(definition);
+			if (order.TemplateId != OrderCatalog.RescueId &&
+				!FinanceSystem.CanReceive(_state.Finance, advance, CashReason.Advance, order.Id, _state.GameSeconds,
+					SettlementPeriodSeconds, DebtRepaymentBasisPoints))
+				return false;
 
 			order.Rush = rush;
 			order.ReusedModules = recipe.Reused;
@@ -83,12 +236,14 @@ namespace RD.Corporation
 			order.DueAt = _state.GameSeconds + definition.DueSeconds;
 			if (order.TemplateId == OrderCatalog.RescueId)
 			{
+				_state.RescuesThisCrisis = checked(_state.RescuesThisCrisis + 1);
+				_state.RescueCooldownEndsAt = checked(_state.GameSeconds + _rescueRules.CooldownSeconds);
 				Start(order, OrderStage.Development);
 				return true;
 			}
 
 			Start(order, OrderStage.Research);
-			Receive(AdvancePayment(definition), CashReason.Advance, order.Id);
+			Receive(advance, CashReason.Advance, order.Id);
 			RefillBoard();
 			RefreshRescueOffer();
 			return true;
@@ -111,9 +266,7 @@ namespace RD.Corporation
 				return false;
 
 			int refund = AdvancePayment(OrderCatalog.Get(order.TemplateId));
-			long paid = Math.Min(refund, _state.Cash);
-			Spend(paid, CashReason.Refund, order.Id);
-			_state.Debt += refund - paid;
+			Charge(refund, CashReason.Refund, order.Id);
 			order.Stage = OrderStage.Cancelled;
 			order.RemainingWork = 0;
 			ClearAssignments(order.Id);
@@ -136,6 +289,14 @@ namespace RD.Corporation
 		public AdvanceReport AdvanceTo(long utcSeconds, bool offline)
 		{
 			bool rollback = utcSeconds < _state.UtcSeconds;
+			if (_state.IsBankrupt)
+			{
+				_state.UtcSeconds = Math.Max(_state.UtcSeconds, utcSeconds);
+				AdvanceReport closedReport = ClosedReport();
+				closedReport.ClockRolledBack = rollback;
+				return closedReport;
+			}
+
 			long elapsed = rollback ? 0 : utcSeconds - _state.UtcSeconds;
 			long seconds = offline ? Math.Min(elapsed, OfflineLimitSeconds) : elapsed;
 			AdvanceReport report = Advance(seconds);
@@ -149,10 +310,12 @@ namespace RD.Corporation
 		{
 			if (seconds < 0)
 				throw new ArgumentOutOfRangeException(nameof(seconds));
+			if (_state.IsBankrupt)
+				return ClosedReport();
 
 			long end = checked(_state.GameSeconds + seconds);
-			long receipts = _state.Receipts;
-			long payments = _state.Payments;
+			long receipts = _state.Finance.Receipts;
+			long payments = _state.Finance.Payments;
 			List<int> released = new();
 
 			while (_state.GameSeconds < end)
@@ -161,7 +324,7 @@ namespace RD.Corporation
 				List<WorkAssignment> assignments = Schedule();
 				List<OperationWork> operations = ScheduleOperations(assignments);
 				long now = _state.GameSeconds;
-				long period = now + PeriodSeconds - now % PeriodSeconds;
+				long period = now + SettlementPeriodSeconds - now % SettlementPeriodSeconds;
 				long next = Math.Min(end, period);
 				if (_state.NextEventAt > now)
 					next = Math.Min(next, _state.NextEventAt);
@@ -194,8 +357,8 @@ namespace RD.Corporation
 			return new AdvanceReport
 			{
 				Seconds = seconds,
-				Income = _state.Receipts - receipts,
-				Spending = _state.Payments - payments,
+				Income = _state.Finance.Receipts - receipts,
+				Spending = _state.Finance.Payments - payments,
 				Released = released,
 				FreeWorkers = _state.Employees.Count(item => item.TrainingEndsAt == 0) -
 					remaining.Count(item => item.EmployeeId != 0) - remainingOperations.Count,
@@ -209,6 +372,14 @@ namespace RD.Corporation
 					.Select(order => new OrderBlock(order.Id, GetBlock(order, remaining))).ToArray()
 			};
 		}
+
+		private static AdvanceReport ClosedReport() => new()
+		{
+			Released = Array.Empty<int>(),
+			Workers = Array.Empty<WorkerActivity>(),
+			Blocked = Array.Empty<OrderBlock>(),
+			RunningOperations = Array.Empty<int>()
+		};
 
 		private List<WorkAssignment> Schedule()
 		{
@@ -267,7 +438,7 @@ namespace RD.Corporation
 		)
 		{
 			List<OrderState> completedOrders = new();
-			int recurringIncome = 0;
+			long recurringIncome = 0;
 
 			foreach (AdvancePhase phase in AdvancePipeline)
 			{
@@ -369,9 +540,9 @@ namespace RD.Corporation
 			ClearAssignments(order.Id);
 			PublishModules(order);
 			ReplaceSubscription(order);
-			int payout = definition.Price - (rescue ? 0 : AdvancePayment(definition));
+			int payout = rescue ? _rescueRules.Reward : definition.Price - AdvancePayment(definition);
 			if (order.Late && !rescue)
-				payout -= payout / 5;
+				payout -= (int)((long)payout * ContractLatePenaltyBasisPoints / 10000);
 			else
 				_state.Reputation += definition.Reputation;
 
@@ -391,7 +562,7 @@ namespace RD.Corporation
 				if (!SubscriptionPaused(order))
 				{
 					int payment = OrderCatalog.Get(order.TemplateId).Subscription;
-					recurringIncome += payment;
+					recurringIncome = checked(recurringIncome + payment);
 					Receive(payment, CashReason.Subscription, order.Id);
 				}
 
@@ -402,54 +573,30 @@ namespace RD.Corporation
 			return recurringIncome;
 		}
 
-		private void SettleExpenses(int recurringIncome)
+		private void SettleExpenses(long recurringIncome)
 		{
-			int payroll = _state.Employees.Sum(item => EmployeeCatalog.Get(item.DefinitionId).Salary);
+			long payroll = _state.Employees.Aggregate(0L, (total, item) => checked(total + MonthlySalary(item.DefinitionId)));
 			Charge(payroll, CashReason.Payroll);
-			Charge(50, CashReason.Rent);
-			_state.LastOperatingProfit = recurringIncome - payroll - 50;
+			Charge(MonthlyRentCost, CashReason.Rent);
+			_state.LastOperatingProfit = checked((int)(recurringIncome - payroll - MonthlyRentCost));
 			_state.PositivePeriods = _state.LastOperatingProfit > 0 ? Math.Min(2, _state.PositivePeriods + 1) : 0;
 			UpdateCampaign();
 		}
 
-		private void Charge(int amount, CashReason reason)
+		private void Charge(long amount, CashReason reason, int projectId = 0)
 		{
-			long paid = Math.Min(amount, _state.Cash);
-			Spend(paid, reason);
-			_state.Debt += amount - paid;
+			FinanceSystem.Charge(_state.Finance, amount, reason, projectId, _state.GameSeconds, SettlementPeriodSeconds);
 		}
 
-		private void Receive(int amount, CashReason reason, int orderId)
+		private void Receive(long amount, CashReason reason, int projectId)
 		{
-			if (amount == 0)
-				return;
-
-			_state.Cash += amount;
-			_state.Receipts += amount;
-			Record(amount, reason, orderId);
-			Spend(Math.Min(amount / 4, _state.Debt), CashReason.DebtPayment);
+			FinanceSystem.Receive(_state.Finance, amount, reason, projectId, _state.GameSeconds, SettlementPeriodSeconds,
+				DebtRepaymentBasisPoints);
 		}
 
-		private void Spend(long amount, CashReason reason, int orderId = 0)
+		private void Spend(long amount, CashReason reason, int projectId = 0)
 		{
-			if (amount == 0)
-				return;
-
-			_state.Cash -= amount;
-			_state.Payments += amount;
-			if (reason == CashReason.DebtPayment)
-				_state.Debt -= amount;
-
-			Record(-amount, reason, orderId);
-		}
-
-		private void Record(long amount, CashReason reason, int orderId)
-		{
-			_state.Ledger.Add(
-				new LedgerEntry { At = _state.GameSeconds, Amount = amount, Reason = reason, OrderId = orderId }
-			);
-			if (_state.Ledger.Count > LedgerLimit)
-				_state.Ledger.RemoveAt(0);
+			FinanceSystem.Spend(_state.Finance, amount, reason, projectId, _state.GameSeconds, SettlementPeriodSeconds);
 		}
 
 		private void RefillBoard()
@@ -471,22 +618,49 @@ namespace RD.Corporation
 			}
 		}
 
-		private bool CanRescue()
-		{
-			return !_state.Orders.Any(order => order.Active) &&
-				(_state.Cash == 0 || (!_state.HasQaStand && _state.Cash < QaStandPrice && _state.Debt > 0));
-		}
+		private bool IsRescueCrisis() => _rescueRules.Enabled && !_state.IsBankrupt &&
+			_state.Finance.Cash <= _rescueRules.CashThreshold &&
+			!_state.Orders.Any(order => order.Active && order.TemplateId != OrderCatalog.RescueId);
 
-		private void RefreshRescueOffer()
+		private bool CanRescue() => IsRescueCrisis() &&
+			!_state.Orders.Any(order => order.Active && order.TemplateId == OrderCatalog.RescueId) &&
+			_state.RescuesThisCrisis < _rescueRules.MaximumPerCrisis &&
+			_state.GameSeconds >= _state.RescueCooldownEndsAt;
+
+		public bool RefreshRescueOffer()
 		{
+			bool changed = false;
+			bool crisis = IsRescueCrisis();
+			if (crisis && _state.RestructuringEndsAt == 0)
+			{
+				_state.RestructuringEndsAt = checked(_state.GameSeconds + _rescueRules.RestructuringSeconds);
+				changed = true;
+			}
+			else if (!crisis && !_state.IsBankrupt)
+			{
+				if (_state.RestructuringEndsAt != 0 || _state.RescuesThisCrisis != 0)
+					changed = true;
+
+				_state.RestructuringEndsAt = 0;
+				_state.RescuesThisCrisis = 0;
+			}
+
 			bool available = CanRescue();
 			OrderState offer = _state.Orders.Find(order =>
 				order.TemplateId == OrderCatalog.RescueId && order.Stage == OrderStage.Offered
 			);
 			if (available && offer == null)
+			{
 				Offer(OrderCatalog.RescueId);
+				changed = true;
+			}
 			else if (!available && offer != null)
+			{
 				_state.Orders.Remove(offer);
+				changed = true;
+			}
+
+			return changed;
 		}
 
 		private void Offer(int templateId)
@@ -495,7 +669,8 @@ namespace RD.Corporation
 		}
 
 		private OrderState Find(int id) => _state.Orders.Find(order => order.Id == id);
-		private static int AdvancePayment(OrderDefinition definition) => definition.Price / 4;
+		private int AdvancePayment(OrderDefinition definition) =>
+			(int)((long)definition.Price * ContractAdvanceBasisPoints / 10000);
 
 		private void Start(OrderState order, OrderStage stage)
 		{

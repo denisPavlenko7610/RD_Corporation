@@ -7,19 +7,53 @@ namespace RD.Corporation
 	public sealed partial class CompanySimulation
 	{
 		public static void Upgrade(CompanyState state)
+			=> Upgrade(state, RescueRules.Disabled, null);
+
+		public static void Upgrade(CompanyState state, RescueRules rescueRules)
+			=> Upgrade(state, rescueRules, null);
+
+		public static void Upgrade(CompanyState state, RescueRules rescueRules, CompanyBalance balance)
 		{
+			if (state == null)
+				throw new ArgumentNullException(nameof(state));
+			if (rescueRules == null)
+				throw new ArgumentNullException(nameof(rescueRules));
+			if (state.Schema >= Schema)
+				return;
+
+			if (state.Schema == FinanceSchema)
+			{
+				FinanceSystem.RebucketPeriods(state.Finance, balance?.SettlementPeriodSeconds ?? PeriodSeconds);
+				new CompanySimulation(state, rescueRules, balance).UpgradeRescueState();
+				state.Schema = Schema;
+				return;
+			}
+
+			if (state.Schema == Schema - 1)
+			{
+				new CompanySimulation(state, rescueRules, balance).UpgradeRescueState();
+				state.Schema = Schema;
+				return;
+			}
+
+			FinanceSystem.UpgradeLegacy(state.Finance, balance?.SettlementPeriodSeconds ?? PeriodSeconds);
 			if (state.Schema is 4 or 5)
 			{
 				state.RandomCursors ??= new List<RandomStreamCursor>();
 				UpgradeEmployeeIds(state);
+				new CompanySimulation(state, rescueRules, balance).UpgradeRescueState();
 				state.Schema = Schema;
 				return;
 			}
 
 			if (state.Schema is not (1 or 2 or 3))
+			{
+				new CompanySimulation(state, rescueRules, balance).UpgradeRescueState();
+				state.Schema = Schema;
 				return;
+			}
 
-			CompanySimulation simulation = new(state);
+			CompanySimulation simulation = new(state, rescueRules, balance);
 			if (state.Schema == 1)
 			{
 				simulation.InitializeOffice(state.HasQaStand);
@@ -47,8 +81,36 @@ namespace RD.Corporation
 			state.RandomCursors ??= new List<RandomStreamCursor>();
 			UpgradeEmployeeIds(state);
 			simulation.UpgradeCampaign();
+			simulation.UpgradeRescueState();
 
 			state.Schema = Schema;
+		}
+
+		private void UpgradeRescueState()
+		{
+			if (!_rescueRules.Enabled)
+				return;
+
+			int[] rescueOrderIds = _state.Orders
+				.Where(order => order.TemplateId == OrderCatalog.RescueId && order.Stage == OrderStage.Released)
+				.Select(order => order.Id)
+				.ToArray();
+			long[] rescueReceipts = _state.Finance.Transactions
+				.Where(entry => entry.Reason == CashReason.Release && rescueOrderIds.Contains(entry.ProjectId))
+				.Select(entry => entry.At)
+				.ToArray();
+			_state.RescueCooldownEndsAt = rescueReceipts.Length == 0
+				? 0
+				: checked(rescueReceipts.Max() + _rescueRules.CooldownSeconds);
+			_state.RestructuringEndsAt = 0;
+			_state.RescuesThisCrisis = 0;
+			if (!IsRescueCrisis())
+				return;
+
+			_state.RestructuringEndsAt = checked(_state.GameSeconds + _rescueRules.RestructuringSeconds);
+			if (rescueReceipts.Length > 0 && rescueReceipts.Max() <= _state.GameSeconds &&
+				_state.GameSeconds - rescueReceipts.Max() < _rescueRules.RestructuringSeconds)
+				_state.RescuesThisCrisis = _rescueRules.MaximumPerCrisis;
 		}
 
 		private static void UpgradeEmployeeIds(CompanyState state)
@@ -84,7 +146,7 @@ namespace RD.Corporation
 					new FurnitureState
 					{
 						Id = _state.NextFurnitureId++, Kind = FurnitureKind.QaStand, X = 7, Z = 2,
-						PaidPrice = QaStandPrice
+						PaidPrice = QaStandCost
 					}
 				);
 		}
@@ -103,7 +165,7 @@ namespace RD.Corporation
 			List<FurnitureState> plan = _state.Furniture.Where(item => item.Id != moveId).ToList();
 			plan.Add(new FurnitureState { Id = moveId, Kind = kind, X = x, Z = z, Rotation = rotation });
 			PlacementIssue issue = OfficeGrid.Validate(plan, _state.Expanded);
-			return issue == PlacementIssue.Valid && moveId == 0 && _state.Cash < OfficeGrid.Price(kind)
+			return issue == PlacementIssue.Valid && moveId == 0 && !FinanceSystem.CanSpend(_state.Finance, FurniturePrice(kind))
 				? PlacementIssue.Unaffordable
 				: issue;
 		}
@@ -113,7 +175,7 @@ namespace RD.Corporation
 			if (PreviewPlacement(kind, x, z, rotation) != PlacementIssue.Valid)
 				return false;
 
-			int price = OfficeGrid.Price(kind);
+			int price = FurniturePrice(kind);
 			Spend(price, CashReason.Equipment);
 			_state.Furniture.Add(
 				new FurnitureState
@@ -146,7 +208,7 @@ namespace RD.Corporation
 
 			_state.Furniture.Remove(item);
 			_state.HasQaStand = _state.Furniture.Any(value => value.Kind == FurnitureKind.QaStand);
-			Receive(item.PaidPrice / 2, CashReason.FurnitureSale, 0);
+			Receive(FurnitureSaleValue(item.PaidPrice), CashReason.FurnitureSale, 0);
 			RefreshRescueOffer();
 			return true;
 		}
@@ -171,7 +233,8 @@ namespace RD.Corporation
 			}
 
 			if (_state.NextEmployeeId <= 0 || _state.Employees.Any(worker => worker.Id >= _state.NextEmployeeId) ||
-				desk == null || _state.Cash < candidate.Fee || !EmployeeCatalog.CanRecruit(candidate, _state.Chapter))
+				desk == null || !FinanceSystem.CanSpend(_state.Finance, candidate.Fee) ||
+				!EmployeeCatalog.CanRecruit(candidate, _state.Chapter))
 				return false;
 
 			Spend(candidate.Fee, CashReason.Hire);
@@ -209,7 +272,7 @@ namespace RD.Corporation
 				return false;
 
 			int price = EmployeeCatalog.TrainingPrice(worker);
-			if (_state.Cash < price)
+			if (!FinanceSystem.CanSpend(_state.Finance, price))
 				return false;
 
 			FurnitureState desk = _state.Furniture.Find(item => item.Id == worker.DeskId);
@@ -221,7 +284,7 @@ namespace RD.Corporation
 				nearby.ContainsKey(OfficeGrid.Approach(_state.Furniture.Find(value => value.Id == item.DeskId)))
 			);
 			Spend(price, CashReason.Training);
-			worker.TrainingEndsAt = _state.GameSeconds + (mentor ? 72 : 90);
+			worker.TrainingEndsAt = checked(_state.GameSeconds + TrainingDurationSeconds(mentor));
 			return true;
 		}
 
@@ -340,7 +403,9 @@ namespace RD.Corporation
 		private int Rate(EmployeeState worker, OrderStage stage, FurnitureState stand)
 		{
 			EmployeeDefinition definition = EmployeeCatalog.Get(worker.DefinitionId);
-			int baseRate = stage == OrderStage.Development ? 10 : 8;
+			int baseRate = stage == OrderStage.Development
+				? checked((int)((long)BaseWorkPerWeek * 12500 / 10000))
+				: BaseWorkPerWeek;
 			return baseRate *
 				(75 + 25 * EmployeeCatalog.SkillOf(worker)) *
 				EmployeeCatalog.RolePercent(definition.Role, stage) *

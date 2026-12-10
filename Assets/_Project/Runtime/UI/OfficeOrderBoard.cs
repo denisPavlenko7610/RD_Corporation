@@ -121,7 +121,7 @@ namespace RD.Corporation
 			{
 				card.AddToClassList("card-accent");
 				card.AddToClassList("district-" + OrderCatalog.DistrictOf(order.TemplateId));
-				head.Add(PriceBadge(definition.Price));
+				head.Add(PriceBadge(order.Price));
 				card.Add(OfferDetails(state, order, definition, normal));
 				card.Add(OfferActions(order, definition, normal, rushed));
 			}
@@ -328,10 +328,10 @@ namespace RD.Corporation
 			if (definition.Subscription > 0)
 			{
 				string cancellation = _pendingCancellation == id
-					? _text.Get("confirm", definition.Price / 4)
+					? _text.Get("confirm", order.CancellationRefund)
 					: _text.Get("cancel");
 				Button cancel = ActionButton("cancel", cancellation, () => ConfirmCancellation(id));
-				cancel.AddToClassList("danger");
+				cancel.AddToClassList("rd-button--destructive");
 				actions.Add(cancel);
 			}
 
@@ -382,7 +382,7 @@ namespace RD.Corporation
 			};
 			card.NextAction.style.display = card.Destination == null ? DisplayStyle.None : DisplayStyle.Flex;
 			if (card.Destination != null)
-				card.NextAction.text = _text.Get(reason == BlockReason.QaStand ? "openBuild" : "openTeam");
+				card.NextAction.SetLabel(_text.Get(reason == BlockReason.QaStand ? "openBuild" : "openTeam"));
 
 			long remaining = Math.Max(0, order.DueAt - gameSeconds);
 			card.Deadline.text = order.Late ? _text.Get("late") : $"{remaining / 60:00}:{remaining % 60:00}";
@@ -438,19 +438,19 @@ namespace RD.Corporation
 				: _text.Get("forecastHorizonBlocked", horizonSeconds / 60);
 		}
 
-		private static Button ActionButton(string name, string text, Action action, bool primary = false)
+		private static OfficeActionButton ActionButton(string name, string text, Action action, bool primary = false)
 		{
-			Button button = new(action) { name = name, text = text };
-			button.AddToClassList("action");
-			if (primary)
-				button.AddToClassList("primary");
-
-			return button;
+			return OfficeUi.ActionButton(
+				name,
+				text,
+				action,
+				primary ? OfficeButtonVariant.Primary : OfficeButtonVariant.Secondary
+			);
 		}
 
 		private sealed class ActiveCard
 		{
-			public Button NextAction;
+			public OfficeActionButton NextAction;
 			public string Destination;
 			public VisualElement StageChip;
 			public Label Stage;

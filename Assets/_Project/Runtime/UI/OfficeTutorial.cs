@@ -30,7 +30,15 @@ namespace RD.Corporation
 			_definition = TutorialDefinition.CreateRuntime(TutorialId,
 				Step("welcome", true), Step("qa"), Step("order"), Step("release"),
 				Step("library"), Step("reuse"), Step("city", true));
-			_root.Q<Button>("tutorialHelp").clicked += OpenHelp;
+			OfficeActionButton help = OfficeUi.IconButton(
+				"tutorialHelp",
+				"help",
+				_text.Get("tutorialHelp"),
+				_text.Get("tutorialHelp"),
+				OpenHelp
+			);
+			help.AddToClassList("tool-button");
+			_root.Q("officeTools").Add(help);
 			_root.Q<Button>("tutorialAction").clicked += Act;
 			_root.Q<Button>("tutorialSkip").clicked += () =>
 			{
@@ -44,7 +52,7 @@ namespace RD.Corporation
 		{
 			_state = state;
 			if (_service.Start(_definition) && (state.HasQaStand || state.Orders.Any(order => order.Active || Released(order))))
-				_service.TryCompleteStep("welcome");
+				_service.CompleteCurrentStep();
 
 			Observe(state);
 		}
@@ -63,8 +71,11 @@ namespace RD.Corporation
 			_state = state;
 			if (!_replay)
 			{
-				while (_service.TryGetCurrentStep(out TutorialStepState step) && IsDone(step.Step.Id))
-					_service.CompleteCurrentStep();
+				while (
+					_service.TryGetCurrentStep(out TutorialStepState step) &&
+					IsDone(step.Step.Id) &&
+					_service.TryCompleteStep(step.Step.Id)
+				) { }
 			}
 
 			Refresh();
@@ -72,7 +83,10 @@ namespace RD.Corporation
 
 		public void Refresh()
 		{
-			_root.Q<Button>("tutorialHelp").tooltip = _text.Get("tutorialHelp");
+			string helpLabel = _text.Get("tutorialHelp");
+			OfficeActionButton help = _root.Q<OfficeActionButton>("tutorialHelp");
+			help.SetLabel(helpLabel);
+			help.SetTooltip(helpLabel);
 			VisualElement card = _root.Q("tutorialCard");
 			bool active = _service.TryGetCurrentStep(out TutorialStepState state);
 			card.style.display = active ? DisplayStyle.Flex : DisplayStyle.None;
@@ -236,6 +250,7 @@ namespace RD.Corporation
 		public void Dispose()
 		{
 			_pulse?.Pause();
+			_root.Q<OfficeActionButton>("tutorialHelp")?.Dispose();
 			if (_service.IsActive)
 				_service.Cancel();
 

@@ -29,6 +29,7 @@
   <Project Path="Assets/UnityTemplates/Modules/Framework/Tutorials/Runtime/RD.Tutorials.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Modules/Presentation/Haptics/Runtime/RD.Haptics.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Modules/Strategy/MapCamera/Runtime/RD.MapCamera.gen.csproj" />
+  <Project Path="Assets/_Project/Editor/RD.Corporation.Editor.gen.csproj" />
   <Project Path="Assets/_Project/Runtime/Core/RD.Corporation.Core.gen.csproj" />
   <Project Path="Assets/_Project/Runtime/RD.Corporation.Runtime.gen.csproj" />
   <Project Path="Assets/_Project/Tests/EditMode/RD.Corporation.EditModeTests.gen.csproj" />

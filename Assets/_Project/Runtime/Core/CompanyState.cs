@@ -16,24 +16,6 @@ namespace RD.Corporation
 		Maintenance
 	}
 
-	public enum CashReason
-	{
-		Advance,
-		Release,
-		Refund,
-		Subscription,
-		Payroll,
-		Rent,
-		Equipment,
-		DebtPayment,
-		Hire,
-		FurnitureSale,
-		Training,
-		Expansion,
-		EventReward,
-		Community
-	}
-
 	[Serializable]
 	public sealed class CompanyState
 	{
@@ -43,10 +25,7 @@ namespace RD.Corporation
 		public int Seed;
 		public List<RandomStreamCursor> RandomCursors = new();
 		public int NextOrderId;
-		public long Cash;
-		public long Debt;
-		public long Receipts;
-		public long Payments;
+		public FinanceState Finance = new();
 		public int Reputation;
 		public bool HasQaStand;
 		public bool Expanded;
@@ -55,6 +34,10 @@ namespace RD.Corporation
 		public int PositivePeriods;
 		public int LastOperatingProfit;
 		public int CompletedMigrations;
+		public long RestructuringEndsAt;
+		public long RescueCooldownEndsAt;
+		public int RescuesThisCrisis;
+		public bool IsBankrupt;
 		public int NextOperationId = 1;
 		public int EventHistory;
 		public long NextEventAt;
@@ -76,7 +59,6 @@ namespace RD.Corporation
 		public List<EmployeeState> Employees = new();
 		public List<ModuleState> Modules = new();
 		public List<OrderState> Orders = new();
-		public List<LedgerEntry> Ledger = new();
 	}
 
 	[Serializable]
@@ -102,15 +84,6 @@ namespace RD.Corporation
 		public bool LegacyOffer;
 
 		public bool Active => Stage >= OrderStage.Research && Stage <= OrderStage.Rework;
-	}
-
-	[Serializable]
-	public sealed class LedgerEntry
-	{
-		public long At;
-		public long Amount;
-		public CashReason Reason;
-		public int OrderId;
 	}
 
 	public enum BlockReason

@@ -66,7 +66,7 @@ namespace RD.Corporation
 			new OrderDefinition("store", 2700, 30, 4, 95, 67, 5, 12, 48, 20),
 			new OrderDefinition("club", 3000, 35, 4, 115, 68, 5, 14, 54, 22),
 			new OrderDefinition("carrier", 3600, 45, 5, 150, 70, 8, 15, 63, 25),
-			new OrderDefinition("rescue", 650, 15, 0, 0, 0, 0, 0, 12, 0),
+			new OrderDefinition("rescue", 0, 15, 0, 0, 0, 0, 0, 12, 0),
 			new OrderDefinition("workshop", 2300, 22, 3, 110, 63, 3, 10, 37, 15),
 			new OrderDefinition("clinic", 2900, 25, 4, 130, 65, 4, 12, 46, 19),
 			new OrderDefinition("grocer", 3050, 26, 4, 135, 66, 5, 13, 49, 19),

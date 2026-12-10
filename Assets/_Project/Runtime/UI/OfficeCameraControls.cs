@@ -23,7 +23,13 @@ namespace RD.Corporation
 
 		public event Action<int, int> CellPicked;
 
-		public OfficeCameraControls(Camera camera, VisualElement root, string resetLabel)
+		public OfficeCameraControls(
+			Camera camera,
+			VisualElement root,
+			string zoomInLabel,
+			string zoomOutLabel,
+			string resetLabel
+		)
 		{
 			_camera = camera;
 			_root = root;
@@ -47,16 +53,33 @@ namespace RD.Corporation
 					evt.StopPropagation();
 				}
 			);
-			root.Q<Button>("zoomIn").clicked += () => Zoom(-0.6f);
-			root.Q<Button>("zoomOut").clicked += () => Zoom(0.6f);
-			Button reset = root.Q<Button>("resetCamera");
-			reset.tooltip = resetLabel;
-			reset.clicked += () =>
+			VisualElement tools = root.Q("officeTools");
+			OfficeActionButton zoomIn = OfficeUi.IconButton(
+				"zoomIn",
+				"plus",
+				zoomInLabel,
+				zoomInLabel,
+				() => Zoom(-0.6f)
+			);
+			OfficeActionButton zoomOut = OfficeUi.IconButton(
+				"zoomOut",
+				"minus",
+				zoomOutLabel,
+				zoomOutLabel,
+				() => Zoom(0.6f)
+			);
+			OfficeActionButton reset = OfficeUi.IconButton("resetCamera", "recenter", resetLabel, resetLabel, () =>
 			{
 				Vector3 shift = Quaternion.Euler(0, -viewAngles.y, 0) * -_rig.Focus;
 				_rig.Move(new Vector2(shift.x, shift.z), Vector2.zero, 0);
 				_camera.orthographicSize = _initialSize * ZoomScale;
-			};
+			});
+			zoomIn.AddToClassList("tool-button");
+			zoomOut.AddToClassList("tool-button");
+			reset.AddToClassList("tool-button");
+			tools.Add(zoomIn);
+			tools.Add(zoomOut);
+			tools.Add(reset);
 		}
 
 		private void UpdateLayout()

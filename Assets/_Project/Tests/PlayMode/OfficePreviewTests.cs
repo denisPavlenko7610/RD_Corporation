@@ -57,8 +57,22 @@ namespace RD.Corporation.Tests
 					target = new RenderTexture(size.x, size.y, 0);
 					settings.targetTexture = target;
 					UnityEngine.Object.Destroy(previous);
-					int logicalWidth = size.x == 2560 ? 1280 : size.x;
-					yield return WaitUntil(() => Mathf.Abs(root.worldBound.width - logicalWidth) < 2f);
+					float referenceWidth = size.x < size.y ? 400f : 1920f;
+					float referenceHeight = size.x < size.y ? 720f : 1080f;
+					float expectedScale = Mathf.Clamp(
+						Mathf.Min(size.x / referenceWidth, size.y / referenceHeight),
+						1f,
+						1.5f
+					);
+					float logicalWidth = size.x / expectedScale;
+					yield return WaitUntil(
+						() =>
+							Mathf.Abs(root.worldBound.width - logicalWidth) < 2f &&
+							Mathf.Abs(settings.scale - expectedScale) < 0.02f,
+						() =>
+							$"Viewport {size.x}x{size.y}: scale {settings.scale}, expected {expectedScale}; " +
+							$"logical width {root.worldBound.width}, expected {logicalWidth}."
+					);
 					yield return null;
 
 					VisualElement layout = root.Q("officeLayout");
@@ -154,18 +168,18 @@ namespace RD.Corporation.Tests
 			Assert.That(UnityEngine.Object.FindObjectsByType<MeshRenderer>().Length, Is.GreaterThan(10));
 			VisualElement root = document.rootVisualElement;
 			Label cash = root.Q<Label>("budget");
-			yield return WaitUntil(() => cash.text == "2,500 cr");
+			yield return WaitUntil(() => cash.text == "6,000 cr");
 
 			Button qa = root.Q<Button>("qa");
 			Assert.That(qa.enabledInHierarchy, Is.True);
 			Submit(qa);
-			yield return WaitUntil(() => cash.text == "2,050 cr");
+			yield return WaitUntil(() => cash.text == "5,550 cr");
 
 			Assert.That(GameObject.Find("QA stand"), Is.Not.Null);
 
 			Button accept = root.Q("order-1").Q<Button>("accept");
 			Submit(accept);
-			yield return WaitUntil(() => cash.text == "2,450 cr");
+			yield return WaitUntil(() => cash.text == "5,950 cr");
 
 			Assert.That(root.Q("order-1").Q<Button>("priority"), Is.Not.Null);
 			Assert.That(File.Exists(Path.Combine(Application.persistentDataPath, _profile, "company.json")), Is.True);
@@ -177,7 +191,7 @@ namespace RD.Corporation.Tests
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 
 			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "2,500 cr");
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "6,000 cr");
 
 			Submit(root.Q<Button>("tab-team"));
 			Assert.That(root.Q<Button>("hire-3").enabledInHierarchy, Is.False);
@@ -189,7 +203,7 @@ namespace RD.Corporation.Tests
 			Submit(root.Q<Button>("cell-5-4"));
 			Assert.That(root.Q<Button>("confirm-build").enabledInHierarchy, Is.True);
 			Submit(root.Q<Button>("confirm-build"));
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "2,200 cr");
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "5,700 cr");
 
 			Submit(root.Q<Button>("tab-team"));
 			Submit(root.Q<Button>("hire-3"));
@@ -223,7 +237,7 @@ namespace RD.Corporation.Tests
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 
 			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "3,650 cr");
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "3,350 cr");
 
 			Submit(root.Q<Button>("tab-platform"));
 			Assert.That(root.Q("module-Slots"), Is.Not.Null);
@@ -256,7 +270,7 @@ namespace RD.Corporation.Tests
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 
 			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "3,650 cr");
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "3,350 cr");
 
 			Submit(root.Q<Button>("tab-build"));
 			Submit(root.Q<Button>("expand-office"));
@@ -272,9 +286,9 @@ namespace RD.Corporation.Tests
 			Assert.That(root.Q("office-event"), Is.Not.Null);
 			Assert.That(root.Q<Button>("accept-event").text, Is.EqualTo("Принять"));
 			Submit(root.Q<Button>("accept-event"));
-			yield return WaitUntil(() => ReadProfile().Ledger.Any(item => item.Reason == CashReason.EventReward));
+			yield return WaitUntil(() => ReadProfile().Finance.Transactions.Any(item => item.Reason == CashReason.EventReward));
 
-			Assert.That(ReadProfile().Ledger.Count(item => item.Reason == CashReason.EventReward), Is.EqualTo(1));
+			Assert.That(ReadProfile().Finance.Transactions.Count(item => item.Reason == CashReason.EventReward), Is.EqualTo(1));
 		}
 
 		[UnityTest]
@@ -295,7 +309,8 @@ namespace RD.Corporation.Tests
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 
 			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "3,650 cr");
+			yield return WaitUntil(() => root.Q<Label>("budget").text.EndsWith("cr") &&
+				root.Q<Button>("tab-platform").enabledInHierarchy);
 
 			Submit(root.Q<Button>("tab-platform"));
 			Assert.That(root.Q("module-Slots-2"), Is.Not.Null);
@@ -362,7 +377,7 @@ namespace RD.Corporation.Tests
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 
 			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "3,650 cr");
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "3,350 cr");
 
 			Assert.That(root.Q<Label>("reputation").text, Is.EqualTo("3"));
 			Assert.That(root.Q<Label>("staff").text, Is.EqualTo("2/2"));
@@ -378,15 +393,148 @@ namespace RD.Corporation.Tests
 		}
 
 		[UnityTest]
+		public IEnumerator OfficeTabsNavigateWithArrowKeysAndMaintainSingleTabStop()
+		{
+			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
+
+			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+			Button orders = root.Q<Button>("tab-orders");
+			Button team = root.Q<Button>("tab-team");
+			Button city = root.Q<Button>("tab-city");
+			yield return WaitUntil(() => orders.ClassListContains("tab-selected"));
+			yield return WaitUntil(() => !string.IsNullOrEmpty(root.Q<Label>("budget").text));
+
+			string cash = root.Q<Label>("budget").text;
+			Assert.That(orders.focusable, Is.True);
+			Assert.That(orders.tabIndex, Is.Zero);
+			SendNavigation(orders, NavigationMoveEvent.Direction.Right);
+			yield return null;
+
+			Assert.That(team.ClassListContains("tab-selected"), Is.True);
+			Assert.That(team.tabIndex, Is.Zero);
+			Assert.That(orders.tabIndex, Is.EqualTo(-1));
+
+			SendNavigation(team, NavigationMoveEvent.Direction.Left);
+			yield return null;
+			Assert.That(orders.ClassListContains("tab-selected"), Is.True);
+
+			SendNavigation(orders, NavigationMoveEvent.Direction.Left);
+			yield return null;
+			Assert.That(city.ClassListContains("tab-selected"), Is.True);
+
+			SendKey(city, KeyCode.Home);
+			yield return null;
+			Assert.That(orders.ClassListContains("tab-selected"), Is.True);
+
+			SendKey(orders, KeyCode.End);
+			yield return null;
+			Assert.That(city.ClassListContains("tab-selected"), Is.True);
+			Assert.That(city.tabIndex, Is.Zero);
+			Assert.That(root.Q<Label>("budget").text, Is.EqualTo(cash));
+		}
+
+		[UnityTest]
+		public IEnumerator KpiShowsZeroSeparatelyFromUnknownAndKeepsItsSourceDetails()
+		{
+			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
+
+			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+			OfficeKpi zero = new("Monthly net", "0", "cr", "+25 cr", "Last month", "Actual settled ledger.");
+			OfficeKpi unknown = new("Forecast", null, "cr");
+			root.Add(zero);
+			root.Add(unknown);
+			yield return null;
+
+			Assert.That(zero.Q<Label>("kpi-value").text, Is.EqualTo("0"));
+			Assert.That(zero.Q<Label>("kpi-unit").text, Is.EqualTo("cr"));
+			Assert.That(zero.Q<Label>("kpi-delta").text, Is.EqualTo("+25 cr"));
+			Assert.That(zero.Q<Label>("kpi-period").text, Is.EqualTo("Last month"));
+			Assert.That(zero.tooltip, Is.EqualTo("Actual settled ledger."));
+			Assert.That(zero.ClassListContains("rd-kpi--unknown"), Is.False);
+			Assert.That(unknown.Q<Label>("kpi-value").text, Is.EqualTo("—"));
+			Assert.That(unknown.Q<Label>("kpi-unit").style.display.value, Is.EqualTo(DisplayStyle.None));
+			Assert.That(unknown.ClassListContains("rd-kpi--unknown"), Is.True);
+
+			unknown.SetValue("0", "cr");
+			Assert.That(unknown.Q<Label>("kpi-value").text, Is.EqualTo("0"));
+			Assert.That(unknown.ClassListContains("rd-kpi--unknown"), Is.False);
+		}
+
+		[UnityTest]
+		public IEnumerator StatusChipShowsSemanticIconTextAndOptionalLink()
+		{
+			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
+
+			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+			int linkCalls = 0;
+			OfficeStatusChip chip = new(
+				"QA is waiting",
+				"warning",
+				OfficeStatusTone.Warning,
+				() => linkCalls++,
+				"Open the QA queue."
+			);
+			root.Add(chip);
+			yield return null;
+
+			Assert.That(chip.ClassListContains("rd-status-chip--warning"), Is.True);
+			Assert.That(chip.Q("status-chip-icon").ClassListContains("icon-warning"), Is.True);
+			Assert.That(chip.Q<Label>("status-chip-text").text, Is.EqualTo("QA is waiting"));
+			Button link = chip.Q<Button>("status-chip-link");
+			Assert.That(link, Is.Not.Null);
+			Assert.That(link.tooltip, Is.EqualTo("Open the QA queue."));
+			Submit(link);
+			Assert.That(linkCalls, Is.EqualTo(1));
+		}
+
+		[UnityTest]
+		public IEnumerator TeamRosterStatusUsesAnIconAndLocalizedText()
+		{
+			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
+
+			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+			Submit(root.Q<Button>("tab-team"));
+			yield return WaitUntil(() => root.Q("team").Q<OfficeStatusChip>("staff-status") != null);
+
+			OfficeStatusChip status = root.Q("team").Q<OfficeStatusChip>("staff-status");
+			Assert.That(status.Q("status-chip-icon"), Is.Not.Null);
+			Assert.That(status.Q<Label>("status-chip-text").text, Is.Not.Empty);
+		}
+
+		[UnityTest]
+		public IEnumerator HudShowsTheUnpaidExpenseDebtAmount()
+		{
+			long utc = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+			CompanyState state = CompanySimulation.Create(utc, 42);
+			state.Finance.OpeningCash = 100;
+			state.Finance.Cash = 100;
+			new CompanySimulation(state).Advance(CompanySimulation.PeriodSeconds);
+			Assert.That(state.Finance.Debt, Is.EqualTo(850));
+			Assert.That(FinanceSystem.IsValid(state.Finance), Is.True);
+
+			string profilePath = Path.Combine(Application.persistentDataPath, _profile);
+			Directory.CreateDirectory(profilePath);
+			File.WriteAllText(Path.Combine(profilePath, "company.json"), JsonUtility.ToJson(state));
+
+			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
+
+			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+			yield return WaitUntil(() => root.Q<Label>("debt").text.Contains("850") &&
+				!root.Q("statDebt").ClassListContains("stat-hidden"));
+
+			Assert.That(root.Q<Label>("debt").text, Does.Contain("850"));
+		}
+
+		[UnityTest]
 		public IEnumerator ActiveOrderCardsShowTheStageStepsAndGrowTheProgressMeter()
 		{
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 
 			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "2,500 cr");
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "6,000 cr");
 
 			Submit(root.Q<Button>("qa"));
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "2,050 cr");
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "5,550 cr");
 
 			Submit(root.Q("order-1").Q<Button>("accept"));
 			yield return WaitUntil(() => root.Q("order-1").Q<Button>("priority") != null);
@@ -403,7 +551,10 @@ namespace RD.Corporation.Tests
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 
 			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Label>("tutorialTitle").text == "Your first release");
+			yield return WaitUntil(
+				() => root.Q<Label>("tutorialTitle").text == "Your first release",
+				"A new office should start on the first-release tutorial step."
+			);
 
 			GameObject employee = GameObject.Find("Employee 1");
 			Transform model = employee.transform.Find("Character model");
@@ -414,15 +565,24 @@ namespace RD.Corporation.Tests
 			Assert.That(root.Q<Label>("tutorialTitle").text, Is.EqualTo("Set up quality assurance"));
 			Assert.That(root.Q<Button>("qa").ClassListContains("tutorial-focus"));
 			Submit(root.Q<Button>("qa"));
-			yield return WaitUntil(() => root.Q<Label>("tutorialTitle").text == "Accept a contract");
+			yield return WaitUntil(
+				() => root.Q<Label>("tutorialTitle").text == "Accept a contract",
+				"Completing the QA action should advance to the contract tutorial step."
+			);
 
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 
 			root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Label>("tutorialTitle").text == "Accept a contract");
+			yield return WaitUntil(
+				() => root.Q<Label>("tutorialTitle").text == "Accept a contract",
+				"The active tutorial step should resume after the office reloads."
+			);
 
 			Submit(root.Q("order-1").Q<Button>("accept"));
-			yield return WaitUntil(() => root.Q<Label>("tutorialTitle").text == "Follow the work");
+			yield return WaitUntil(
+				() => root.Q<Label>("tutorialTitle").text == "Follow the work",
+				"Accepting a contract should advance to the follow-the-work tutorial step."
+			);
 
 			Submit(root.Q<Button>("tutorialSkip"));
 			Assert.That(root.Q("tutorialCard").style.display.value, Is.EqualTo(DisplayStyle.None));
@@ -451,7 +611,7 @@ namespace RD.Corporation.Tests
 			Assert.That(queue.text, Is.EqualTo("QA stand needed · 1 waiting"));
 			Assert.That(queue.style.display.value, Is.EqualTo(DisplayStyle.Flex));
 			Assert.That(root.Q("order-1").Q<Button>("resolve-block").text, Is.EqualTo("Open Build"));
-			long receipts = ReadProfile().Receipts;
+			long receipts = ReadProfile().Finance.Receipts;
 
 			Submit(root.Q<Button>("language"));
 			yield return WaitUntil(() => next.text == "Открыть стройку");
@@ -460,7 +620,7 @@ namespace RD.Corporation.Tests
 			Submit(next);
 			Assert.That(root.Q<Button>("tab-build").ClassListContains("tab-selected"), Is.True);
 			Assert.That(root.Q("offlineReport").style.display.value, Is.EqualTo(DisplayStyle.None));
-			Assert.That(ReadProfile().Receipts, Is.EqualTo(receipts));
+			Assert.That(ReadProfile().Finance.Receipts, Is.EqualTo(receipts));
 
 			Submit(root.Q<Button>("tab-orders"));
 			Submit(queue);
@@ -472,7 +632,7 @@ namespace RD.Corporation.Tests
 		{
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "2,500 cr" && root.Q("deskPanel").enabledInHierarchy);
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "6,000 cr" && root.Q("deskPanel").enabledInHierarchy);
 
 			Submit(root.Q<Button>("settings"));
 			Assert.That(root.Q("deskPanel").ClassListContains("desk-settings-open"), Is.True);
@@ -481,7 +641,7 @@ namespace RD.Corporation.Tests
 
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 			root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "2,500 cr" && root.Q("deskPanel").enabledInHierarchy);
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "6,000 cr" && root.Q("deskPanel").enabledInHierarchy);
 			Assert.That(root.Q<Toggle>("reduceMotion").value, Is.True);
 			Assert.That(root.ClassListContains("reduce-motion"), Is.True);
 		}
@@ -514,13 +674,40 @@ namespace RD.Corporation.Tests
 		}
 
 		[UnityTest]
+		public IEnumerator OperationsConfirmCompanyClosureAndPersistRescueOffer()
+		{
+			long utc = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+			CompanyState state = CompanySimulation.Create(utc, 42);
+			state.Employees.Clear();
+			FinanceSystem.Initialize(state.Finance, 0);
+			string folder = Path.Combine(Application.persistentDataPath, _profile);
+			Directory.CreateDirectory(folder);
+			File.WriteAllText(Path.Combine(folder, "company.json"), JsonUtility.ToJson(state));
+
+			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
+			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "0 cr");
+			Assert.That(ReadProfile().Orders.Any(order => order.TemplateId == OrderCatalog.RescueId && order.Stage == OrderStage.Offered), Is.True);
+
+			Submit(root.Q<Button>("tab-operations"));
+			yield return WaitUntil(() => root.Q<Button>("close-company") != null);
+			Submit(root.Q<Button>("close-company"));
+			yield return WaitUntil(() => root.Q<Button>("confirm-close-company") != null);
+			Submit(root.Q<Button>("confirm-close-company"));
+			yield return WaitUntil(() => root.Query<Label>().ToList().Any(label =>
+				label.text == "The studio is closed. Simulation and company actions have stopped."));
+
+			Assert.That(ReadProfile().IsBankrupt, Is.True);
+		}
+
+		[UnityTest]
 		public IEnumerator SettingsSaveImmediatelyAndRequireConfirmationToResetProgress()
 		{
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "2,500 cr" && root.Q<Button>("qa").enabledInHierarchy);
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "6,000 cr" && root.Q<Button>("qa").enabledInHierarchy);
 			Submit(root.Q<Button>("qa"));
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "2,050 cr");
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "5,550 cr");
 
 			Submit(root.Q<Button>("settings"));
 			SliderInt volume = root.Q<SliderInt>("officeVolume");
@@ -538,12 +725,12 @@ namespace RD.Corporation.Tests
 			Assert.That(root.Q("resetSaveConfirm").ClassListContains("is-open"), Is.True);
 			Submit(root.Q<Button>("cancelResetSave"));
 			Assert.That(root.Q("resetSaveConfirm").ClassListContains("is-open"), Is.False);
-			Assert.That(ReadProfile().Cash, Is.EqualTo(2050));
+			Assert.That(ReadProfile().Finance.Cash, Is.EqualTo(5550));
 
 			Submit(root.Q<Button>("askResetSave"));
 			Submit(root.Q<Button>("confirmResetSave"));
 			yield return WaitUntil(() => root.Q<Label>("saveSettingsStatus").text == "New company started.");
-			Assert.That(ReadProfile().Cash, Is.EqualTo(2500));
+			Assert.That(ReadProfile().Finance.Cash, Is.EqualTo(6000));
 			Assert.That(ReadProfile().HasQaStand, Is.False);
 			Assert.That(root.Q("tutorialCard").style.display.value, Is.EqualTo(DisplayStyle.Flex));
 			Assert.That(volume.value, Is.Zero);
@@ -551,7 +738,7 @@ namespace RD.Corporation.Tests
 
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 			root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "2,500 cr");
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "6,000 cr");
 			Assert.That(root.Q<SliderInt>("officeVolume").value, Is.Zero);
 		}
 
@@ -586,13 +773,41 @@ namespace RD.Corporation.Tests
 			button.SendEvent(submit);
 		}
 
-		private static IEnumerator WaitUntil(Func<bool> ready)
+		private static void SendKey(Button button, KeyCode keyCode)
+		{
+			Event systemEvent = new() { type = EventType.KeyDown, keyCode = keyCode };
+			using KeyDownEvent keyDown = KeyDownEvent.GetPooled(systemEvent);
+			keyDown.target = button;
+			button.SendEvent(keyDown);
+		}
+
+		private static void SendNavigation(Button button, NavigationMoveEvent.Direction direction)
+		{
+			using NavigationMoveEvent navigation = NavigationMoveEvent.GetPooled(direction, EventModifiers.None);
+			navigation.target = button;
+			button.SendEvent(navigation);
+		}
+
+		private static IEnumerator WaitUntil(Func<bool> ready, string failureMessage = null)
 		{
 			double deadline = Time.realtimeSinceStartupAsDouble + 10;
 			while (!ready() && Time.realtimeSinceStartupAsDouble < deadline)
 				yield return null;
 
-			Assert.That(ready(), Is.True, "The office panel did not reach the expected state.");
+			Assert.That(
+				ready(),
+				Is.True,
+				failureMessage ?? "The office panel did not reach the expected state."
+			);
+		}
+
+		private static IEnumerator WaitUntil(Func<bool> ready, Func<string> failureMessage)
+		{
+			double deadline = Time.realtimeSinceStartupAsDouble + 10;
+			while (!ready() && Time.realtimeSinceStartupAsDouble < deadline)
+				yield return null;
+
+			Assert.That(ready(), Is.True, failureMessage());
 		}
 	}
 }

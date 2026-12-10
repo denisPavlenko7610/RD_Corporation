@@ -20,6 +20,8 @@ namespace RD.Corporation
 		private readonly CompanySave _save;
 		private readonly Func<long> _utcNow;
 		private readonly int _secondsPerWeek;
+		private readonly RescueRules _rescueRules;
+		private readonly CompanyBalance _balance;
 		private readonly SimulationControl _simulationControl;
 		private readonly SimulationRunner _simulationRunner;
 		private readonly AsyncGate _gate = new();
@@ -37,19 +39,50 @@ namespace RD.Corporation
 		private long _simulationUtcSeconds;
 
 		public CompanySession(CompanySave save, Func<long> utcNow)
-			: this(save, utcNow, CompanySimulation.PeriodSeconds)
+			: this(save, utcNow, CompanySimulation.PeriodSeconds, RescueRules.Disabled)
 		{
 		}
 
 		public CompanySession(CompanySave save, Func<long> utcNow, int secondsPerWeek)
-			: this(save, utcNow, secondsPerWeek, useSimulationRunner: false)
+			: this(save, utcNow, secondsPerWeek, RescueRules.Disabled)
 		{
 		}
 
 		public CompanySession(CompanySave save, Func<long> utcNow, int secondsPerWeek, bool useSimulationRunner)
+			: this(save, utcNow, secondsPerWeek, useSimulationRunner, RescueRules.Disabled)
+		{
+		}
+
+		public CompanySession(CompanySave save, Func<long> utcNow, int secondsPerWeek, RescueRules rescueRules)
+			: this(save, utcNow, secondsPerWeek, useSimulationRunner: false, rescueRules, null)
+		{
+		}
+
+		public CompanySession(CompanySave save, Func<long> utcNow, CompanyBalance balance, bool useSimulationRunner)
+			: this(
+				save,
+				utcNow,
+				(balance ?? throw new ArgumentNullException(nameof(balance))).SecondsPerWeek,
+				useSimulationRunner,
+				balance.RescueRules,
+				balance
+			)
+		{
+		}
+
+		public CompanySession(
+			CompanySave save,
+			Func<long> utcNow,
+			int secondsPerWeek,
+			bool useSimulationRunner,
+			RescueRules rescueRules,
+			CompanyBalance balance = null
+		)
 		{
 			_save = save ?? throw new ArgumentNullException(nameof(save));
 			_utcNow = utcNow ?? throw new ArgumentNullException(nameof(utcNow));
+			_rescueRules = rescueRules ?? throw new ArgumentNullException(nameof(rescueRules));
+			_balance = balance;
 			if (secondsPerWeek <= 0)
 				throw new ArgumentOutOfRangeException(nameof(secondsPerWeek));
 
@@ -57,7 +90,7 @@ namespace RD.Corporation
 			if (useSimulationRunner)
 			{
 				_simulationUtcSeconds = utcNow();
-				_simulationControl = new SimulationControl(new[] { 1, 2, 4 });
+				_simulationControl = new SimulationControl(_balance?.SpeedMultipliers ?? new[] { 1, 2, 4 });
 				_simulationRunner = new SimulationRunner(
 					_simulationControl,
 					TimeSpan.FromSeconds(1),
@@ -159,12 +192,14 @@ namespace RD.Corporation
 					recovered ||
 					state.UtcSeconds < utc ||
 					state.Schema < CompanySimulation.Schema;
-				state ??= CompanySimulation.Create(utc, (int)utc);
-				CompanySimulation.Upgrade(state);
+				state ??= CompanySimulation.Create(utc, (int)utc, _balance);
+				CompanySimulation.Upgrade(state, _rescueRules, _balance);
+				CompanySimulation simulation = new(state, _rescueRules, _balance);
+				requiresSave |= simulation.RefreshRescueOffer();
 				AdvanceReport report;
 				if (advanceOffline)
 				{
-					report = new CompanySimulation(state).AdvanceTo(utc, offline: true);
+					report = simulation.AdvanceTo(utc, offline: true);
 				}
 				else
 				{
@@ -190,9 +225,21 @@ namespace RD.Corporation
 			CompanyState state = RequireSnapshot();
 			OrderState order = state.Orders.Find(item => item.Id == orderId);
 			long horizonSeconds = order == null
-				? CompanySimulation.PeriodSeconds
+				? _balance?.SettlementPeriodSeconds ?? CompanySimulation.PeriodSeconds
 				: OrderCatalog.Get(order.TemplateId).DueSeconds * 2L;
-			return CompanyForecaster.Estimate(state, orderId, reuse, horizonSeconds);
+			return CompanyForecaster.Estimate(state, orderId, reuse, horizonSeconds, _rescueRules, _balance);
+		}
+
+		public CompanyFinanceForecast FinanceForecast(int horizonWeeks)
+		{
+			_ = QuerySnapshot;
+			return CompanyFinanceForecaster.Estimate(
+				RequireSnapshot(),
+				horizonWeeks,
+				_secondsPerWeek,
+				_balance?.LongForecastWeeks ?? SimulationTimeConfig.Load().LongForecastWeeks,
+				_balance
+			);
 		}
 
 		public FurniturePlacementPreview PreviewFurniturePlacement(FurnitureKind kind, int x, int z, int rotation, int moveId = 0)
@@ -256,7 +303,7 @@ namespace RD.Corporation
 				EnsureActive(operationToken);
 				AdvanceProjection(CurrentUtcSeconds(), offline: false);
 				CompanyState next = _save.Copy(_previewState);
-				CompanySimulation simulation = new(next);
+				CompanySimulation simulation = new(next, _rescueRules, _balance);
 				CommandResult result = simulation.ExecuteCommand(command);
 				if (!result.Succeeded)
 					return result;
@@ -326,7 +373,7 @@ namespace RD.Corporation
 					throw new InvalidOperationException("Open the company first.");
 
 				long utc = CurrentUtcSeconds();
-				CompanyState fresh = CompanySimulation.Create(utc, (int)utc);
+				CompanyState fresh = CompanySimulation.Create(utc, (int)utc, _balance);
 				await _save.ReplaceWithNewCompanyAsync(fresh, checked(_save.SnapshotRevision + 1), operationToken);
 				EnsureActive(operationToken);
 				SetState(fresh, operationToken);
@@ -441,18 +488,34 @@ namespace RD.Corporation
 
 		private async Awaitable CommitAsync(CompanyState state, CancellationToken token)
 		{
-			SetSaveStatus(CompanySaveStatus.Saving);
+			lock (_lifecycleLock)
+			{
+				EnsureActive(token);
+				SetSaveStatus(CompanySaveStatus.Saving);
+			}
+
 			try
 			{
 				await _save.WriteAsync(state, checked(_save.SnapshotRevision + 1), token);
 				SetState(state, token);
-				_saveRetryPending = false;
-				SetSaveStatus(CompanySaveStatus.Saved);
+				lock (_lifecycleLock)
+				{
+					EnsureActive(token);
+					_saveRetryPending = false;
+					SetSaveStatus(CompanySaveStatus.Saved);
+				}
 			}
 			catch
 			{
-				_saveRetryPending = true;
-				SetSaveStatus(CompanySaveStatus.Failed);
+				lock (_lifecycleLock)
+				{
+					if (_disposed == 0)
+					{
+						_saveRetryPending = true;
+						SetSaveStatus(CompanySaveStatus.Failed);
+					}
+				}
+
 				throw;
 			}
 		}
@@ -468,7 +531,7 @@ namespace RD.Corporation
 		private void SetPendingProjection(CompanyState state, CancellationToken token)
 		{
 			CompanyState previewState = _save.Copy(state);
-			CompanySimulation previewSimulation = new(previewState);
+			CompanySimulation previewSimulation = new(previewState, _rescueRules, _balance);
 			lock (_lifecycleLock)
 			{
 				EnsureActive(token);
@@ -527,7 +590,7 @@ namespace RD.Corporation
 		private void ResetProjectionState(CompanyState state, CancellationToken token)
 		{
 			CompanyState previewState = _save.Copy(state);
-			CompanySimulation previewSimulation = new(previewState);
+			CompanySimulation previewSimulation = new(previewState, _rescueRules, _balance);
 			lock (_lifecycleLock)
 			{
 				EnsureActive(token);

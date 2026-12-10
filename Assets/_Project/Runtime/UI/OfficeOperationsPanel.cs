@@ -6,6 +6,8 @@ namespace RD.Corporation
 {
 	internal sealed partial class OfficePanels
 	{
+		private bool _confirmCloseCompany;
+		private bool _confirmDeclineRescue;
 		public void RefreshLanguage()
 		{
 			foreach (string tab in _tabs)
@@ -21,6 +23,7 @@ namespace RD.Corporation
 
 		private static string OperationsKey(CompanyQuerySnapshot state) =>
 			$"{state.Notice?.Kind}:{state.Notice?.OrderId}:{state.Cash}:{state.Expanded}|" +
+			$"{state.GameSeconds / CompanySimulation.SecondsPerWeek}:{state.RestructuringEndsAt}:{state.CanDeclineRescue}:{state.IsBankrupt}|" +
 			string.Join(",", state.Operations.Select(job => $"{job.Id}:{job.InQa}:{job.Remaining / 6000}")) + "|" +
 			string.Join(",", state.Orders.Where(order => order.Stage == OrderStage.Released).Select(order =>
 				$"{order.Id}:{order.SupportBacklog / 600}:{string.Join(".", order.Pins.Select(pin => pin.Version))}")) + "|" +
@@ -65,6 +68,8 @@ namespace RD.Corporation
 
 		private void DrawOperations(VisualElement panel)
 		{
+			DrawCompanyStatus(panel);
+
 			panel.Add(Detail(_text.Get("officeEvents"), "section"));
 			if (_state.Notice != null)
 			{
@@ -149,6 +154,81 @@ namespace RD.Corporation
 					job.Remaining / (double)CompanySimulation.SupportUnit)));
 				if (!_report.RunningOperations.Contains(job.Id))
 					card.Add(OfficeUi.Callout(_text.Get(job.InQa && !_state.HasQaStand ? "noQa" : "operationWaiting"), "warning", "warn"));
+			}
+		}
+
+		private void DrawCompanyStatus(VisualElement panel)
+		{
+			panel.Add(Detail(_text.Get("companyStatus"), "section"));
+			if (_state.IsBankrupt)
+			{
+				panel.Add(OfficeUi.Callout(_text.Get("companyClosed"), "warning", "bad"));
+				return;
+			}
+
+			if (_state.RestructuringEndsAt > 0)
+			{
+				long remainingSeconds = Math.Max(0, _state.RestructuringEndsAt - _state.GameSeconds);
+				int secondsPerWeek = SimulationTimeConfig.Load().SecondsPerWeek;
+				int remainingWeeks = (int)Math.Ceiling(remainingSeconds / (double)secondsPerWeek);
+				panel.Add(OfficeUi.Callout(_text.Get("restructuringRemaining", remainingWeeks), "clock",
+					_state.CanDeclineRescue ? "warn" : "info"));
+				if (_state.CanDeclineRescue)
+				{
+					if (_confirmDeclineRescue)
+					{
+						panel.Add(OfficeUi.Callout(_text.Get("declineRescueWarning"), "warning", "bad"));
+						VisualElement actions = Actions(panel);
+						actions.Add(Action("confirm-decline-rescue", _text.Get("confirmDeclineRescue"), () =>
+						{
+							_confirmDeclineRescue = false;
+							_commit(new DeclineRescueCommand());
+						}, true));
+						actions.Add(Action("cancel-decline-rescue", _text.Get("cancelCompanyClose"), () =>
+						{
+							_confirmDeclineRescue = false;
+							_renderKey = null;
+							Render(_state, _report);
+						}));
+					}
+					else
+					{
+						VisualElement actions = Actions(panel);
+						actions.Add(Action("decline-rescue", _text.Get("declineRescue"), () =>
+						{
+							_confirmDeclineRescue = true;
+							_renderKey = null;
+							Render(_state, _report);
+						}));
+					}
+				}
+			}
+
+			if (_confirmCloseCompany)
+			{
+				panel.Add(OfficeUi.Callout(_text.Get("closeCompanyWarning"), "warning", "bad"));
+				VisualElement actions = Actions(panel);
+				actions.Add(Action("confirm-close-company", _text.Get("confirmCloseCompany"), () =>
+				{
+					_confirmCloseCompany = false;
+					_commit(new CloseCompanyCommand());
+				}, true));
+				actions.Add(Action("cancel-close-company", _text.Get("cancelCompanyClose"), () =>
+				{
+					_confirmCloseCompany = false;
+					_renderKey = null;
+					Render(_state, _report);
+				}));
+			}
+			else
+			{
+				VisualElement actions = Actions(panel);
+				actions.Add(Action("close-company", _text.Get("closeCompany"), () =>
+				{
+					_confirmCloseCompany = true;
+					_renderKey = null;
+					Render(_state, _report);
+				}));
 			}
 		}
 	}

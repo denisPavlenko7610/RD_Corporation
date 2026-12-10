@@ -64,16 +64,28 @@ namespace RD.Corporation
 		private const int HighPriority = 2;
 
 		public static CompanyForecast Estimate(CompanyState state, int orderId, bool reuse, long horizonSeconds)
+			=> Estimate(state, orderId, reuse, horizonSeconds, RescueRules.Disabled);
+
+		public static CompanyForecast Estimate(
+			CompanyState state,
+			int orderId,
+			bool reuse,
+			long horizonSeconds,
+			RescueRules rescueRules,
+			CompanyBalance balance = null
+		)
 		{
 			if (state == null)
 				throw new ArgumentNullException(nameof(state));
+			if (rescueRules == null)
+				throw new ArgumentNullException(nameof(rescueRules));
 			if (horizonSeconds <= 0)
 				throw new ArgumentOutOfRangeException(nameof(horizonSeconds));
 
 			CompanyForecastScenario[] scenarios =
 			{
-				EstimateScenario(state, orderId, reuse, horizonSeconds, DefaultPriority),
-				EstimateScenario(state, orderId, reuse, horizonSeconds, HighPriority)
+				EstimateScenario(state, orderId, reuse, horizonSeconds, DefaultPriority, rescueRules, balance),
+				EstimateScenario(state, orderId, reuse, horizonSeconds, HighPriority, rescueRules, balance)
 			};
 			return new CompanyForecast(horizonSeconds, scenarios);
 		}
@@ -83,12 +95,14 @@ namespace RD.Corporation
 			int orderId,
 			bool reuse,
 			long horizonSeconds,
-			int priority
+			int priority,
+			RescueRules rescueRules,
+			CompanyBalance balance
 		)
 		{
 			CompanyState state = CompanyStateCloner.DeepCopy(source);
 			long startSeconds = state.GameSeconds;
-			CompanySimulation simulation = new(state);
+			CompanySimulation simulation = new(state, rescueRules, balance);
 			CommandResult accepted = simulation.ExecuteCommand(new AcceptOrderCommand(orderId, reuse: reuse));
 			if (!accepted.Succeeded)
 				return new CompanyForecastScenario(priority, null, BlockReason.None, false, accepted.ErrorCode);
@@ -97,7 +111,7 @@ namespace RD.Corporation
 				return new CompanyForecastScenario(priority, null, BlockReason.None, false, "order.priority_rejected");
 
 			AdvanceReport report = simulation.Advance(horizonSeconds);
-			LedgerEntry release = state.Ledger.LastOrDefault(item => item.Reason == CashReason.Release && item.OrderId == orderId);
+			FinanceTransaction release = state.Finance.Transactions.LastOrDefault(item => item.Reason == CashReason.Release && item.ProjectId == orderId);
 			if (release != null)
 				return new CompanyForecastScenario(priority, checked(release.At - startSeconds), BlockReason.None, false, null);
 
@@ -122,10 +136,7 @@ namespace RD.Corporation
 					Cursor = item.Cursor
 				}),
 				NextOrderId = state.NextOrderId,
-				Cash = state.Cash,
-				Debt = state.Debt,
-				Receipts = state.Receipts,
-				Payments = state.Payments,
+				Finance = CloneFinance(state.Finance),
 				Reputation = state.Reputation,
 				HasQaStand = state.HasQaStand,
 				Expanded = state.Expanded,
@@ -134,6 +145,10 @@ namespace RD.Corporation
 				PositivePeriods = state.PositivePeriods,
 				LastOperatingProfit = state.LastOperatingProfit,
 				CompletedMigrations = state.CompletedMigrations,
+				RestructuringEndsAt = state.RestructuringEndsAt,
+				RescueCooldownEndsAt = state.RescueCooldownEndsAt,
+				RescuesThisCrisis = state.RescuesThisCrisis,
+				IsBankrupt = state.IsBankrupt,
 				NextOperationId = state.NextOperationId,
 				EventHistory = state.EventHistory,
 				NextEventAt = state.NextEventAt,
@@ -202,15 +217,27 @@ namespace RD.Corporation
 					Superseded = item.Superseded,
 					LegacyOffer = item.LegacyOffer
 				}),
-				Ledger = CloneList(state.Ledger, item => new LedgerEntry
-				{
-					At = item.At,
-					Amount = item.Amount,
-					Reason = item.Reason,
-					OrderId = item.OrderId
-				})
 			};
 		}
+
+		private static FinanceState CloneFinance(FinanceState finance) => new()
+		{
+			OpeningCash = finance.OpeningCash,
+			Cash = finance.Cash,
+			Debt = finance.Debt,
+			Receipts = finance.Receipts,
+			Payments = finance.Payments,
+			NextTransactionId = finance.NextTransactionId,
+			Transactions = CloneList(finance.Transactions, item => new FinanceTransaction
+			{
+				Id = item.Id,
+				At = item.At,
+				Amount = item.Amount,
+				Reason = item.Reason,
+				ProjectId = item.ProjectId,
+				PeriodId = item.PeriodId
+			})
+		};
 
 		private static List<T> CloneList<T>(List<T> source, Func<T, T> clone) where T : class =>
 			source?.Select(item => item == null ? null : clone(item)).ToList();

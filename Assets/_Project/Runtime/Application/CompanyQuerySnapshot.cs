@@ -13,6 +13,7 @@ namespace RD.Corporation
 		private readonly IReadOnlyList<CompanyOperationSnapshot> _operations;
 		private readonly IReadOnlyList<CompanyEventSnapshot> _notices;
 		private readonly IReadOnlyList<CompanyLedgerSnapshot> _ledger;
+		private readonly int[] _furniturePrices;
 
 		private CompanyQuerySnapshot(
 			long revision,
@@ -25,10 +26,10 @@ namespace RD.Corporation
 			Schema = state.Schema;
 			GameSeconds = state.GameSeconds;
 			UtcSeconds = state.UtcSeconds;
-			Cash = state.Cash;
-			Debt = state.Debt;
-			Receipts = state.Receipts;
-			Payments = state.Payments;
+			Cash = state.Finance.Cash;
+			Debt = state.Finance.Debt;
+			Receipts = state.Finance.Receipts;
+			Payments = state.Finance.Payments;
 			Reputation = state.Reputation;
 			HasQaStand = state.HasQaStand;
 			Expanded = state.Expanded;
@@ -37,6 +38,11 @@ namespace RD.Corporation
 			PositivePeriods = state.PositivePeriods;
 			LastOperatingProfit = state.LastOperatingProfit;
 			CompletedMigrations = state.CompletedMigrations;
+			RestructuringEndsAt = state.RestructuringEndsAt;
+			RescueCooldownEndsAt = state.RescueCooldownEndsAt;
+			RescuesThisCrisis = state.RescuesThisCrisis;
+			IsBankrupt = state.IsBankrupt;
+			CanDeclineRescue = simulation.CanDeclineRescue;
 			Notice = state.Notice == null ? null : new CompanyEventSnapshot(state.Notice);
 			_orders = Array.AsReadOnly(state.Orders.Select(order => new CompanyOrderSnapshot(order, simulation, state.SelectedDistrict)).ToArray());
 			_furniture = Array.AsReadOnly(state.Furniture.Select(item => new CompanyFurnitureSnapshot(item)).ToArray());
@@ -46,13 +52,20 @@ namespace RD.Corporation
 			).ToArray());
 			_operations = Array.AsReadOnly(state.Operations.Select(operation => new CompanyOperationSnapshot(operation)).ToArray());
 			_notices = Array.AsReadOnly(state.Notices.Select(notice => new CompanyEventSnapshot(notice)).ToArray());
-			_ledger = Array.AsReadOnly(state.Ledger.Select(entry => new CompanyLedgerSnapshot(entry)).ToArray());
+			_ledger = Array.AsReadOnly(state.Finance.Transactions.Select(entry => new CompanyLedgerSnapshot(entry)).ToArray());
 			Report = new CompanyAdvanceSnapshot(report);
 			ReleasedContracts = simulation.ReleasedContracts;
 			ReleasedReuse = simulation.ReleasedReuse;
 			ActiveClients = simulation.ActiveClients;
 			PublishedCapabilities = simulation.PublishedCapabilities;
 			QaStandPlacement = simulation.PreviewPlacement(FurnitureKind.QaStand, 7, 2, 0);
+			MonthlyRent = simulation.MonthlyRentCost;
+			ExpansionCost = simulation.ExpansionCost;
+			ExpansionReputationRequired = simulation.ExpansionReputationRequired;
+			FurnitureResaleBasisPoints = simulation.FurnitureResaleBasisPoints;
+			_furniturePrices = Enum.GetValues(typeof(FurnitureKind)).Cast<FurnitureKind>()
+				.Select(simulation.FurniturePrice)
+				.ToArray();
 		}
 
 		public long Revision { get; }
@@ -71,6 +84,11 @@ namespace RD.Corporation
 		public int PositivePeriods { get; }
 		public int LastOperatingProfit { get; }
 		public int CompletedMigrations { get; }
+		public long RestructuringEndsAt { get; }
+		public long RescueCooldownEndsAt { get; }
+		public int RescuesThisCrisis { get; }
+		public bool IsBankrupt { get; }
+		public bool CanDeclineRescue { get; }
 		public CompanyEventSnapshot Notice { get; }
 		public IReadOnlyList<CompanyOrderSnapshot> Orders => _orders;
 		public IReadOnlyList<CompanyFurnitureSnapshot> Furniture => _furniture;
@@ -85,6 +103,17 @@ namespace RD.Corporation
 		public int ActiveClients { get; }
 		public int PublishedCapabilities { get; }
 		public PlacementIssue QaStandPlacement { get; }
+		public long MonthlyRent { get; }
+		public int ExpansionCost { get; }
+		public int ExpansionReputationRequired { get; }
+		public int FurnitureResaleBasisPoints { get; }
+
+		public int FurniturePrice(FurnitureKind kind) => Enum.IsDefined(typeof(FurnitureKind), kind)
+			? _furniturePrices[(int)kind]
+			: throw new ArgumentOutOfRangeException(nameof(kind));
+
+		public int FurnitureSaleValue(int paidPrice) =>
+			checked((int)((long)paidPrice * FurnitureResaleBasisPoints / 10000));
 
 		public bool DeliveredIn(District district) => _orders.Any(order =>
 			order.Stage == OrderStage.Released && order.TemplateId != OrderCatalog.RescueId &&
@@ -122,6 +151,8 @@ namespace RD.Corporation
 		public readonly IReadOnlyList<CompanyModulePinSnapshot> Pins;
 		public readonly int SupportBacklog;
 		public readonly int DeadlineBonus;
+		public readonly int Price;
+		public readonly int CancellationRefund;
 		public readonly bool Superseded;
 		public readonly bool LegacyOffer;
 		public readonly bool Active;
@@ -151,6 +182,8 @@ namespace RD.Corporation
 			Pins = Array.AsReadOnly(order.Pins.Select(pin => new CompanyModulePinSnapshot(pin)).ToArray());
 			SupportBacklog = order.SupportBacklog;
 			DeadlineBonus = order.DeadlineBonus;
+			Price = simulation.OrderReward(order);
+			CancellationRefund = simulation.ContractAdvanceAmount(order.TemplateId);
 			Superseded = order.Superseded;
 			LegacyOffer = order.LegacyOffer;
 			Active = order.Active;
@@ -303,17 +336,21 @@ namespace RD.Corporation
 
 	public readonly struct CompanyLedgerSnapshot
 	{
+		public readonly long Id;
 		public readonly long At;
 		public readonly long Amount;
 		public readonly CashReason Reason;
-		public readonly int OrderId;
+		public readonly int ProjectId;
+		public readonly long PeriodId;
 
-		internal CompanyLedgerSnapshot(LedgerEntry entry)
+		internal CompanyLedgerSnapshot(FinanceTransaction entry)
 		{
+			Id = entry.Id;
 			At = entry.At;
 			Amount = entry.Amount;
 			Reason = entry.Reason;
-			OrderId = entry.OrderId;
+			ProjectId = entry.ProjectId;
+			PeriodId = entry.PeriodId;
 		}
 	}
 

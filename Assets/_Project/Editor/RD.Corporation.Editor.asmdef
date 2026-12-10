@@ -1,0 +1,11 @@
+{
+  "name": "RD.Corporation.Editor",
+  "rootNamespace": "RD.Corporation.Editor",
+  "references": [
+    "RD.Corporation.Core",
+    "RD.Corporation.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

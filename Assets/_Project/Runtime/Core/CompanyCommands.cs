@@ -294,7 +294,7 @@ namespace RD.Corporation
 				!state.Employees.Any(worker => worker.DeskId == item.Id)))
 				return CommandResult.Rejected("office.no_free_desk");
 
-			if (state.Cash < candidate.Fee)
+			if (!FinanceSystem.CanSpend(state.Finance, candidate.Fee))
 				return CommandResult.Rejected("company.insufficient_funds", candidate.Fee);
 
 			if (state.NextEmployeeId <= 0 || state.Employees.Any(worker => worker.Id >= state.NextEmployeeId))
@@ -382,7 +382,7 @@ namespace RD.Corporation
 				return CommandResult.Rejected("employee.training_unavailable", EmployeeId);
 
 			int price = EmployeeCatalog.TrainingPrice(worker);
-			if (state.Cash < price)
+			if (!FinanceSystem.CanSpend(state.Finance, price))
 				return CommandResult.Rejected("company.insufficient_funds", price);
 
 			return simulation.Train(EmployeeId)
@@ -452,11 +452,11 @@ namespace RD.Corporation
 			if (state.Expanded)
 				return CommandResult.Rejected("office.already_expanded");
 
-			if (state.Cash < CompanySimulation.ExpansionPrice)
-				return CommandResult.Rejected("company.insufficient_funds", CompanySimulation.ExpansionPrice);
+			if (!FinanceSystem.CanSpend(state.Finance, simulation.ExpansionCost))
+				return CommandResult.Rejected("company.insufficient_funds", simulation.ExpansionCost);
 
-			if (state.Reputation < CompanySimulation.ExpansionReputation)
-				return CommandResult.Rejected("office.reputation_too_low", CompanySimulation.ExpansionReputation);
+			if (state.Reputation < simulation.ExpansionReputationRequired)
+				return CommandResult.Rejected("office.reputation_too_low", simulation.ExpansionReputationRequired);
 
 			return simulation.Expand()
 				? CommandResult.Success()
@@ -529,6 +529,27 @@ namespace RD.Corporation
 			return simulation.ResolveEvent(Accept)
 				? CommandResult.Success()
 				: CommandResult.Rejected("event.resolve_rejected", kind);
+		}
+	}
+
+	public sealed class CloseCompanyCommand : CompanyCommand
+	{
+		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state) =>
+			simulation.CloseCompany()
+				? CommandResult.Success()
+				: CommandResult.Rejected("company.already_closed");
+	}
+
+	public sealed class DeclineRescueCommand : CompanyCommand
+	{
+		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
+		{
+			if (!simulation.CanDeclineRescue)
+				return CommandResult.Rejected("company.rescue_decline_unavailable");
+
+			return simulation.DeclineRescue()
+				? CommandResult.Success()
+				: CommandResult.Rejected("company.rescue_decline_rejected");
 		}
 	}
 }

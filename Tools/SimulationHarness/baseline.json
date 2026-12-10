@@ -1,0 +1,29 @@
+{
+  "FormatVersion": 2,
+  "SeedStart": 1337,
+  "CaseCount": 10,
+  "Weeks": 48,
+  "SecondsPerWeek": 20,
+  "RestructuringSeconds": 160,
+  "RescueCashThreshold": 500,
+  "RescueReward": 900,
+  "RescueCooldownSeconds": 320,
+  "RescueMaximumPerCrisis": 1,
+  "Commands": [
+    "buy-qa",
+    "accept:1",
+    "priority:1:2"
+  ],
+  "StateHashes": [
+    "0c07c01a0d2f42824521977723bf63d6e550df869e428e8731a6b4faf34d513d",
+    "671a351441f16606939092150e5c6f3d8e507b0a0a6c153effe23b6214ca7109",
+    "b27e060a764386fa57813d59878db437fbc093ded7f6a04fb1f78b13a061c694",
+    "ea07141d36a7eef6831adb0cd02647991a206b7bb88dbd4770bd923d82b298f4",
+    "8c2cf4f86aa428d3f5d71873943dcb45e24cf102a2afc84a53afdae4d30650b6",
+    "4eaffcb0d2f999e944af48fd45b84eb5ec3c103d972f97d68686796907b5dc23",
+    "b7dd5b1e01844427e904a104286cd3ff7758217f4109ef0579796d0fba74a034",
+    "f7c8fc57cb22dacf95b0f26ac81c234c6395cca5a89d3b2fb18c78a6cbf30041",
+    "9980588bb417e81b8c550548e0bdf079f12f2c34fa4d26dc9328c8a12d479b04",
+    "1833a606c0ddad15a4589a58e7dee565560475c306e9e78244b384b77adf7f0f"
+  ]
+}

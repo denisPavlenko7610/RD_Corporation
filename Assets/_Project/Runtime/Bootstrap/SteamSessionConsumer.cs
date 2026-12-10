@@ -40,10 +40,11 @@ namespace RD.Corporation
 			CompanySession session = null;
 			try
 			{
+				SimulationTimeConfig timeConfig = SimulationTimeConfig.Load();
 				session = new CompanySession(
 					save,
 					() => DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-					SimulationTimeConfig.Load().SecondsPerWeek,
+					timeConfig.Balance,
 					useSimulationRunner: true
 				);
 				CompanyAdvanceSnapshot report = await session.OpenAsync(_lifetime.Token, advanceOffline: false);

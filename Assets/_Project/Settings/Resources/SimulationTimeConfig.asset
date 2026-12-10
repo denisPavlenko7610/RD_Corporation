@@ -12,4 +12,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1ab34f720e84600a40fae0e9ca8d15e, type: 3}
   m_Name: SimulationTimeConfig
   m_EditorClassIdentifier: RD.Corporation.Runtime::RD.Corporation.SimulationTimeConfig
-  _secondsPerWeek: 20

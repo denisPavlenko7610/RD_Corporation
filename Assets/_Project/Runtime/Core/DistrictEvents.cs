@@ -28,7 +28,7 @@ namespace RD.Corporation
 			}
 
 			if (_state.Chapter >= CampaignChapter.ProductStudio && PublishedCapabilities >= 3
-				&& _state.Cash >= 120 && OfferEvent(OfficeEventKind.LibraryReview, client.Id))
+				&& FinanceSystem.CanSpend(_state.Finance, 120) && OfferEvent(OfficeEventKind.LibraryReview, client.Id))
 				return;
 
 			ModuleState grant = _state.Modules.OrderBy(module => module.Capability).FirstOrDefault(module => module.Version > 1);
@@ -37,7 +37,8 @@ namespace RD.Corporation
 
 			OrderState quay = Clients().FirstOrDefault(order => OrderCatalog.DistrictOf(order.TemplateId) == District.QuietQuay
 				&& order.SupportBacklog >= 4 * SupportUnit);
-			if (_state.Cash >= 100 && quay != null && OfferEvent(OfficeEventKind.QuayAudit, quay.Id))
+			if (FinanceSystem.CanSpend(_state.Finance, 100) && quay != null &&
+				OfferEvent(OfficeEventKind.QuayAudit, quay.Id))
 				return;
 
 			if (_state.Chapter == CampaignChapter.Complete)
@@ -75,7 +76,7 @@ namespace RD.Corporation
 					client.DeadlineBonus = 260;
 					return true;
 				case OfficeEventKind.LibraryReview:
-					if (_state.Cash < 120)
+					if (!FinanceSystem.CanSpend(_state.Finance, 120))
 						return false;
 
 					Spend(120, CashReason.Community);
@@ -85,7 +86,8 @@ namespace RD.Corporation
 					Receive(200, CashReason.EventReward, notice.OrderId);
 					return true;
 				case OfficeEventKind.QuayAudit:
-					if (client == null || !IsClient(client) || client.SupportBacklog <= 0 || _state.Cash < 100)
+					if (client == null || !IsClient(client) || client.SupportBacklog <= 0 ||
+						!FinanceSystem.CanSpend(_state.Finance, 100))
 						return false;
 
 					Spend(100, CashReason.Community);

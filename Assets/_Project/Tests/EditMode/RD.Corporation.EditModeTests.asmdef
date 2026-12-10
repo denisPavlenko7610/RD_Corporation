@@ -3,6 +3,7 @@
   "references": [
     "RD.Corporation.Core",
     "RD.Corporation.Runtime",
+    "RD.Corporation.Editor",
     "RD.Foundation",
     "RD.Save"
   ],

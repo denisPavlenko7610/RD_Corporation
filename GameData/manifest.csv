@@ -1,5 +1,5 @@
 file,data_rows,primary_key
-balance.csv,99,id
+balance.csv,101,id
 difficulties.csv,2,id
 eras.csv,4,id
 genres.csv,10,id

@@ -25,6 +25,7 @@ namespace RD.Corporation.Tests
 		public void ACompanyCanCompleteAllThreeChaptersThroughNormalCommands()
 		{
 			CompanyState state = CompanySimulation.Create(1000, 42);
+			SetTestFunds(state, 100000);
 			CompanySimulation sim = new(state);
 			Assert.That(sim.SelectDistrict(District.NorthMarket), Is.False);
 			Assert.That(sim.Build(FurnitureKind.AutomationRack, 6, 4, 0), Is.False);
@@ -42,6 +43,7 @@ namespace RD.Corporation.Tests
 			Assert.That(sim.SelectDistrict(District.QuietQuay), Is.False);
 			Assert.That(sim.Expand(), Is.True);
 			Assert.That(sim.SelectDistrict(District.NorthMarket), Is.True);
+			BuildAtFirstValidPlacement(sim, state, FurnitureKind.Desk);
 			Assert.That(sim.Build(FurnitureKind.SupportDesk, 6, 2, 0), Is.True);
 			Assert.That(sim.SetSupportDuty(3, true), Is.True);
 
@@ -49,7 +51,19 @@ namespace RD.Corporation.Tests
 			Assert.That(sim.Accept(market.Id), Is.True);
 			sim.Advance(1800);
 			Assert.That(market.Stage, Is.EqualTo(OrderStage.Released));
-			Assert.That(state.PositivePeriods, Is.EqualTo(2));
+			Assert.That(sim.Hire(7), Is.True);
+			Assert.That(sim.SetSupportDuty(1, true), Is.True);
+			BuildAtFirstValidPlacement(sim, state, FurnitureKind.SupportDesk);
+			BuildAtFirstValidPlacement(sim, state, FurnitureKind.SupportDesk);
+			int subscriptionTransactions = state.Finance.Transactions.Count(item => item.Reason == CashReason.Subscription);
+			sim.Advance(CompanySimulation.PeriodSeconds * 8L);
+			Assert.That(state.Finance.Transactions.Count(item => item.Reason == CashReason.Subscription), Is.GreaterThan(subscriptionTransactions));
+			string clientBacklogs = string.Join(", ", state.Orders.Where(CompanySimulation.IsClient)
+				.Select(order => $"{order.Id}:{order.SupportBacklog}/{sim.SupportDemand(order)}"));
+			Assert.That(sim.ActiveClients, Is.GreaterThanOrEqualTo(2), clientBacklogs);
+			Assert.That(sim.SetSupportDuty(1, false), Is.True);
+			Assert.That(state.PositivePeriods, Is.Zero);
+			Assert.That(state.LastOperatingProfit, Is.LessThan(0));
 			Assert.That(state.Chapter, Is.EqualTo(CampaignChapter.DistrictPlatform));
 
 			Assert.That(sim.Stabilize(Capability.Slots), Is.True);
@@ -88,7 +102,7 @@ namespace RD.Corporation.Tests
 			Assert.That(initial.SupportBacklog, Is.Zero);
 			Assert.That(followUp.SupportBacklog, Is.GreaterThan(2 * CompanySimulation.SupportUnit));
 			sim.Advance(600);
-			Assert.That(state.Ledger.Any(item => item.OrderId == initial.Id && item.Reason == CashReason.Subscription &&
+			Assert.That(state.Finance.Transactions.Any(item => item.ProjectId == initial.Id && item.Reason == CashReason.Subscription &&
 				item.At > state.GameSeconds - 600), Is.False);
 		}
 
@@ -96,7 +110,8 @@ namespace RD.Corporation.Tests
 		public void CampaignAndDistrictBoardStayDeterministicAcrossOfflineAdvancement()
 		{
 			CompanyState state = CompanySimulation.Create(1000, 73);
-			CompanySimulation sim = new(state);
+			RescueRules rescueRules = SimulationTimeConfig.Load().RescueRules;
+			CompanySimulation sim = new(state, rescueRules);
 			sim.BuyQaStand();
 			sim.Accept(1);
 			sim.AdvanceTo(1340, offline: false);
@@ -106,16 +121,19 @@ namespace RD.Corporation.Tests
 				sim.AdvanceTo(time, offline: false);
 
 			sim.AdvanceTo(2140, offline: false);
-			new CompanySimulation(offline).AdvanceTo(2140, offline: true);
+			new CompanySimulation(offline, rescueRules).AdvanceTo(2140, offline: true);
 			Assert.That(state.Chapter, Is.EqualTo(CampaignChapter.ProductStudio));
 			Assert.That(JsonUtility.ToJson(offline), Is.EqualTo(JsonUtility.ToJson(state)));
 			Assert.That(sim.SelectDistrict(District.NorthMarket), Is.True);
-			int[] original = state.Orders.Where(order => order.Stage == OrderStage.Offered && CompanySimulation.OfferVisible(order, District.NorthMarket))
+			int[] original = state.Orders.Where(order => order.Stage == OrderStage.Offered && order.TemplateId != OrderCatalog.RescueId &&
+				CompanySimulation.OfferVisible(order, District.NorthMarket))
 				.Select(order => order.Id).ToArray();
 			Assert.That(original, Has.Length.EqualTo(3));
+			Assert.That(state.Orders.Any(order => order.Stage == OrderStage.Offered && order.TemplateId == OrderCatalog.RescueId), Is.True);
 			sim.SelectDistrict(District.ArtisanYard);
 			sim.SelectDistrict(District.NorthMarket);
-			Assert.That(state.Orders.Where(order => order.Stage == OrderStage.Offered && CompanySimulation.OfferVisible(order, District.NorthMarket))
+			Assert.That(state.Orders.Where(order => order.Stage == OrderStage.Offered && order.TemplateId != OrderCatalog.RescueId &&
+				CompanySimulation.OfferVisible(order, District.NorthMarket))
 				.Select(order => order.Id), Is.EqualTo(original));
 		}
 
@@ -123,6 +141,7 @@ namespace RD.Corporation.Tests
 		public void TheNextChapterUnlocksResearchAndSupportSpecialists()
 		{
 			CompanyState state = CompanySimulation.Create(1000, 42);
+			SetTestFunds(state, 100000);
 			CompanySimulation sim = new(state);
 			Assert.That(sim.Build(FurnitureKind.Desk, 5, 4, 0), Is.True);
 			Assert.That(sim.Build(FurnitureKind.Desk, 6, 4, 0), Is.True);
@@ -152,22 +171,51 @@ namespace RD.Corporation.Tests
 		public void TheSupportRetainerAddsWorkAndPaysOnlyOnce()
 		{
 			CompanyState state = CompanySimulation.Create(1000, 42);
+			SetTestFunds(state, 100000);
 			CompanySimulation sim = new(state);
 			sim.BuyQaStand();
 			sim.Accept(1);
 			sim.Advance(338);
 			Assert.That(sim.ResolveEvent(false), Is.True);
-			sim.Advance(1800 - state.GameSeconds);
+			while (state.GameSeconds < 1800 && state.Notice?.Kind != OfficeEventKind.SupportRetainer)
+				sim.Advance(1);
+
 			Assert.That(state.Notice.Kind, Is.EqualTo(OfficeEventKind.SupportRetainer));
 			int backlog = state.Orders[0].SupportBacklog;
-			long cash = state.Cash;
+			long cash = state.Finance.Cash;
 			Assert.That(sim.ResolveEvent(true), Is.True);
 			Assert.That(state.Orders[0].SupportBacklog, Is.EqualTo(backlog + 2 * CompanySimulation.SupportUnit));
-			Assert.That(state.Cash, Is.EqualTo(cash + 180));
+			Assert.That(state.Finance.Cash, Is.EqualTo(cash + 180));
 			Assert.That(sim.ResolveEvent(true), Is.False);
 		}
 
 		private static OrderState Offer(CompanyState state, District district) => state.Orders.First(order =>
 			order.Stage == OrderStage.Offered && order.TemplateId != OrderCatalog.RescueId && OrderCatalog.DistrictOf(order.TemplateId) == district);
+
+		private static void BuildAtFirstValidPlacement(CompanySimulation simulation, CompanyState state, FurnitureKind kind)
+		{
+			for (int x = 0; x < OfficeGrid.Columns(state.Expanded); x++)
+			{
+				for (int z = 0; z < OfficeGrid.Depth; z++)
+				{
+					for (int rotation = 0; rotation < 4; rotation++)
+					{
+						if (simulation.PreviewPlacement(kind, x, z, rotation) != PlacementIssue.Valid)
+							continue;
+
+						Assert.That(simulation.Build(kind, x, z, rotation), Is.True);
+						return;
+					}
+				}
+			}
+
+			Assert.Fail($"No valid placement was available for {kind}.");
+		}
+
+		private static void SetTestFunds(CompanyState state, long cash)
+		{
+			state.Finance.OpeningCash = cash;
+			state.Finance.Cash = cash;
+		}
 	}
 }

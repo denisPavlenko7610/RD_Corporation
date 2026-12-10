@@ -1,0 +1,74 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="ThemeTokenGallery.uss"/>
+    <ui:VisualElement name="theme-root" class="rd-root theme-gallery">
+        <ui:VisualElement name="theme-shell-card" class="theme-shell-sample">
+            <ui:Label name="theme-shell-label" text="RD Corporation · Interface tokens"/>
+        </ui:VisualElement>
+        <ui:Label text="Control states" class="theme-title"/>
+        <ui:VisualElement class="theme-grid">
+            <ui:VisualElement name="theme-normal-card" class="rd-panel theme-state-card">
+                <ui:Label text="Normal" class="theme-state-title"/>
+                <ui:Button name="theme-normal" text="Open panel" class="rd-button"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="theme-hover-card" class="rd-panel theme-state-card">
+                <ui:Label text="Hover" class="theme-state-title"/>
+                <ui:Button name="theme-hover" text="Open panel" class="rd-button rd-state--hover"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="theme-focus-card" class="rd-panel theme-state-card">
+                <ui:Label text="Focus" class="theme-state-title"/>
+                <ui:Button name="theme-focus" text="Open panel" class="rd-button"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="theme-primary-card" class="rd-panel theme-state-card">
+                <ui:Label text="Primary CTA" class="theme-state-title"/>
+                <ui:Button name="theme-primary" text="Primary action" class="rd-button rd-button--primary"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="theme-selected" class="rd-panel rd-state--selected theme-state-card">
+                <ui:Label text="Selected" class="theme-state-title"/>
+                <ui:Label name="theme-selected-label" text="Selection uses text and fill."/>
+            </ui:VisualElement>
+            <ui:VisualElement name="theme-error" class="rd-panel rd-state--error theme-state-card">
+                <ui:Label text="Error" class="theme-state-title"/>
+                <ui:Label name="theme-error-label" text="Unable to save changes."/>
+            </ui:VisualElement>
+            <ui:VisualElement name="theme-warning" class="rd-panel rd-state--warning theme-state-card">
+                <ui:Label text="Warning" class="theme-state-title"/>
+                <ui:Label name="theme-warning-label" text="Review this decision."/>
+            </ui:VisualElement>
+            <ui:VisualElement name="theme-kpi" class="rd-panel theme-state-card theme-kpi-sample">
+                <ui:Label text="KPI and status" class="theme-state-title"/>
+                <ui:VisualElement name="theme-indicator-host" class="theme-indicator-host"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label text="Button component variants" class="theme-title theme-action-title"/>
+        <ui:VisualElement name="button-component-grid" class="theme-grid button-component-grid">
+            <ui:VisualElement class="rd-panel theme-state-card theme-action-card">
+                <ui:Label text="Secondary" class="theme-state-title"/>
+                <ui:VisualElement name="button-secondary-host" class="theme-button-host"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="rd-panel theme-state-card theme-action-card">
+                <ui:Label text="Primary" class="theme-state-title"/>
+                <ui:VisualElement name="button-primary-host" class="theme-button-host"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="rd-panel theme-state-card theme-action-card">
+                <ui:Label text="Destructive" class="theme-state-title"/>
+                <ui:VisualElement name="button-destructive-host" class="theme-button-host"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="rd-panel theme-state-card theme-action-card">
+                <ui:Label text="Compact" class="theme-state-title"/>
+                <ui:VisualElement name="button-compact-host" class="theme-button-host"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="rd-panel theme-state-card theme-action-card">
+                <ui:Label text="Icon-only + tooltip" class="theme-state-title"/>
+                <ui:VisualElement name="button-icon-host" class="theme-button-host"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="rd-panel theme-state-card theme-action-card">
+                <ui:Label text="Eligibility reason" class="theme-state-title"/>
+                <ui:VisualElement name="button-disabled-host" class="theme-button-host"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="rd-panel theme-state-card theme-action-card">
+                <ui:Label text="Busy" class="theme-state-title"/>
+                <ui:VisualElement name="button-busy-host" class="theme-button-host"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

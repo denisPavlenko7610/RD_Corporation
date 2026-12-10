@@ -8,9 +8,13 @@ namespace RD.Corporation
 	{
 		private const string ResourceName = "SimulationTimeConfig";
 
-		[SerializeField, Min(1)] private int _secondsPerWeek;
+		private CompanyBalance _balance;
 
-		public int SecondsPerWeek => _secondsPerWeek;
+		public CompanyBalance Balance => _balance ??= new CompanyBalance(ContentDefinitionsAsset.LoadRegistry());
+		public int SecondsPerWeek => Balance.SecondsPerWeek;
+		public int ShortForecastWeeks => Balance.ShortForecastWeeks;
+		public int LongForecastWeeks => Balance.LongForecastWeeks;
+		public RescueRules RescueRules => Balance.RescueRules;
 
 		public static SimulationTimeConfig Load()
 		{
@@ -18,8 +22,9 @@ namespace RD.Corporation
 			if (config == null)
 				throw new InvalidOperationException($"The '{ResourceName}' resource is missing.");
 
-			if (config._secondsPerWeek <= 0)
-				throw new InvalidOperationException("The configured simulation week must be positive.");
+			if (config.LongForecastWeeks <= config.ShortForecastWeeks ||
+				config.Balance.WeeksPerYear % config.Balance.WeeksPerMonth != 0)
+				throw new ContentValidationException("The balance table has invalid forecast horizons or calendar periods.");
 
 			return config;
 		}

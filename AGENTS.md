@@ -10,8 +10,12 @@
 
 ## Design source of truth
 
-- [docs/01_GDD.md](docs/01_GDD.md) defines the design, milestones, and implementation status. Record changes to gameplay rules
-  or scope there before implementing them.
+- [docs/Tasks.md](docs/Tasks.md) is the planned consolidated T/LD/UI task source. The migration is incomplete: some
+  source queues are staged for deletion before their full detail was transferred. Do not commit those deletions until
+  the complete task content is recovered into `docs/Tasks.md`. [docs/01_GDD.md](docs/01_GDD.md) defines design rules.
+- The design set is large: `04_LEVEL_DESIGN` ~78 KB, `06_UI_UX_DESIGN` ~68 KB, `Tasks` (combined T/LD/UI backlog),
+  `01_GDD` ~53 KB. Search by heading, stage or feature id and read only that range; read a document end to end only for a
+  design-wide change. Re-read the exact section before editing it and never cite a file you only searched.
 - Check the CSV tables in GameData before implementing gameplay data. Use them as the source for corresponding game
   content and values instead of duplicating those values in code; keep the GDD aligned with changes to design rules.
 - Preserve the core experience of hiring, furnishing a visible office, and growing a software business. Build RD
@@ -41,3 +45,7 @@
   Store only stable IDs and serializable state in saves.
 - Verify affected gameplay in the Unity Editor. Use EditMode tests for simulation rules and PlayMode checks for scene
   and UI wiring once those systems exist.
+
+## Asset selection
+
+- First search the project for existing assets and use suitable ones. Only if none fits should you download free assets that match the project's needs and visual direction; verify from the authoritative source that the license permits commercial use, and retain required attribution and license records.

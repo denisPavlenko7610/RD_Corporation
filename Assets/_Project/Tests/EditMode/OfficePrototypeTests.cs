@@ -26,7 +26,7 @@ namespace RD.Corporation.Tests
 				Is.EqualTo(PlacementIssue.Outside)
 			);
 			Assert.That(simulation.Build(FurnitureKind.Desk, 1, 4, 0), Is.False);
-			Assert.That(state.Cash, Is.EqualTo(2500));
+			Assert.That(state.Finance.Cash, Is.EqualTo(6000));
 
 			Assert.That(simulation.Build(FurnitureKind.QaStand, 5, 0, 1), Is.True);
 			FurnitureState stand = state.Furniture.Single(item => item.Kind == FurnitureKind.QaStand);
@@ -34,10 +34,29 @@ namespace RD.Corporation.Tests
 			Assert.That(OfficeGrid.Approach(stand), Is.EqualTo(OfficeGrid.Entrance));
 			Assert.That(simulation.MoveFurniture(stand.Id, 1, 4, 0), Is.False);
 			Assert.That(simulation.MoveFurniture(stand.Id, 7, 2, 0), Is.True);
-			Assert.That(state.Cash, Is.EqualTo(2050));
+			Assert.That(state.Finance.Cash, Is.EqualTo(5550));
 			Assert.That(simulation.SellFurniture(stand.Id), Is.True);
-			Assert.That(state.Cash, Is.EqualTo(2275));
+			Assert.That(state.Finance.Cash, Is.EqualTo(5775));
 			Assert.That(state.HasQaStand, Is.False);
+		}
+
+		[Test]
+		public void FurniturePurchaseAtZeroCashIsRejectedWithoutChangingTheOffice()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			FinanceSystem.Initialize(state.Finance, 0);
+			CompanySimulation simulation = new(state);
+			int furnitureCount = state.Furniture.Count;
+			int nextFurnitureId = state.NextFurnitureId;
+
+			Assert.That(simulation.PreviewPlacement(FurnitureKind.QaStand, 5, 0, 1),
+				Is.EqualTo(PlacementIssue.Unaffordable));
+			Assert.That(simulation.Build(FurnitureKind.QaStand, 5, 0, 1), Is.False);
+			Assert.That(state.Furniture.Count, Is.EqualTo(furnitureCount));
+			Assert.That(state.NextFurnitureId, Is.EqualTo(nextFurnitureId));
+			Assert.That(state.Finance.Cash, Is.Zero);
+			Assert.That(state.Finance.Transactions, Is.Empty);
+			Assert.That(FinanceSystem.IsValid(state.Finance), Is.True);
 		}
 
 		[Test]
@@ -66,10 +85,10 @@ namespace RD.Corporation.Tests
 			EmployeeState tester = state.Employees.Single(item => item.Id == 3);
 			Assert.That(simulation.ChangeDesk(3, 2), Is.False);
 			Assert.That(simulation.SellFurniture(tester.DeskId), Is.False);
-			Assert.That(state.Cash, Is.EqualTo(2020));
+			Assert.That(state.Finance.Cash, Is.EqualTo(5520));
 
-			simulation.Advance(600);
-			Assert.That(state.Ledger.Single(item => item.Reason == CashReason.Payroll).Amount, Is.EqualTo(-210));
+			simulation.Advance(CompanySimulation.PeriodSeconds);
+			Assert.That(state.Finance.Transactions.Single(item => item.Reason == CashReason.Payroll).Amount, Is.EqualTo(-790));
 			Assert.That(simulation.Dismiss(3), Is.True);
 			Assert.That(simulation.Hire(3), Is.True);
 			EmployeeState rehired = state.Employees.Single(item => item.DefinitionId == 3);
@@ -159,10 +178,10 @@ namespace RD.Corporation.Tests
 			Assert.That(scratchSimulation.Accept(next.Id, rush: false, reuse: false), Is.True);
 			simulation.Advance(3000);
 			scratchSimulation.Advance(3000);
-			LedgerEntry release =
-				state.Ledger.Single(item => item.OrderId == next.Id && item.Reason == CashReason.Release);
-			LedgerEntry scratchRelease =
-				scratch.Ledger.Single(item => item.OrderId == next.Id && item.Reason == CashReason.Release);
+			FinanceTransaction release =
+				state.Finance.Transactions.Single(item => item.ProjectId == next.Id && item.Reason == CashReason.Release);
+			FinanceTransaction scratchRelease =
+				scratch.Finance.Transactions.Single(item => item.ProjectId == next.Id && item.Reason == CashReason.Release);
 			Assert.That(release.At, Is.LessThan(scratchRelease.At));
 			Assert.That(next.PlatformModules, Is.EqualTo(Capability.Slots | Capability.Reminders));
 			Assert.That(

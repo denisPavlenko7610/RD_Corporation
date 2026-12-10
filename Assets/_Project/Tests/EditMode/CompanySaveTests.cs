@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using RD.Save;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -66,13 +67,16 @@ namespace RD.Corporation.Tests
 		public IEnumerator DisposingSessionCancelsAnInFlightOpen() => WaitFor(VerifyDisposeDuringOpen());
 
 		[UnityTest]
+		public IEnumerator DisposingSessionDuringSaveKeepsTheClosedStatus() => WaitFor(VerifyDisposeDuringSave());
+
+		[UnityTest]
 		public IEnumerator AutosaveWaitsForACompletedSimulationPeriod() => WaitFor(VerifyWeeklyAutosave());
 
 		[UnityTest]
 		public IEnumerator AutosaveUsesTheGameWeekBoundary() => WaitFor(VerifyGameWeekAutosave());
 
 		[Test]
-		public void RuntimeWeekLengthMatchesTheBalanceTable()
+		public void RuntimeTimeForecastAndRescueRulesMatchTheBalanceTable()
 		{
 			string balancePath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "GameData", "balance.csv"));
 			string[] balanceLines = File.ReadAllLines(balancePath);
@@ -80,11 +84,36 @@ namespace RD.Corporation.Tests
 				.Select(line => line.Split(','))
 				.Single(fields => fields[0] == "seconds_per_week");
 			int secondsPerWeek = int.Parse(weeklyRow[1], CultureInfo.InvariantCulture);
+			int shortForecastWeeks = int.Parse(balanceLines.Select(line => line.Split(','))
+				.Single(fields => fields[0] == "forecast_short")[1], CultureInfo.InvariantCulture);
+			int longForecastWeeks = int.Parse(balanceLines.Select(line => line.Split(','))
+				.Single(fields => fields[0] == "forecast_long")[1], CultureInfo.InvariantCulture);
+			int restructuringWeeks = int.Parse(balanceLines.Select(line => line.Split(','))
+				.Single(fields => fields[0] == "restructure_duration")[1], CultureInfo.InvariantCulture);
+			int rescueCashThreshold = int.Parse(balanceLines.Select(line => line.Split(','))
+				.Single(fields => fields[0] == "rescue_cash_threshold")[1], CultureInfo.InvariantCulture);
+			int rescueReward = int.Parse(balanceLines.Select(line => line.Split(','))
+				.Single(fields => fields[0] == "rescue_reward")[1], CultureInfo.InvariantCulture);
+			int rescueCooldownWeeks = int.Parse(balanceLines.Select(line => line.Split(','))
+				.Single(fields => fields[0] == "rescue_cooldown")[1], CultureInfo.InvariantCulture);
+			int rescueMaximumPerCrisis = int.Parse(balanceLines.Select(line => line.Split(','))
+				.Single(fields => fields[0] == "rescue_max_per_crisis")[1], CultureInfo.InvariantCulture);
 			SimulationTimeConfig config = Resources.Load<SimulationTimeConfig>("SimulationTimeConfig");
 
 			Assert.That(config, Is.Not.Null);
+			RescueRules rescueRules = config.RescueRules;
 			Assert.That(config.SecondsPerWeek, Is.EqualTo(secondsPerWeek));
+			Assert.That(config.ShortForecastWeeks, Is.EqualTo(shortForecastWeeks));
+			Assert.That(config.LongForecastWeeks, Is.EqualTo(longForecastWeeks));
+			Assert.That(rescueRules.RestructuringSeconds, Is.EqualTo((long)restructuringWeeks * secondsPerWeek));
+			Assert.That(rescueRules.CashThreshold, Is.EqualTo(rescueCashThreshold));
+			Assert.That(rescueRules.Reward, Is.EqualTo(rescueReward));
+			Assert.That(rescueRules.CooldownSeconds, Is.EqualTo((long)rescueCooldownWeeks * secondsPerWeek));
+			Assert.That(rescueRules.MaximumPerCrisis, Is.EqualTo(rescueMaximumPerCrisis));
 		}
+
+		[UnityTest]
+		public IEnumerator CompanySessionExposesFinanceForecasts() => WaitFor(VerifyCompanyFinanceForecast());
 
 		[UnityTest]
 		public IEnumerator FailedAutosaveKeepsProgressAndRetries() => WaitFor(VerifyAutosaveRetry());
@@ -325,6 +354,28 @@ namespace RD.Corporation.Tests
 			}
 		}
 
+		private async Task VerifyDisposeDuringSave()
+		{
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			await session.OpenAsync();
+			session.SaveStatusChanged += status =>
+			{
+				if (status == CompanySaveStatus.Saving)
+					session.Dispose();
+			};
+
+			try
+			{
+				await session.ExecuteAsync(new BuyQaStandCommand());
+				Assert.Fail("Disposing the session should cancel the pending save.");
+			}
+			catch (OperationCanceledException)
+			{
+				Assert.That(session.Ready, Is.False);
+				Assert.That(session.SaveStatus, Is.EqualTo(CompanySaveStatus.Saved));
+			}
+		}
+
 		private async Task VerifyReset()
 		{
 			CompanySession session = new(new CompanySave(_directory), () => 1000);
@@ -337,12 +388,12 @@ namespace RD.Corporation.Tests
 			Assert.That(File.Exists(backup), Is.True);
 			await session.ResetAsync();
 
-			Assert.That(session.QuerySnapshot.Cash, Is.EqualTo(2500));
+			Assert.That(session.QuerySnapshot.Cash, Is.EqualTo(6000));
 			Assert.That(session.QuerySnapshot.HasQaStand, Is.False);
 			Assert.That(File.Exists(backup), Is.False);
 			CompanySession relaunched = new(new CompanySave(_directory), () => 1000);
 			await relaunched.OpenAsync();
-			Assert.That(relaunched.QuerySnapshot.Cash, Is.EqualTo(2500));
+			Assert.That(relaunched.QuerySnapshot.Cash, Is.EqualTo(6000));
 			Assert.That(relaunched.QuerySnapshot.Orders.All(order => !order.Active), Is.True);
 		}
 
@@ -357,13 +408,13 @@ namespace RD.Corporation.Tests
 			old.Schema = 2;
 			old.Orders[0].Pins.Clear();
 			old.Modules[0].Version = 0;
-			File.WriteAllText(Path.Combine(_directory, "company.json"), UnityEngine.JsonUtility.ToJson(old));
+			File.WriteAllText(Path.Combine(_directory, "company.json"), UnityEngine.JsonUtility.ToJson(CompanyStateDto.FromState(old)));
 
 			CompanySession session = new(new CompanySave(_directory), () => 1000);
 			await session.OpenAsync();
 			CompanyQuerySnapshot upgraded = session.QuerySnapshot;
 			Assert.That(upgraded.Schema, Is.EqualTo(CompanySimulation.Schema));
-			Assert.That(upgraded.Cash, Is.EqualTo(old.Cash));
+			Assert.That(upgraded.Cash, Is.EqualTo(old.Finance.Cash));
 			Assert.That(upgraded.Furniture.Single(item => item.Id == 1).X, Is.EqualTo(2));
 			Assert.That(upgraded.Orders[0].Pins.Single().Version, Is.EqualTo(1));
 			Assert.That(upgraded.Modules[0].Version, Is.EqualTo(1));
@@ -397,6 +448,15 @@ namespace RD.Corporation.Tests
 		[UnityTest]
 		public IEnumerator SameEmployeeDefinitionCanHaveDistinctInstances() => WaitFor(VerifyRepeatedEmployeeDefinition());
 
+		[UnityTest]
+		public IEnumerator SchemaSixFinanceMigratesWithoutChangingBalances() => WaitFor(VerifySchemaSixFinanceUpgrade());
+
+		[UnityTest]
+		public IEnumerator DuplicateFinanceTransactionIdsAreRejected() => WaitFor(VerifyDuplicateFinanceTransactionIds());
+
+		[UnityTest]
+		public IEnumerator InvalidFinanceSnapshotCannotBeWritten() => WaitFor(VerifyInvalidFinanceWrite());
+
 		private async Task VerifyVersionThree()
 		{
 			CompanyState old = CompanySimulation.Create(1000, 42);
@@ -409,13 +469,13 @@ namespace RD.Corporation.Tests
 			old.Orders.Add(new OrderState { Id = old.NextOrderId++, TemplateId = 4 });
 			int legacyOrder = old.Orders.Last().Id;
 			old.Schema = 3;
-			File.WriteAllText(Path.Combine(_directory, "company.json"), UnityEngine.JsonUtility.ToJson(old));
+			File.WriteAllText(Path.Combine(_directory, "company.json"), UnityEngine.JsonUtility.ToJson(CompanyStateDto.FromState(old)));
 
 			CompanySession session = new(new CompanySave(_directory), () => 1000);
 			await session.OpenAsync();
 			CompanyQuerySnapshot upgraded = session.QuerySnapshot;
 			Assert.That(upgraded.Schema, Is.EqualTo(CompanySimulation.Schema));
-			Assert.That(upgraded.Cash, Is.EqualTo(old.Cash));
+			Assert.That(upgraded.Cash, Is.EqualTo(old.Finance.Cash));
 			Assert.That(upgraded.Notice.Kind, Is.EqualTo(old.Notice.Kind));
 			Assert.That(upgraded.Operations.Single().Remaining, Is.EqualTo(old.Operations.Single().Remaining));
 			Assert.That(upgraded.Orders[0].Pins.Single().Version, Is.EqualTo(1));
@@ -430,7 +490,7 @@ namespace RD.Corporation.Tests
 			old.Schema = 4;
 			old.Seed = 2718;
 			old.RandomCursors = null;
-			File.WriteAllText(Path.Combine(_directory, "company.json"), UnityEngine.JsonUtility.ToJson(old));
+			File.WriteAllText(Path.Combine(_directory, "company.json"), UnityEngine.JsonUtility.ToJson(CompanyStateDto.FromState(old)));
 
 			CompanySession session = new(new CompanySave(_directory), () => 1000);
 			await session.OpenAsync();
@@ -441,6 +501,73 @@ namespace RD.Corporation.Tests
 			Assert.That(upgradedSave.Seed, Is.EqualTo(2718));
 			Assert.That(upgradedSave.RandomCursors, Is.Empty);
 			Assert.That(upgradedSave.Schema, Is.EqualTo(CompanySimulation.Schema));
+		}
+
+		private async Task VerifySchemaSixFinanceUpgrade()
+		{
+			CompanyState old = CompanySimulation.Create(1000, 42);
+			FinanceSystem.Initialize(old.Finance, 2500);
+			CompanySimulation simulation = new(old);
+			Assert.That(simulation.Accept(1), Is.True);
+			simulation.Advance(CompanySimulation.PeriodSeconds);
+			long cash = old.Finance.Cash;
+			long receipts = old.Finance.Receipts;
+			long payments = old.Finance.Payments;
+			old.Schema = 6;
+			File.WriteAllText(
+				Path.Combine(_directory, "company.json"),
+				UnityEngine.JsonUtility.ToJson(CompanyStateDto.FromState(old))
+			);
+
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			await session.OpenAsync(advanceOffline: false);
+			CompanyState migrated = (await new CompanySave(_directory).LoadAsync()).State;
+
+			Assert.That(migrated.Schema, Is.EqualTo(CompanySimulation.Schema));
+			Assert.That(migrated.Finance.OpeningCash, Is.EqualTo(2500));
+			Assert.That(migrated.Finance.Cash, Is.EqualTo(cash));
+			Assert.That(migrated.Finance.Receipts, Is.EqualTo(receipts));
+			Assert.That(migrated.Finance.Payments, Is.EqualTo(payments));
+			Assert.That(FinanceSystem.IsValid(migrated.Finance), Is.True);
+			Assert.That(migrated.Finance.Transactions.Select(item => item.Id).Distinct().Count(), Is.EqualTo(migrated.Finance.Transactions.Count));
+			Assert.That(migrated.Finance.Transactions.Single(item => item.Reason == CashReason.Advance).ProjectId, Is.EqualTo(1));
+		}
+
+		private async Task VerifyDuplicateFinanceTransactionIds()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			Assert.That(new CompanySimulation(state).Accept(1), Is.True);
+			FinanceTransaction original = state.Finance.Transactions.Single();
+			state.Finance.Transactions.Add(new FinanceTransaction
+			{
+				Id = original.Id,
+				At = original.At,
+				Amount = original.Amount,
+				Reason = original.Reason,
+				ProjectId = original.ProjectId,
+				PeriodId = original.PeriodId
+			});
+
+			await AssertInvalidState(state);
+		}
+
+		private async Task VerifyInvalidFinanceWrite()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			state.Finance.Cash++;
+			CompanySave save = new(_directory);
+			bool rejected = false;
+			try
+			{
+				await save.WriteAsync(state, 1);
+			}
+			catch (InvalidSaveDataException)
+			{
+				rejected = true;
+			}
+
+			Assert.That(rejected, Is.True);
+			Assert.That(File.Exists(Path.Combine(_directory, "company.json")), Is.False);
 		}
 
 		private async Task VerifyForecastRandomIsolation()
@@ -459,6 +586,23 @@ namespace RD.Corporation.Tests
 			Assert.That(after.GameSeconds, Is.EqualTo(before.GameSeconds));
 			Assert.That(after.Cash, Is.EqualTo(before.Cash));
 			Assert.That((await new CompanySave(_directory).LoadAsync()).State.RandomCursors, Is.Empty);
+		}
+
+		private async Task VerifyCompanyFinanceForecast()
+		{
+			CompanySession session = new(new CompanySave(_directory), () => 1000, SimulationTimeConfig.Load().SecondsPerWeek);
+			await session.OpenAsync(advanceOffline: false);
+
+			CompanyFinanceForecast shortForecast = session.FinanceForecast(SimulationTimeConfig.Load().ShortForecastWeeks);
+			CompanyFinanceForecast longForecast = session.FinanceForecast(SimulationTimeConfig.Load().LongForecastWeeks);
+
+			Assert.That(shortForecast.HorizonWeeks, Is.EqualTo(4));
+			Assert.That(shortForecast.ProjectedSettlements, Is.EqualTo(1));
+			Assert.That(shortForecast.ProjectedCash, Is.EqualTo(CompanySimulation.StartingCash - 950));
+			Assert.That(longForecast.HorizonWeeks, Is.EqualTo(12));
+			Assert.That(longForecast.ProjectedSettlements, Is.EqualTo(3));
+			Assert.That(longForecast.ProjectedCash, Is.EqualTo(CompanySimulation.StartingCash - 3 * 950));
+			session.Dispose();
 		}
 
 		private async Task VerifyRandomStreamSaveLoad()
@@ -487,7 +631,7 @@ namespace RD.Corporation.Tests
 			old.NextEmployeeId = 0;
 			foreach (EmployeeState employee in old.Employees)
 				employee.DefinitionId = 0;
-			File.WriteAllText(Path.Combine(_directory, "company.json"), UnityEngine.JsonUtility.ToJson(old));
+			File.WriteAllText(Path.Combine(_directory, "company.json"), UnityEngine.JsonUtility.ToJson(CompanyStateDto.FromState(old)));
 
 			CompanySession session = new(new CompanySave(_directory), () => 1000);
 			await session.OpenAsync();
@@ -604,11 +748,11 @@ namespace RD.Corporation.Tests
 			CompanySession second = new(new CompanySave(_directory), () => utc);
 			CompanyAdvanceSnapshot report = await second.OpenAsync();
 			Assert.That(report.Released, Is.EqualTo(new[] { 1 }));
-			Assert.That(second.QuerySnapshot.Cash, Is.EqualTo(3540));
+			Assert.That(second.QuerySnapshot.Cash, Is.EqualTo(680));
 
 			CompanySession third = new(new CompanySave(_directory), () => utc);
 			Assert.That((await third.OpenAsync()).Seconds, Is.Zero);
-			Assert.That(third.QuerySnapshot.Cash, Is.EqualTo(3540));
+			Assert.That(third.QuerySnapshot.Cash, Is.EqualTo(680));
 			Assert.That(third.QuerySnapshot.Ledger.Count(item => item.Reason == CashReason.Release), Is.EqualTo(1));
 		}
 
@@ -625,7 +769,7 @@ namespace RD.Corporation.Tests
 			CompanySession recovered = new(new CompanySave(_directory), () => 1000);
 			await recovered.OpenAsync();
 			Assert.That(recovered.Recovered, Is.True);
-			Assert.That(recovered.QuerySnapshot.Cash, Is.EqualTo(2500));
+			Assert.That(recovered.QuerySnapshot.Cash, Is.EqualTo(6000));
 			Assert.That(File.ReadAllText(backup), Is.EqualTo(validBackup));
 			Assert.That((await new CompanySave(_directory).LoadAsync()).Recovered, Is.False);
 		}
@@ -728,7 +872,7 @@ namespace RD.Corporation.Tests
 			await session.OpenAsync();
 			bool[] results = await Task.WhenAll(Accept(session), Accept(session));
 			Assert.That(results.Count(result => result), Is.EqualTo(1));
-			Assert.That(session.QuerySnapshot.Cash, Is.EqualTo(2900));
+			Assert.That(session.QuerySnapshot.Cash, Is.EqualTo(6400));
 		}
 
 		private async Task VerifyFutureSchema()

@@ -28,6 +28,29 @@ namespace RD.Corporation
 			return element;
 		}
 
+		public static OfficeActionButton ActionButton(
+			string name,
+			string text,
+			Action action,
+			OfficeButtonVariant variant = OfficeButtonVariant.Secondary,
+			string tooltip = null,
+			bool compact = false
+		)
+		{
+			OfficeActionButton button = new(name, text, action, variant, tooltip, compact: compact);
+			button.AddToClassList("action");
+			return button;
+		}
+
+		public static OfficeActionButton IconButton(
+			string name,
+			string icon,
+			string accessibleName,
+			string tooltip,
+			Action action,
+			OfficeButtonVariant variant = OfficeButtonVariant.Secondary
+		) => new(name, accessibleName, action, variant, tooltip, icon);
+
 		// The built-in button image cannot be tinted by USS, so buttons carry their own icon element.
 		public static void DecorateButtons(VisualElement root)
 		{

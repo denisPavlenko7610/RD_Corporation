@@ -63,7 +63,8 @@ namespace RD.Corporation.Tests
 		{
 			long utcSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 			CompanyState state = CompanySimulation.Create(utcSeconds, 42);
-			state.Cash = 1234;
+			state.Finance.OpeningCash = 1234;
+			state.Finance.Cash = 1234;
 			CompanySaveSlots slots = new(_directory);
 			CompanySaveSlot slot = await slots.CreateSlotAsync("Selected Studio", state, utcSeconds);
 			CompanySave save = await slots.OpenSlotAsync(slot.Id, utcSeconds, confirmBackupRecovery: false);

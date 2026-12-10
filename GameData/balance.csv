@@ -5,6 +5,8 @@ weeks_per_year,48,weeks,gdd
 start_year,2015,year,gdd
 start_cash,6000,credits,gdd
 start_employee_salary,350,credits/month,gdd
+office_expansion_cost,1800,credits,legacy
+office_expansion_reputation,6,points,legacy
 max_speed,4,multiplier,gdd
 max_people,30,count,gdd
 max_robots,12,count,gdd
@@ -58,11 +60,11 @@ max_dlc_per_game,2,count,gdd
 max_engine_license,3,count,gdd
 forecast_short,4,weeks,gdd
 forecast_long,12,weeks,gdd
-restructure_duration,8,weeks,proposal
-rescue_cash_threshold,500,credits,proposal
-rescue_reward,900,credits,proposal
-rescue_cooldown,12,weeks,proposal
-rescue_max_per_crisis,1,count,proposal
+restructure_duration,8,weeks,gdd
+rescue_cash_threshold,500,credits,gdd
+rescue_reward,900,credits,gdd
+rescue_cooldown,16,weeks,gdd
+rescue_max_per_crisis,1,count,gdd
 starting_motivation,80,points,proposal
 starting_fatigue,0,points,proposal
 fatigue_work_gain,5,points/week,proposal

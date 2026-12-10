@@ -87,6 +87,7 @@ namespace RD.Corporation
 				throw new ArgumentNullException(nameof(state));
 			if (revision < 1)
 				throw new ArgumentOutOfRangeException(nameof(revision));
+			ValidateFinanceForWrite(state);
 			if (!_revisionLoaded)
 				await LoadAsync(token);
 
@@ -122,6 +123,7 @@ namespace RD.Corporation
 
 		internal async Awaitable ReplaceWithNewCompanyAsync(CompanyState state, long revision, CancellationToken token)
 		{
+			ValidateFinanceForWrite(state);
 			if (revision < 1)
 				throw new ArgumentOutOfRangeException(nameof(revision));
 			if (!_revisionLoaded)
@@ -189,16 +191,20 @@ namespace RD.Corporation
 			if (state.Schema < 1 ||
 				state.GameSeconds < 0 ||
 				state.UtcSeconds < 0 ||
-				state.Cash < 0 ||
-				state.Debt < 0 ||
-				state.Receipts < 0 ||
-				state.Payments < 0 ||
+				state.Finance == null ||
+				state.Finance.Cash < 0 ||
+				state.Finance.Debt < 0 ||
+				state.Finance.Receipts < 0 ||
+				state.Finance.Payments < 0 ||
 				state.Reputation < 0 ||
 				revision < 0 ||
 				state.NextOrderId < 2 ||
 				state.Orders == null ||
-				state.Ledger == null)
+				state.Finance.Transactions == null)
 				throw new InvalidSaveDataException("The company snapshot is invalid.");
+
+			if (state.Schema == CompanySimulation.Schema && !FinanceSystem.IsValid(state.Finance))
+				throw new InvalidSaveDataException("The finance snapshot is invalid.");
 
 			HashSet<int> orderIds = new();
 			foreach (OrderState order in state.Orders)
@@ -227,10 +233,20 @@ namespace RD.Corporation
 			if (state.Schema == CompanySimulation.Schema && (!Enum.IsDefined(typeof(CampaignChapter), state.Chapter)
 				|| !CompanySimulation.DistrictUnlocked(state.SelectedDistrict, state.Chapter)
 				|| state.PositivePeriods < 0 || state.PositivePeriods > 2 || state.CompletedMigrations < 0
+				|| state.RestructuringEndsAt < 0 || state.RescueCooldownEndsAt < 0 ||
+				state.RescuesThisCrisis < 0 || state.RescuesThisCrisis > 1000
 				|| state.Orders.Any(order => order.Superseded && order.Stage != OrderStage.Released)))
 				throw new InvalidSaveDataException("The campaign snapshot is invalid.");
 
 			return state;
+		}
+
+		private static void ValidateFinanceForWrite(CompanyState state)
+		{
+			if (state == null)
+				throw new ArgumentNullException(nameof(state));
+			if (state.Schema == CompanySimulation.Schema && !FinanceSystem.IsValid(state.Finance))
+				throw new InvalidSaveDataException("The finance snapshot is invalid.");
 		}
 
 		private static void ValidateRandomCursors(CompanyState state)

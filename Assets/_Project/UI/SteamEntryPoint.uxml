@@ -1,15 +1,15 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="SteamEntryPoint.uss" />
-    <ui:VisualElement name="menu" class="menu">
+    <ui:VisualElement name="menu" class="menu rd-root">
         <ui:VisualElement class="menu-card">
             <ui:Label name="brand-mark" text="RD" class="brand-mark" />
             <ui:Label name="title" class="title" />
             <ui:Label name="tagline" class="tagline" />
             <ui:VisualElement name="main-actions" class="actions">
-                <ui:Button name="new-game" class="action primary" />
-                <ui:Button name="continue" class="action" />
-                <ui:Button name="load-game" class="action" />
-                <ui:Button name="exit" class="action quiet" />
+                <ui:Button name="new-game" class="action rd-button rd-button--primary" />
+                <ui:Button name="continue" class="action rd-button" />
+                <ui:Button name="load-game" class="action rd-button" />
+                <ui:Button name="exit" class="action rd-button quiet" />
             </ui:VisualElement>
             <ui:Label name="status" class="status" />
             <ui:VisualElement name="slot-panel" class="slot-panel">
@@ -18,16 +18,16 @@
                 <ui:ScrollView name="slot-list" class="slot-list" />
                 <ui:VisualElement name="new-slot-form" class="slot-form">
                     <ui:TextField name="company-name" />
-                    <ui:Button name="create-slot" class="action primary" />
+                    <ui:Button name="create-slot" class="action rd-button rd-button--primary" />
                 </ui:VisualElement>
                 <ui:VisualElement name="confirmation-panel" class="confirmation-panel">
                     <ui:Label name="confirmation-message" class="confirmation-message" />
                     <ui:VisualElement class="confirmation-actions">
-                        <ui:Button name="confirm-action" class="action primary" />
-                        <ui:Button name="cancel-action" class="action" />
+                        <ui:Button name="confirm-action" class="action rd-button rd-button--primary" />
+                        <ui:Button name="cancel-action" class="action rd-button" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:Button name="back-menu" class="action quiet" />
+                <ui:Button name="back-menu" class="action rd-button quiet" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement class="footer">

@@ -1,6 +1,7 @@
 param(
     [string] $OutputDirectory = 'Logs/UiSnapshots',
-    [string] $UnityPath = ''
+    [string] $UnityPath = '',
+    [string] $TestFilter = 'RD.Corporation.Tests.OfficeUiSnapshots.CapturesTheOfficeInterface'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,7 +24,7 @@ $log = Join-Path $output 'capture.log'
 $results = Join-Path $output 'results.xml'
 $process = Start-Process -FilePath $UnityPath -Wait -PassThru -ArgumentList @(
     '-batchmode', '-projectPath', "`"$projectRoot`"", '-runTests', '-testPlatform', 'PlayMode',
-    '-testFilter', 'RD.Corporation.Tests.OfficeUiSnapshots', '-testResults', "`"$results`"", '-logFile', "`"$log`""
+    '-testFilter', $TestFilter, '-testResults', "`"$results`"", '-logFile', "`"$log`""
 )
 Write-Host "Unity exited with code $($process.ExitCode). Snapshots: $output"
 exit $process.ExitCode
