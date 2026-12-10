@@ -21,6 +21,10 @@
 - Отмечать DONE только по репозиторию и реальным проверкам. Неизвестный статус — NOT VERIFIED, а не автоматически NOT STARTED; фиксировать BLOCKED/DEFERRED отдельно.
 - Сохранять design decisions в [GDD](01_GDD.md)/ADR, фактическое состояние и проверки — в [CurrentState](CurrentState.md) и evidence. Этот файл владеет task-статусами и acceptance.
 - Не коммитить/публиковать без разрешения; не менять Unity/packages, стабильные IDs, сохранения или правила без подтверждения.
+- Номер задачи задаёт порядок по умолчанию, но не разрешает пропускать зависимости или брать следующий этап заранее. За один проход выполнять одну задачу либо явно разрешённый небольшой batch; если родительская T-задача не завершена, сначала закрыть её.
+- DONE подтверждается кодом/данными и фактически запущенными проверками, а не описанием намерения. Отдельно указывать `pass`, `failed`, `blocked` и `not run`; при недоступности Unity/лицензии фиксировать blocker и точный незапущенный сценарий.
+- Реализовывать минимальный законченный вертикальный результат с целевыми тестами, не добавлять заглушки или несвязанные изменения, не дублировать существующие модули. Для игровых правил сохранять детерминизм, отказ команды без мутации, повторный вызов и reload там, где это применимо.
+- В отчёте по задаче перечислять изменённые файлы, AC по каждому пункту, фактические команды/exit code/логи, ручные проверки и их конфигурацию, ADR/GameData изменения, риски и следующую допустимую задачу. Не выдумывать результаты.
 
 <a id="core-roadmap"></a>
 
@@ -330,6 +334,151 @@ All LD IDs detail parent T tasks and are not an independent set of features. The
 - [ ] **LD093 (T152–T153).** Owner-authorized release and post-release triage. AC: no automatic publishing; crash/save reports include repro/tests.
 
 **Level-design regression scenarios:** LS01 start/contract; LS02 rotation/entry; LS03 reachability; LS04 QA bottleneck; LS05 in-use sale; LS06 effects; LS07 release/reload; LS08–09 move/capacity; LS10 era; LS11 server; LS12 outage; LS13 AI fallback; LS14 paths/reload; LS15 keyboard/localization; LS16 crisis; LS17 strategy viability; LS18 maximum office. The source mapping is to the LD IDs above; use real snapshot/ledger/resource evidence, not absence of exceptions alone.
+
+### Подробные критерии приёмки LD
+
+Краткие формулировки LD выше — индекс. Этот раздел сохраняет проверяемые условия и ограничения из детального backlog; он не меняет статусы и не отменяет зависимости родительских T-задач.
+
+| ID | Дополнительные критерии приёмки |
+|---|---|
+| LD001 | Сверить Unity version, asmdef, packages, scenes/prefabs/UXML/USS, RD integration, save paths и tests с фактическим репозиторием; `CurrentState.md` различает implemented/partial/missing и содержит реальные проверки. Runtime не менять. |
+| LD002 | Зафиксировать source precedence и решения либо blockers по grid origin, декору, demo, capacity/timing/billing, undo/effects и AI; не менять CSV молча и не принимать спорный balance как факт. |
+| LD003 | Проверить 1×/4×, pause, closed/reload и сохранность старого save; новый Steam профиль не использует legacy `AdvanceTo`/UTC путь. |
+| LD004 | Fixture import для offices/furniture/effects/starting/work/balance; typed maps, int/bp и stable IDs. Неизвестная колонка/enum даёт диагностику со строкой; нет hardcoded fallback цены/размера. |
+| LD005 | Cross-table validation охватывает ranges, bounds/entrance, footprint, flags, resource units, references, стартовых сотрудников/desks, era и demo. Текущие CSV дают 4 офиса, 24 предмета, 10 demo, 2 сотрудника и 3 стартовые вещи; negative tests на malformed input, duplicate и bad reference; import идемпотентен. |
+| LD006 | LD-G0/G1/L1/S1/H1 — только тестовые/approved-preview fixtures; LD-G0 совпадает со `starting_furniture`. Нельзя выдавать остальные layout за стартовые или дарить новые предметы. |
+| LD007 | Placement result документирует error enum, revision, cost, footprint, approach, reasons и deltas; неизвестная ошибка не считается valid, результат не зависит от UI. |
+| LD008 | Serializable state содержит OfficeId, placements, inventory, instanceId, paidPrice, worker references, nextId и revision; IDs стабильны после reload, inventory не даёт capacity, Unity references отсутствуют в save. |
+| LD009 | Через ADR разрешить противоречия Loft/demo=0, T088 event IDs против фактических CSV, E08 при отсутствии rival releases, tutorial patch без bugs, milestone и demo week cap; validator не включает запрещённый контент и не выдумывает rival. |
+| LD010 | Seeded state builder, snapshot comparison и headless import smoke test; записать baseline и запускаемую команду либо явно заблокировать gate. |
+| LD011 | Grid из OfficeDefinition без Steam-path `AnnexWidth`/`CanCross` hardcoding; проверить 4 размера и входы `(2,1)`, `(5,1)`, `(7,1)`, `(9,1)`, отрицательные/out-of-bounds cases; legacy path не сломан. |
+| LD012 | Anchor lower-left; footprint 1×2, 2×1 и 2×2; четыре rotation, swapped dimensions и approach cells. Invalid rotation и граница отклоняются с точным набором занятых cells. |
+| LD013 | Раздельно проверять reserved footprint и walk-blocked cells: nonblocking decor проходим, но overlap запрещён; entrance нельзя перекрыть даже nonblocking placement. |
+| LD014 | Stable four-neighbor BFS от entrance и между approaches, cache keyed by layout revision; без diagonal/corner cutting. Пять fixtures доступны, искусственная стена даёт NoAccess, повторный результат стабилен. |
+| LD015 | Проверять весь итоговый layout, unlock, стоимость, capacity/power prerequisites и приоритет причин отказа. Negative cases outside/overlap/blocked approach/entrance/locked не мутируют состояние; изменение одного item не ломает чужой approach. |
+| LD016 | Старт брать из `starting_furniture`/`starting_employees`, сохранить paidPrice, не списывать повторно, включить начальный QA. Fixture проверяет standard cash=6000, 2 workers, 2 desks, 1 QA, power=1/4, entry=(2,1) и оба assignments согласно текущей config. |
+| LD017 | Ресурсы desk/QA/training/support/power/compute/charge имеют отдельные slot IDs и считаются только по размещённой мебели. Store/sale/build меняют только связанные ресурсы; inventory не даёт capacity, base desk power=0, rack не даёт compute; robot allocation пока fixture. |
+| LD018 | Preview pure; commit валидирует актуальную revision, affordability и nominal power, назначает новый ID/paidPrice и ровно один ledger debit. Два одинаковых preview не позволяют потратить сверх средств; stale/reject не мутируют state; restart не дублирует commit. |
+| LD019 | Move бесплатен, сохраняет identity/paidPrice; store/place transitions не создают дубликат, sale возвращает половину фактически уплаченной цены. Нельзя продать assigned desk; работа сохраняется; stored item не даёт capacity; shutdown активного ресурса подтверждается явно, gift price semantics проверена. |
+| LD020 | Undo только для допустимого последнего build/move/store/place при той же revision и без tick/другой команды; purchase refund — компенсирующая ledger запись. После действия/settlement undo отклонён, IDs не переиспользуются, sell не reversible, ledger reconciles. |
+| LD021 | Дистанцию считать path между approaches; для none — ближайший доступный сосед; получателя выбирать по фактическому worker/resource assignment. Проверить QA adjacency 2 vs 3 cells, стену и несколько растений; одному получателю эффект не начисляется повторно. |
+| LD022 | Только согласованные mapping для adjacency/synergy/forecast/comfort/quiet/noise/rest, fixed-point и caps: QA +10%, kitchen не добавляет WU напрямую, zone rate ≤25%, synergy ≤15%. Preview до/после равен committed result; неизвестные коэффициенты блокируют задачу, не угадываются. |
+| LD023 | Candidate IDs и employee instances различны; два worker не делят desk, hire fee один раз, fire освобождает reservations, salary/compensation сходятся с ledger; до 6 demo employees. |
+| LD024 | Training slot/mentor cost/XP/fatigue/motivation/crunch/rest: нельзя одновременно работать и учиться, skill имеет cap, rest восстанавливает, crunch не даёт постоянного бонуса, duration сохраняется после reload. |
+| LD025 | Один scheduler резервирует work package, desk/QA/training/support атомарно; stable order учитывает eligibility/priority/deadline/ID, manual pin и fallback generalist. Два job на один QA slot, reassignment без потери работы, locked resource с причиной, одинаковый seed+commands дают одинаковый результат. |
+| LD026 | Relocation draft/query pure: inventory/placements/expenses/nominal capacity/resources/blockers/action targets. Cancel сохраняет snapshot; confirm сохраняет IDs и платит один раз; малая недопустимая площадь отклоняется, потеря home desk приостанавливает job, save failure безопасен. Полный unlock остаётся T109. |
+| LD027 | Resource requirements связаны с work_packages/stages, контракт отделён от own product; `prototype` 4/18/5 WU, Tiny 12/32/12, programming/art split 50/50 по утверждённым definitions; скрытых slots нет. |
+| LD028 | Concept→Production с параллельными programming/art→QA→Ready, явный release и rework; QA заблокирован до завершения обоих пакетов. Generalist закрывает art в Indie; NoQaSlot/Priority/NoWorker доступны в query; view не может зависнуть как часть simulation. |
+| LD029 | Forecast pure по snapshot, compatibility/skill/equipment/effects/queue; недостижимая работа возвращает blocker, не нулевую скорость. Реальный move/hire меняет оценку, state/RNG неизменны, uncertainty board-effect соответствует ADR. |
+| LD030 | Quality/debt/bugs/pinned modules/review seeded; release требует явного подтверждения, имеет уникальный ID и одинаковый результат после load. Double release и продажи до согласованной границы запрещены; rush consequences видны. |
+| LD031 | Проверить аванс/остаток/штрафы, monthly expenses, debt и runway; пример `6000+1500−950=6550` только при оговорённых условиях. Payroll/rent списываются один раз, стартовая мебель не списывается повторно, отрицательный cash предотвращён. |
+| LD032 | Продажи, support и patch используют общий scheduler/QA; проверить правило первой недели продаж, конкуренцию patch с новой работой и видимость обоих jobs в QA queue; reload не дублирует settlement. |
+| LD033 | Research/WU, pinned versions, reuse и migration используют общий scheduler. Старый product не меняется до migration/QA; отмена не теряет progress; новый module действует только на подходящие packages. |
+| LD034 | Headless LS01/04/06/07/16 с альтернативным seed, нулевыми деньгами и без работников; Tiny release + patch/research + recovery достижимы, фактические cash/ETA записаны, равные команды дают 1×/4× совпадение. Balance-issue решать данными/ADR, не UI обходом. |
+| LD035 | Использовать только одобренный furniture/character pack и подтверждённую лицензию; гипотеза 1 м/cell и LD-G0 scene test. Нужен реальный 1080p screenshot, читаемые человек/стол и документированные scale/pivot/rig decisions до массового импорта. |
+| LD036 | Cell↔world, footprint centers, rotation и ray-plane picking round-trip для corners и r0..3 при nonzero scene origin; outside не clamp, camera yaw не сдвигает координаты. |
+| LD037 | Одна snapshot-driven scene собирает floor/walls/entrance из definition, показывает wall cutaway и учитывает logical z=1 entry. LD-G0 и другой размер; cleanup старых объектов; повторный render без duplicates и без state writes. |
+| LD038 | Все 10 demo IDs связаны с prefab/icon; anchors, colliders, scale/pivot и footprint совпадают, null refs валидируются; preview ghost не блокирует собственный pick. |
+| LD039 | Views keyed by instance ID, обновляются из snapshot с pooling; inventory не отображается как установленная мебель. Build/move/store/sell отражаются один раз; render failure можно повторить без ledger mutation. |
+| LD040 | Проверить 4 camera yaws и 4 office sizes, selected focus, cutaway/bounds, remappable keyboard/mouse, 720p/1080p/ultrawide; нет UI click-through и hotkeys при вводе в text field. |
+| LD041 | Ghost отображает footprint/approach/reasons, rotate R/buttons, confirm/cancel; hover не вызывает команду, blocked click не тратит cash, Escape сначала закрывает ghost, mouse и keyboard placement работают. |
+| LD042 | Categories/filters/unlocks и deltas берутся из реальных definitions; все demo items достижимы, disabled reason локализован, stale preview подтверждается повторно, preview равен commit; скрытых debug commands нет. |
+| LD043 | Inspector/inventory/delete confirmation/in-use locks/capacity shutdown warning/undo; click-through безопасен, reject показывает reason, IDs/cash точны, нет дублирующихся UI subscriptions. |
+| LD044 | Проверить pose по assignment и fallback при отсутствующей animation; Animator отключён — simulation state не меняется. |
+| LD045 | Пути кешируются по layout revision, перестраиваются после move, используют approach offsets/queue и recovery к ближайшему достижимому месту. Нет прохода сквозь blockers или зависимости от physics; headless и PlayMode state совпадают. |
+| LD046 | Hover/click для person/resource, screen-space marker, detail/target link, distant aggregation и offscreen hide; selection переживает layout update, HUD не закрыт, O(n²) overlap для max agents не допускается без профилирования. |
+| LD047 | Разделить composition root/controller/navigation/view adapters и общие UI Toolkit tokens/templates; MonoBehaviour не содержит gameplay decisions. Повторный enter/exit освобождает subscriptions; ошибки локализованы, global bus не вводится. |
+| LD048 | HUD показывает cash/net/week/era/reputation/workers/warnings/speed и employee/desk/QA inspector; pause действует во всех screens, revision обновляет данные, blocker deep links корректны, нет дублирующих cards, resource можно выбрать. |
+| LD049 | Реальные presenters/commands для projects/games/tech/finance/QA/release/research/patch; LS04/07/16 доступны из UI без console/raw enum, back восстанавливает context. |
+| LD050 | Текущая layout и locked previews, before/after costs, inventory draft, confirm без ранней оплаты и один view rebuild. В demo интерактивен только Garage; full fixture cancel/confirm отдельно, малый office сообщает capacity error, полный purchase ждёт T109. |
+| LD051 | Grid/routes/effects/power/comfort overlays, text+icon, keyboard/focus/scale/scroll/localized keys; LS15 на 1280×720, EN/UK/RU и длинные строки/glyphs без clipping; overlay не меняет state. |
+| LD052 | Feedback только от committed actions; release sound ровно один раз по ID, mute/music/SFX и reduced motion persist в отдельных settings; reload не повторяет звук, эффекты не зависят от времени. |
+| LD053 | Tutorial predicates из `tutorial.csv`, nonblocking steps, skip/replay/context target; после reload распознаёт completed facts, допускает альтернативный legal path и согласованный milestone, не softlock из-за locked Loft. |
+| LD054 | Typed GameData triggers/effects, captured target, expiry/choice/default/resolution сохранены; reward не повторяется, destroyed target безопасен, marker ведёт к существующей card, UI не содержит hardcoded event side effect. |
+| LD055 | Проверить eligibility и positive/negative conditions для фактических demo events E01/E02/E03/E06/E07/E08/E13/E15, choices/default и critical autopause; нет forced E08 без rival, E13 выдаёт inventory/paidPrice согласно данным. |
+| LD056 | Coming-next teaser, locked office/tech, milestone и Continue/Exit/wishlist CTA без принудительного browser. Demo остаётся Indie после week 96, Full-only content недоступен, save валиден, milestone достижим без bugged game. |
+| LD057 | Замерить LS01/04/07/15/16, contract/Tiny timings, speed, clicks/idle/bottlenecks; оценить 30–45 min цель по факту. Цель — минимум 5 внешних участников; иначе BLOCKED, реальные тайминги/фиксы всё равно документировать. |
+| LD058 | Исправить частый blocker, проверить новую и возвращающуюся игру, изменения balance проводить через ADR/данные; нет известных P0/P1 и обязательного объяснения разработчика, regression выполнен. |
+| LD059 | Проверить runnable standalone build либо явно указать Unity blocker, demo config/separate saves/content/license, отсутствие release-only assets/commands; owner approval до расширения scope, публикации нет. |
+| LD060 | Границы недель 1/97/337/673, transitions/unlocks/market меняются ровно один раз независимо от milestone, IDs/projects сохраняются. Проверить 1×/4× около границы, точный auto-pause и demo cap. |
+| LD061 | `era_goals.csv` и согласованная семантика profitable_weeks; human-only доступен, goals не блокируют календарь, неделя без расходов не создаёт фиктивную прибыль, sandbox продолжается после победы. |
+| LD062 | Scales/roles/ports/marketing/publisher/sequel/DLC расширяют существующие Project/Games queries и общий QA/support; офис отражает workload, второй job simulation отсутствует. |
+| LD063 | 8 roles/12 traits/3 teams, manual/auto policy и support reserve; LS04, deterministic priority, staff cap, нет double-booking, creative work остаётся человеческим. |
+| LD064 | Четыре office definitions и согласованные prices/rent/reputation/era/capacity/power, downgrades и relocation; Garage/Loft/Studio/HQ доступны по условиям, LS08/09 проходят, cancel/save failure не списывает move cost, rent применяется на согласованной границе. |
+| LD065 | Четыре geometry/visual landmarks/material variants/camera через один builder; без hardcoded bounds и orphan views, approach gizmos валидны. |
+| LD066 | Все 24 prefab/icon и support/quiet/trophy/reception/infra categories; registry валиден, нет phantom capacity/bonus, декор не блокирует, QA/support/training видны, automation заблокирована до эпохи. |
+| LD067 | Research/version/license jobs используют scheduler; rival cards меняют forecast/event eligibility; 15 contracts включая rescue rules, support/tech видны, E08 требует реальный target, нет постоянной subsidy, максимум 3 license agreements. |
+| LD068 | Seeded human-only campaign до week 337: хотя бы один конкурентный release и валидный ledger/job через moves; офисы optional, AI/robot infrastructure не обязательны. Balance failure исправляется до robot feature. |
+| LD069 | ADR фиксирует art-human requirement vs AI eligibility, compute billing, local/robot eligibility, power, charge reservations, Office Bot service/build и repair WU precedence; указаны units/formulas, tests и review data changes до реализации. |
+| LD070 | Per-project policy snapshot human/assisted/automated, eligibility/human requirements, actual AI WU history/disclosure сохраняются. Human-only без forced costs, creative work не autonomous, fallback не считается AI work. |
+| LD071 | Local server: capacity 4, power 3, monthly upkeep из GameData/ADR; одна identity/cost, inventory даёт 0 capacity. Place/store/repair обновляет compute, нет дубликата `compute_sources`; E19 inventory grant не начисляет покупку дважды. |
+| LD072 | Cloud subscription/trial/monthly billing per approved policy/source/event; реальной сети нет. Trial expiry требует подтверждения платного режима, local-only не списывается, preview=ledger, source limits соблюдены. |
+| LD073 | Разделить nominal/effective power, временное event reduction, priorities и active/inactive allocation; install отклоняет nominal excess, outage временно выключает без удаления, zero-draw desk работает, partial outage deterministic. |
+| LD074 | Boost применяется только к allocated eligible WU; review учитывает фактический assisted work/remainder, bug/debt/trust/originality mapping согласован; review human-only. Нет двойных multipliers/AI QA без eligibility; insufficient compute fallback, release blocker/rework/rush явны, LS13/disclosure проверены. |
+| LD075 | Три robot archetypes, persistent condition/paidPrice, purchase/deactivate/sell, human+robot cap и compute/power/charge. До 12 robots и office max 42; недостаточная capacity запрещает покупку, если не утверждена inactive inventory policy; resale deterministic, ID уникален. |
+| LD076 | Charge slots/station, condition wear и per-robot repair WU/cost; нет continuous battery simulation. Condition 0 останавливает работу, нужен human service, cancel/reload безопасны, repair charged once, condition ≤100. |
+| LD077 | Humans/robots в одной очереди с explicit eligibility `qa`/`build`/`office_service`, atomic resource allocation и human fallback. Нет creative robot jobs, QA slots shared, Office Bot даёт только bounded real work savings, Build Bot idle без jobs, нет fabricated money. |
+| LD078 | Один robot rig/mesh с 3 variants, walk/charge/repair/QA/server markers; service/charge отражает state, broken/deactivated видны, animation не меняет simulation. |
+| LD079 | Policy/source allocation, power/compute/charge capacity/reservations, cost/condition/repair/disable; LS11–13, cost preview, blocker deep links, keyboard/720p, без raw types. |
+| LD080 | E18–E28 и согласованные full events: cloud/power/maintenance effects; choice/expiry/target/ledger ровно один раз, grant не размещает сервер без команды, outages recover, нет forced layoffs/adoption. |
+| LD081 | LD-H1: 30 humans+12 robots, 46/48 power, 16/16 local compute, 12/12 charge; outage и human/tech/hybrid на одном seed. Fallback, disabled-robot reservation rule по ADR, нет negative cash/duplicate work, по одному успешному run на стратегию; пределы не снижать без замера и owner decision. |
+| LD082 | 40 events и все разрешённые choices, late tutorial, IP cover/poster/UI labels; mappings реализованы и протестированы, нет placeholder effects, новые keys и legal assets включены. |
+| LD083 | Четыре реальные screenshots distinct era visuals, одна scene; reduced motion, audio loops/reload и render-cost before/after проверены. |
+| LD084 | Relaxed/Standard, final summary с office history/portfolio, local achievement IDs и optional Steam adapter; после результата можно продолжить, Relaxed не вызывает irreversible quit, unlock idempotent/offline-safe. |
+| LD085 | Keyboard/contrast/motion/controls на 720p/1080p/1440p/ultrawide; EN/UK/RU + только QA-approved extra locales, keys/placeholders/glyphs/long strings без clipping. Human language QA недоступна — BLOCKED. |
+| LD086 | 10+ seeds и минимум 721+ weeks (до final/continue при необходимости), чтобы включить hybrid+48; LS01–18 subsets, 1×/4× snapshot, random placement/event expiry. Нет duplicate ledger/IDs/assignments/negative cash; приложить seeds/logs; 500 weeks недостаточно для Hybrid. |
+| LD087 | Профилировать grid rebuild/preview, route cache, per-tick allocations, state copies, UI updates, save size/history; named hardware, baseline и измеренное улучшение. Не сериализовать whole state на pointer move и не rebuild UI каждый frame; не оптимизировать без измерения. |
+| LD088 | LD-H1, 30+12 agents, 1×/4×, rotate/zoom/build overlay и long session; CPU/GPU профили. Оценивать 60 FPS с resolution/hardware/quality и percentiles; память/object count стабильны после повторных moves, quality fallback обоснован. |
+| LD089 | Corruption/backup/disk write failure/crash вокруг relocation/repair/release/schema migration; один committed state+ledger, старый valid backup, явное recovery notice, без silent reset и UTC accrual after close. |
+| LD090 | Windows standalone: resolution/resize/alt-tab/pause/offline, multiple profiles, languages, remap, clean install; LS15/18 и start/load/build/release на целевых разрешениях, нет P0/P1; Deck не заявлять без теста. |
+| LD091 | Записать time-to-first-game, QA bottleneck, first move, office choice, AI uptake, campaign length/failures; 5+ внешних sessions либо явный blocker, все стратегии viable, нет idle-wait gate, fixes через approved CSV/ADR и повторную проверку. |
+| LD092 | Provenance/licenses, unused asset cleanup, реальные 4-office store screenshots, demo/full configs, reproducible RC/rollback/smoke; versioned evidence/known issues, без debug/paid test assets, owner отдельно проверяет текущие Steam требования; нет publish/payment automation. |
+| LD093 | Handoff owner checklist, save compatibility, support/triage; release подтверждён только после owner action, hotfix procedure есть, публикация не заявляется без факта. |
+
+### LD test reporting and Definition of Done
+
+Для LS01–LS18 применять трассировку из исходного backlog и [Level Design](04_LEVEL_DESIGN.md); типы проверок — EditMode, PlayMode, standalone, headless, manual или profiler согласно сценарию. Результат должен различать `pass`/`failed`/`blocked`/`not run`; проверять snapshot, ledger, IDs, remaining WU, allocations и видимый UI outcome, а не только отсутствие exception или наличие VisualElement. Сохранять необходимые логи по правилам проекта и не добавлять большие generated logs без причины.
+
+| Сценарий | Основные задачи | Обязательный тип проверки |
+|---|---|---|
+| LS01 — start/contract | LD016, LD027–034, LD053 | EditMode + standalone |
+| LS02 — rotation/entry | LD012–015, LD041 | EditMode + PlayMode |
+| LS03 — full reachability | LD014–015 | EditMode |
+| LS04 — QA bottleneck | LD025, LD028, LD032, LD049, LD063 | EditMode + PlayMode |
+| LS05 — in-use sale | LD019, LD043 | EditMode + PlayMode |
+| LS06 — effects | LD021–022, LD029, LD042 | EditMode + UI preview |
+| LS07 — release/reload | LD030, LD032, LD052, LD089 | EditMode + standalone |
+| LS08/09 — move/capacity | LD026, LD050, LD064, LD089 | EditMode + PlayMode |
+| LS10 — era | LD056, LD060 | EditMode + PlayMode |
+| LS11 — server inventory | LD071, LD079, LD080 | EditMode + PlayMode |
+| LS12 — outage/broken | LD073, LD076–081 | EditMode + PlayMode |
+| LS13 — AI fallback | LD074, LD077–079 | EditMode + PlayMode |
+| LS14 — path/reload | LD045, LD089 | PlayMode |
+| LS15 — keyboard/localization | LD051, LD085, LD090 | Manual/PlayMode |
+| LS16 — crisis | LD031, LD034, LD049, LD091 | EditMode + standalone |
+| LS17 — strategies | LD068, LD081, LD086, LD091 | Headless + human sessions |
+| LS18 — maximum office | LD081, LD088, LD090 | Profiler + standalone |
+
+| Gate | Exit criteria |
+|---|---|
+| LD-A | Data source/import connected; demo contradictions resolved or explicitly blocked; active clock and separate save verified; old data preserved. Do not start bulk model import. |
+| LD-B | Five fixtures and invalid placement, buy/move/sell/undo, resource slots, effects, hire/training and relocation pass as domain tests; tests do not load a Unity scene except the runner itself. Use a focused adapter rather than mass rewrite for legacy API mismatches. |
+| LD-C | Core production loop works without UI; do not expand to full events, robots or full content before this gate. |
+| LD-D | One complete Garage works in standalone/PlayMode for hire, build, contract, own game, QA, release, patch/alternative and finance review. Scene does not drive simulation; capture a real screenshot and pass smoke checks before content expansion. |
+| LD-E | Demo loop, content scope, standalone build, save separation and release evidence are checked; owner approval is required before scope expansion or publication. |
+| LD-F | Calendar, all offices and portfolio work in one persistent company; HQ geometry/nominal fixtures pass; automation remains unavailable until its own gate. |
+| LD-G | AI/robots are optional, use the same production/economy/save/office systems, create no free income, and do not force human replacement; freeze only after strategy balance checks. |
+| LD-H | Content, accessibility, deterministic regression, performance, save recovery, Windows matrix, playtests and release handoff have evidence; release actions remain owner-authorized. |
+
+Gate status must remain blocked if any mandatory criterion is unverified; compilation alone never passes a gate. Numerical examples and counts below are validation targets from the source backlog: reconcile them with current GameData and approved GDD/ADR, and resolve conflicts explicitly rather than silently changing the values.
+
+- **Domain:** deterministic pure Core; валидация входа и no mutation on reject; invariant/overflow/range tests; сериализуемая state/registry version; нет повторных денег/времени и unrelated redesign.
+- **Data:** stable IDs/references/units, идемпотентный import, все locale columns, актуальные schema/manifest, отсутствие silent fallback.
+- **Gameplay view:** snapshot-driven mapping/cleanup; Animator/physics не управляют механикой; настройки и производительность не деградируют без измерения.
+- **UI:** видимый control и reason для disabled state, одна primary action, localization, keyboard/focus/resize, нет click-through/raw key, stale preview отклоняется.
+- **Release:** реальные standalone evidence, нет известных P0/P1, owner approval до публикации.
+
+Отчёт по LD/T включает: status, changed files, AC `passed/failed/not-run`, фактические tests/command/exit code/log, ручные проверки с resolution/profile, ADR/GameData changes, blockers/risks и next eligible LD/T. Не заполнять результатами, которых не проверяли.
 
 <a id="ui-ux"></a>
 
