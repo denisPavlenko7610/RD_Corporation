@@ -1,0 +1,15 @@
+{
+  "name": "RD.Corporation.EditModeTests",
+  "references": [
+    "RD.Corporation.Core",
+    "RD.Corporation.Runtime",
+    "RD.Foundation",
+    "RD.Save"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

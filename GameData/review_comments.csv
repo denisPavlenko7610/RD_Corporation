@@ -1,0 +1,11 @@
+id,text_key,metric,comparator,threshold
+design_good,review.comment.design_good,design,gte,75
+design_bad,review.comment.design_bad,design,lte,45
+tech_good,review.comment.tech_good,tech,gte,75
+tech_bad,review.comment.tech_bad,tech,lte,45
+art_good,review.comment.art_good,art,gte,75
+art_bad,review.comment.art_bad,art,lte,45
+stability_good,review.comment.stability_good,stability,gte,75
+stability_bad,review.comment.stability_bad,stability,lte,45
+fit_good,review.comment.fit_good,fit,gte,75
+fit_bad,review.comment.fit_bad,fit,lte,45

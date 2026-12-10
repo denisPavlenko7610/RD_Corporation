@@ -1,0 +1,3 @@
+id,name_key,start_cash,penalty_multiplier_bp,irreversible_quit
+standard,difficulty.standard,6000,10000,1
+relaxed,difficulty.relaxed,8500,5000,0

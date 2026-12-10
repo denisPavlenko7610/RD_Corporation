@@ -1,0 +1,10 @@
+furniture_id,effect_type,target,radius_cells,amount_bp
+qa_stand,adjacency_speed,qa_near_dev,2,1000
+kitchen,comfort,human,3,500
+quiet_booth,quiet_zone,human,1,1000
+partition,noise_shield,human,1,1000
+meeting_table,synergy,design,2,1000
+planning_board,forecast_precision,design,2,500
+sofa,rest_recovery,human,1,1000
+plant,comfort,human,2,200
+trophy,comfort,human,2,200

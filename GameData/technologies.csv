@@ -1,0 +1,17 @@
+id,name_key,min_era_id,demo,research_cost,research_wu,prerequisite_tech_id,work_package_id,reuse_saving_bp
+ui,tech.ui,indie,1,200,8,-,design,1500
+save,tech.save,indie,1,250,10,-,programming,2000
+input,tech.input,indie,1,250,8,-,programming,1500
+localization,tech.localization,indie,1,300,10,ui,design,1000
+audio,tech.audio,indie,1,200,8,-,art,1500
+animation,tech.animation,indie,1,350,12,-,art,2000
+gameplay_ai,tech.gameplay_ai,professional,0,650,24,input,programming,2500
+physics,tech.physics,professional,0,700,26,input,programming,2500
+rendering,tech.rendering,professional,0,1200,32,animation,art,3000
+networking,tech.networking,professional,0,1000,30,save,programming,2000
+build_pipeline,tech.build_pipeline,professional,0,850,24,save,build,3000
+analytics,tech.analytics,professional,0,650,20,save,marketing,2000
+tools,tech.tools,professional,0,900,28,ui,programming,2500
+procedural,tech.procedural,ai,0,1400,40,tools,art,3500
+ai_review,tech.ai_review,ai,0,1800,44,build_pipeline,qa,3500
+robot_control,tech.robot_control,hybrid,0,2600,60,ai_review,build,4000

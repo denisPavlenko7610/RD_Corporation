@@ -1,0 +1,17 @@
+id,name_key,min_era_id,demo
+space,topic.space,indie,1
+fantasy,topic.fantasy,indie,1
+detective,topic.detective,indie,1
+survival,topic.survival,indie,1
+farm,topic.farm,indie,1
+city,topic.city,indie,1
+business,topic.business,indie,1
+robots,topic.robots,indie,1
+sports,topic.sports,indie,0
+history,topic.history,indie,0
+nature,topic.nature,indie,0
+cyberpunk,topic.cyberpunk,professional,0
+magic,topic.magic,indie,0
+postapocalypse,topic.postapocalypse,professional,0
+logistics,topic.logistics,indie,0
+ocean,topic.ocean,indie,0

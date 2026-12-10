@@ -1,0 +1,5 @@
+id,name_key,cost,awareness_bp,boost_weeks
+none,marketing.none,0,10000,0
+basic,marketing.basic,250,11000,4
+standard,marketing.standard,750,12500,6
+major,marketing.major,1500,14500,8

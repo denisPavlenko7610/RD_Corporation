@@ -1,0 +1,761 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace RD.Corporation.Tests
+{
+	public sealed class CompanySaveTests
+	{
+		private string _directory;
+
+		[SetUp]
+		public void CreateDirectory()
+		{
+			_directory = Path.Combine(Path.GetTempPath(), "RD-Corporation-Tests", Guid.NewGuid().ToString("N"));
+			Directory.CreateDirectory(_directory);
+		}
+
+		[TearDown]
+		public void DeleteDirectory() => Directory.Delete(_directory, recursive: true);
+
+		[UnityTest]
+		public IEnumerator RelaunchSettlesOfflineProgressOnlyOnce() => WaitFor(VerifyRelaunch());
+
+		[UnityTest]
+		public IEnumerator CorruptPrimaryRecoversAndPreservesTheValidBackup() => WaitFor(VerifyBackup());
+
+		[UnityTest]
+		public IEnumerator CancelledCheckpointKeepsTheLastSnapshot() => WaitFor(VerifyCancelledWrite());
+
+		[UnityTest]
+		public IEnumerator InterruptedSnapshotKeepsTheLastValidSaveAndCanRetry() => WaitFor(VerifyInterruptedWrite());
+
+		[UnityTest]
+		public IEnumerator StaleConcurrentSnapshotCannotReplaceANewerRevision() => WaitFor(VerifyStaleConcurrentWrite());
+
+		[UnityTest]
+		public IEnumerator ConcurrentCommandsCannotDuplicateAnAdvance() => WaitFor(VerifyConcurrentCommands());
+
+		[UnityTest]
+		public IEnumerator FutureSaveSchemaIsLeftIntact() => WaitFor(VerifyFutureSchema());
+
+		[UnityTest]
+		public IEnumerator SchemaOneUpgradesWithoutChangingCashOrPayingPastOrdersAgain() => WaitFor(VerifyUpgrade());
+
+		[UnityTest]
+		public IEnumerator SchemaTwoPreservesExistingOfficeAndPinsVersionOne() => WaitFor(VerifyVersionTwo());
+
+		[UnityTest]
+		public IEnumerator ConfirmedResetCannotRestoreThePreviousCompanyFromBackup() => WaitFor(VerifyReset());
+
+		[UnityTest]
+		public IEnumerator QueryProjectionIsImmutableAndChangesRevisionAfterCommands() => WaitFor(VerifyQueryProjection());
+
+		[UnityTest]
+		public IEnumerator ReopeningSessionReplacesLoadedStateWithoutDuplicateNotifications() => WaitFor(VerifyReopenSession());
+
+		[UnityTest]
+		public IEnumerator DisposingSessionCancelsAnInFlightOpen() => WaitFor(VerifyDisposeDuringOpen());
+
+		[UnityTest]
+		public IEnumerator AutosaveWaitsForACompletedSimulationPeriod() => WaitFor(VerifyWeeklyAutosave());
+
+		[UnityTest]
+		public IEnumerator AutosaveUsesTheGameWeekBoundary() => WaitFor(VerifyGameWeekAutosave());
+
+		[Test]
+		public void RuntimeWeekLengthMatchesTheBalanceTable()
+		{
+			string balancePath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "GameData", "balance.csv"));
+			string[] balanceLines = File.ReadAllLines(balancePath);
+			string[] weeklyRow = balanceLines
+				.Select(line => line.Split(','))
+				.Single(fields => fields[0] == "seconds_per_week");
+			int secondsPerWeek = int.Parse(weeklyRow[1], CultureInfo.InvariantCulture);
+			SimulationTimeConfig config = Resources.Load<SimulationTimeConfig>("SimulationTimeConfig");
+
+			Assert.That(config, Is.Not.Null);
+			Assert.That(config.SecondsPerWeek, Is.EqualTo(secondsPerWeek));
+		}
+
+		[UnityTest]
+		public IEnumerator FailedAutosaveKeepsProgressAndRetries() => WaitFor(VerifyAutosaveRetry());
+
+		[UnityTest]
+		public IEnumerator FailedCommandSaveKeepsTheActionForRetry() => WaitFor(VerifyCommandSaveRetry());
+
+		[UnityTest]
+		public IEnumerator SteamSessionDoesNotAdvanceWhileClosed() => WaitFor(VerifyActiveTimeOnly());
+
+		[UnityTest]
+		public IEnumerator SteamSessionRunnerAppliesSpeedAndIndependentPauseReasons() => WaitFor(VerifySteamRunner());
+
+		private async Task VerifyQueryProjection()
+		{
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			int notifications = 0;
+			session.SnapshotChanged += _ => notifications++;
+			await session.OpenAsync();
+			CompanyQuerySnapshot initial = session.QuerySnapshot;
+			CompanyQuerySnapshot repeated = session.QuerySnapshot;
+
+			Assert.That(repeated.Revision, Is.EqualTo(initial.Revision));
+			Assert.That(notifications, Is.EqualTo(1));
+			Assert.Throws<NotSupportedException>(() => ((IList<CompanyOrderSnapshot>)initial.Orders).Clear());
+			Assert.That((await session.ExecuteAsync(new BuyQaStandCommand())).Succeeded, Is.True);
+			Assert.That((await new CompanySave(_directory).LoadAsync()).State.HasQaStand, Is.True);
+
+			CompanyQuerySnapshot changed = session.QuerySnapshot;
+			Assert.That(changed.Revision, Is.GreaterThan(initial.Revision));
+			Assert.That(initial.HasQaStand, Is.False);
+			Assert.That(changed.HasQaStand, Is.True);
+			Assert.That(notifications, Is.EqualTo(2));
+		}
+
+		private async Task VerifyWeeklyAutosave()
+		{
+			long utc = 1000;
+			CompanySession session = new(new CompanySave(_directory), () => utc);
+			await session.OpenAsync(advanceOffline: false);
+			string path = Path.Combine(_directory, "company.json");
+			string initialPayload = File.ReadAllText(path);
+
+			utc += CompanySimulation.PeriodSeconds - 1;
+			await session.CheckpointAsync(offline: false);
+			Assert.That(File.ReadAllText(path), Is.EqualTo(initialPayload));
+			Assert.That(session.HasUnsavedChanges, Is.True);
+			Assert.That(session.SaveStatus, Is.EqualTo(CompanySaveStatus.Unsaved));
+			await session.SaveNowAsync();
+			CompanyState manuallySaved = (await new CompanySave(_directory).LoadAsync()).State;
+			Assert.That(manuallySaved.GameSeconds, Is.EqualTo(CompanySimulation.PeriodSeconds - 1));
+			Assert.That(session.SaveStatus, Is.EqualTo(CompanySaveStatus.Saved));
+
+			utc++;
+			await session.CheckpointAsync(offline: false);
+			CompanyState saved = (await new CompanySave(_directory).LoadAsync()).State;
+			Assert.That(saved.GameSeconds, Is.EqualTo(CompanySimulation.PeriodSeconds));
+			Assert.That(session.HasUnsavedChanges, Is.False);
+			Assert.That(session.SaveStatus, Is.EqualTo(CompanySaveStatus.Saved));
+		}
+
+		private async Task VerifyGameWeekAutosave()
+		{
+			long utc = 1000;
+			CompanySession session = new(new CompanySave(_directory), () => utc, SimulationTimeConfig.Load().SecondsPerWeek);
+			await session.OpenAsync(advanceOffline: false);
+			string path = Path.Combine(_directory, "company.json");
+			string initialPayload = File.ReadAllText(path);
+
+			utc += 19;
+			await session.CheckpointAsync(offline: false);
+			Assert.That(File.ReadAllText(path), Is.EqualTo(initialPayload));
+
+			utc++;
+			await session.CheckpointAsync(offline: false);
+			CompanyState saved = (await new CompanySave(_directory).LoadAsync()).State;
+			Assert.That(saved.GameSeconds, Is.EqualTo(20));
+			Assert.That(session.HasUnsavedChanges, Is.False);
+			Assert.That(session.SaveStatus, Is.EqualTo(CompanySaveStatus.Saved));
+		}
+
+		private async Task VerifyAutosaveRetry()
+		{
+			long utc = 1000;
+			CompanySession session = new(new CompanySave(_directory), () => utc);
+			await session.OpenAsync(advanceOffline: false);
+			utc += CompanySimulation.PeriodSeconds;
+			string path = Path.Combine(_directory, "company.json");
+
+			using (FileStream lockedPrimary = new(path, FileMode.Open, FileAccess.Read, FileShare.None))
+			{
+				try
+				{
+					await session.CheckpointAsync(offline: false);
+					Assert.Fail("A failed autosave should report the storage error.");
+				}
+				catch (IOException)
+				{
+					Assert.That(session.QuerySnapshot.GameSeconds, Is.EqualTo(CompanySimulation.PeriodSeconds));
+					Assert.That(session.HasUnsavedChanges, Is.True);
+					Assert.That(session.SaveStatus, Is.EqualTo(CompanySaveStatus.Failed));
+				}
+			}
+
+			await session.CheckpointAsync(offline: false);
+			CompanyState saved = (await new CompanySave(_directory).LoadAsync()).State;
+			Assert.That(saved.GameSeconds, Is.EqualTo(CompanySimulation.PeriodSeconds));
+			Assert.That(session.HasUnsavedChanges, Is.False);
+			Assert.That(session.SaveStatus, Is.EqualTo(CompanySaveStatus.Saved));
+		}
+
+		private async Task VerifyActiveTimeOnly()
+		{
+			long utc = 1000;
+			CompanySave initialSave = new(_directory);
+			await initialSave.WriteAsync(CompanySimulation.Create(utc, 42), 1);
+			utc += 3600;
+			long openedAt = utc;
+			CompanySession session = new(new CompanySave(_directory), () => utc, 20, useSimulationRunner: true);
+			CompanyAdvanceSnapshot report = await session.OpenAsync(advanceOffline: false);
+			Assert.That(report.Seconds, Is.Zero);
+			Assert.That(session.QuerySnapshot.GameSeconds, Is.Zero);
+
+			utc += 3600;
+			await session.ResumeAsync();
+			Assert.That(session.QuerySnapshot.GameSeconds, Is.Zero);
+			Assert.That(session.QuerySnapshot.UtcSeconds, Is.EqualTo(openedAt));
+			Assert.That(session.QuerySnapshot.Ledger, Is.Empty);
+		}
+
+		private async Task VerifySteamRunner()
+		{
+			long utc = 1000;
+			using CompanySession session = new(new CompanySave(_directory), () => utc, 20, useSimulationRunner: true);
+			await session.OpenAsync(advanceOffline: false);
+			int stepNotifications = 0;
+			session.SnapshotChanged += _ => stepNotifications++;
+
+			Assert.That(session.UsesSimulationRunner, Is.True);
+			Assert.That(session.AdvanceFrame(TimeSpan.FromMilliseconds(500)), Is.Zero);
+			Assert.That(stepNotifications, Is.Zero);
+			utc += 3600;
+			Assert.That(session.QuerySnapshot.GameSeconds, Is.Zero);
+			Assert.That(session.AdvanceFrame(TimeSpan.FromMilliseconds(500)), Is.EqualTo(1));
+			Assert.That(session.QuerySnapshot.GameSeconds, Is.EqualTo(1));
+			Assert.That(stepNotifications, Is.EqualTo(1));
+
+			session.SetSpeed(4);
+			Assert.That(session.AdvanceFrame(TimeSpan.FromMilliseconds(500)), Is.EqualTo(2));
+			Assert.That(session.QuerySnapshot.GameSeconds, Is.EqualTo(3));
+			Assert.That(stepNotifications, Is.EqualTo(3));
+
+			session.SetPauseReason(SimulationPauseReason.Focus, paused: true);
+			Assert.That(session.AdvanceFrame(TimeSpan.FromSeconds(2)), Is.Zero);
+			session.SetSpeed(0);
+			session.SetPauseReason(SimulationPauseReason.Focus, paused: false);
+			Assert.That(session.AdvanceFrame(TimeSpan.FromSeconds(2)), Is.Zero);
+			Assert.That(stepNotifications, Is.EqualTo(3));
+
+			session.SetSpeed(2);
+			Assert.That(session.AdvanceFrame(TimeSpan.FromMilliseconds(500)), Is.EqualTo(1));
+			Assert.That(session.QuerySnapshot.GameSeconds, Is.EqualTo(4));
+			Assert.That(stepNotifications, Is.EqualTo(4));
+			await session.SaveNowAsync();
+			CompanyState saved = (await new CompanySave(_directory).LoadAsync()).State;
+			Assert.That(saved.GameSeconds, Is.EqualTo(4));
+
+			long relaunchedUtc = utc + 3600;
+			using CompanySession relaunched = new(new CompanySave(_directory), () => relaunchedUtc, 20, useSimulationRunner: true);
+			await relaunched.OpenAsync(advanceOffline: false);
+			await relaunched.ResumeAsync();
+			Assert.That(relaunched.QuerySnapshot.GameSeconds, Is.EqualTo(4));
+		}
+
+		private async Task VerifyCommandSaveRetry()
+		{
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			await session.OpenAsync(advanceOffline: false);
+			string path = Path.Combine(_directory, "company.json");
+
+			using (FileStream lockedPrimary = new(path, FileMode.Open, FileAccess.Read, FileShare.None))
+			{
+				try
+				{
+					await session.ExecuteAsync(new BuyQaStandCommand());
+					Assert.Fail("A failed command save should report the storage error.");
+				}
+				catch (IOException)
+				{
+					Assert.That(session.QuerySnapshot.HasQaStand, Is.True);
+					Assert.That(session.HasUnsavedChanges, Is.True);
+					Assert.That(session.SaveStatus, Is.EqualTo(CompanySaveStatus.Failed));
+				}
+			}
+
+			await session.CheckpointAsync(offline: false);
+			CompanyState saved = (await new CompanySave(_directory).LoadAsync()).State;
+			Assert.That(saved.HasQaStand, Is.True);
+			Assert.That(session.SaveStatus, Is.EqualTo(CompanySaveStatus.Saved));
+		}
+
+		private async Task VerifyReopenSession()
+		{
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			int notifications = 0;
+			session.SnapshotChanged += _ => notifications++;
+			await session.OpenAsync();
+			Assert.That(notifications, Is.EqualTo(1));
+			Assert.That((await session.ExecuteAsync(new BuyQaStandCommand())).Succeeded, Is.True);
+			int notificationsBeforeReopen = notifications;
+
+			await session.OpenAsync();
+
+			Assert.That(session.Ready, Is.True);
+			Assert.That(session.QuerySnapshot.HasQaStand, Is.True);
+			Assert.That(notifications, Is.EqualTo(notificationsBeforeReopen + 1));
+			session.Dispose();
+		}
+
+		private async Task VerifyDisposeDuringOpen()
+		{
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			int notifications = 0;
+			session.SnapshotChanged += _ => notifications++;
+			Awaitable<CompanyAdvanceSnapshot> opening = session.OpenAsync();
+			session.Dispose();
+
+			try
+			{
+				await opening;
+				Assert.Fail("Disposing a session should cancel its pending open.");
+			}
+			catch (OperationCanceledException)
+			{
+				Assert.That(session.Ready, Is.False);
+				Assert.That(notifications, Is.Zero);
+				Assert.Throws<ObjectDisposedException>(() => _ = session.QuerySnapshot);
+			}
+		}
+
+		private async Task VerifyReset()
+		{
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			await session.OpenAsync();
+			Assert.That((await session.ExecuteAsync(new BuyQaStandCommand())).Succeeded, Is.True);
+			Assert.That((await session.ExecuteAsync(new AcceptOrderCommand(1))).Succeeded, Is.True);
+
+			string primary = Path.Combine(_directory, "company.json");
+			string backup = primary + ".bak";
+			Assert.That(File.Exists(backup), Is.True);
+			await session.ResetAsync();
+
+			Assert.That(session.QuerySnapshot.Cash, Is.EqualTo(2500));
+			Assert.That(session.QuerySnapshot.HasQaStand, Is.False);
+			Assert.That(File.Exists(backup), Is.False);
+			CompanySession relaunched = new(new CompanySave(_directory), () => 1000);
+			await relaunched.OpenAsync();
+			Assert.That(relaunched.QuerySnapshot.Cash, Is.EqualTo(2500));
+			Assert.That(relaunched.QuerySnapshot.Orders.All(order => !order.Active), Is.True);
+		}
+
+		private async Task VerifyVersionTwo()
+		{
+			CompanyState old = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(old);
+			simulation.BuyQaStand();
+			simulation.Accept(1);
+			simulation.Advance(338);
+			simulation.MoveFurniture(1, 2, 4, 0);
+			old.Schema = 2;
+			old.Orders[0].Pins.Clear();
+			old.Modules[0].Version = 0;
+			File.WriteAllText(Path.Combine(_directory, "company.json"), UnityEngine.JsonUtility.ToJson(old));
+
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			await session.OpenAsync();
+			CompanyQuerySnapshot upgraded = session.QuerySnapshot;
+			Assert.That(upgraded.Schema, Is.EqualTo(CompanySimulation.Schema));
+			Assert.That(upgraded.Cash, Is.EqualTo(old.Cash));
+			Assert.That(upgraded.Furniture.Single(item => item.Id == 1).X, Is.EqualTo(2));
+			Assert.That(upgraded.Orders[0].Pins.Single().Version, Is.EqualTo(1));
+			Assert.That(upgraded.Modules[0].Version, Is.EqualTo(1));
+			Assert.That((await new CompanySave(_directory).LoadAsync()).State.Schema, Is.EqualTo(CompanySimulation.Schema));
+		}
+
+		[UnityTest]
+		public IEnumerator SchemaThreeKeepsP2OperationsAndHonorsExistingOffers() => WaitFor(VerifyVersionThree());
+
+		[UnityTest]
+		public IEnumerator SchemaFourUpgradeInitializesRandomStreams() => WaitFor(VerifyVersionFour());
+
+		[UnityTest]
+		public IEnumerator ForecastDoesNotConsumeCompanyRandomStreams() => WaitFor(VerifyForecastRandomIsolation());
+
+		[UnityTest]
+		public IEnumerator RandomStreamsResumeAtTheirSavedCursors() => WaitFor(VerifyRandomStreamSaveLoad());
+
+		[UnityTest]
+		public IEnumerator SchemaFiveAssignsStableEmployeeIdsOnUpgrade() => WaitFor(VerifyEmployeeIdUpgrade());
+
+		[UnityTest]
+		public IEnumerator DuplicateEmployeeIdsAreRejected() => WaitFor(VerifyDuplicateEmployeeIds());
+
+		[UnityTest]
+		public IEnumerator BrokenEmployeeReferencesAreRejected() => WaitFor(VerifyBrokenEmployeeReferences());
+
+		[UnityTest]
+		public IEnumerator EmployeeInstanceIdsRemainMonotonicAcrossSaveLoad() => WaitFor(VerifyEmployeeIdSaveLoad());
+
+		[UnityTest]
+		public IEnumerator SameEmployeeDefinitionCanHaveDistinctInstances() => WaitFor(VerifyRepeatedEmployeeDefinition());
+
+		private async Task VerifyVersionThree()
+		{
+			CompanyState old = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(old);
+			simulation.BuyQaStand();
+			simulation.Accept(1, rush: true);
+			simulation.Advance(310);
+			simulation.Stabilize(Capability.Slots);
+			simulation.Advance(15);
+			old.Orders.Add(new OrderState { Id = old.NextOrderId++, TemplateId = 4 });
+			int legacyOrder = old.Orders.Last().Id;
+			old.Schema = 3;
+			File.WriteAllText(Path.Combine(_directory, "company.json"), UnityEngine.JsonUtility.ToJson(old));
+
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			await session.OpenAsync();
+			CompanyQuerySnapshot upgraded = session.QuerySnapshot;
+			Assert.That(upgraded.Schema, Is.EqualTo(CompanySimulation.Schema));
+			Assert.That(upgraded.Cash, Is.EqualTo(old.Cash));
+			Assert.That(upgraded.Notice.Kind, Is.EqualTo(old.Notice.Kind));
+			Assert.That(upgraded.Operations.Single().Remaining, Is.EqualTo(old.Operations.Single().Remaining));
+			Assert.That(upgraded.Orders[0].Pins.Single().Version, Is.EqualTo(1));
+			Assert.That(upgraded.Chapter, Is.EqualTo(CampaignChapter.Atelier));
+			Assert.That(upgraded.Orders.Single(item => item.Id == legacyOrder).LegacyOffer, Is.True);
+			Assert.That((await session.ExecuteAsync(new AcceptOrderCommand(legacyOrder))).Succeeded, Is.True);
+		}
+
+		private async Task VerifyVersionFour()
+		{
+			CompanyState old = CompanySimulation.Create(1000, 42);
+			old.Schema = 4;
+			old.Seed = 2718;
+			old.RandomCursors = null;
+			File.WriteAllText(Path.Combine(_directory, "company.json"), UnityEngine.JsonUtility.ToJson(old));
+
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			await session.OpenAsync();
+			CompanyQuerySnapshot upgraded = session.QuerySnapshot;
+			CompanyState upgradedSave = (await new CompanySave(_directory).LoadAsync()).State;
+
+			Assert.That(upgraded.Schema, Is.EqualTo(CompanySimulation.Schema));
+			Assert.That(upgradedSave.Seed, Is.EqualTo(2718));
+			Assert.That(upgradedSave.RandomCursors, Is.Empty);
+			Assert.That(upgradedSave.Schema, Is.EqualTo(CompanySimulation.Schema));
+		}
+
+		private async Task VerifyForecastRandomIsolation()
+		{
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			await session.OpenAsync();
+			CompanyQuerySnapshot before = session.QuerySnapshot;
+			CompanyForecast first = session.Forecast(1, reuse: true);
+			CompanyForecast second = session.Forecast(1, reuse: true);
+			CompanyQuerySnapshot after = session.QuerySnapshot;
+
+			Assert.That(first.EarliestEtaSeconds, Is.EqualTo(second.EarliestEtaSeconds));
+			Assert.That(first.LatestEtaSeconds, Is.EqualTo(second.LatestEtaSeconds));
+			Assert.That(first.Scenarios.Select(item => item.Blocker), Is.EqualTo(second.Scenarios.Select(item => item.Blocker)));
+			Assert.That(first.Scenarios.Select(item => item.RejectionCode), Is.EqualTo(second.Scenarios.Select(item => item.RejectionCode)));
+			Assert.That(after.GameSeconds, Is.EqualTo(before.GameSeconds));
+			Assert.That(after.Cash, Is.EqualTo(before.Cash));
+			Assert.That((await new CompanySave(_directory).LoadAsync()).State.RandomCursors, Is.Empty);
+		}
+
+		private async Task VerifyRandomStreamSaveLoad()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			SeededRandom.NextInt(state, RandomStream.Market, 100000);
+			SeededRandom.NextInt(state, RandomStream.Events, 100000);
+			CompanySave save = new(_directory);
+			await save.WriteAsync(state, 1);
+			(CompanyState State, bool Recovered) loaded = await save.LoadAsync();
+
+			int expectedMarket = SeededRandom.NextInt(state, RandomStream.Market, 100000);
+			int expectedPeople = SeededRandom.NextInt(state, RandomStream.People, 100000);
+			int expectedEvents = SeededRandom.NextInt(state, RandomStream.Events, 100000);
+
+			Assert.That(SeededRandom.NextInt(loaded.State, RandomStream.Market, 100000), Is.EqualTo(expectedMarket));
+			Assert.That(SeededRandom.NextInt(loaded.State, RandomStream.People, 100000), Is.EqualTo(expectedPeople));
+			Assert.That(SeededRandom.NextInt(loaded.State, RandomStream.Events, 100000), Is.EqualTo(expectedEvents));
+			Assert.That(loaded.Recovered, Is.False);
+		}
+
+		private async Task VerifyEmployeeIdUpgrade()
+		{
+			CompanyState old = CompanySimulation.Create(1000, 42);
+			old.Schema = 5;
+			old.NextEmployeeId = 0;
+			foreach (EmployeeState employee in old.Employees)
+				employee.DefinitionId = 0;
+			File.WriteAllText(Path.Combine(_directory, "company.json"), UnityEngine.JsonUtility.ToJson(old));
+
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			await session.OpenAsync();
+			CompanyQuerySnapshot upgraded = session.QuerySnapshot;
+			CompanyState upgradedSave = (await new CompanySave(_directory).LoadAsync()).State;
+
+			Assert.That(upgraded.Schema, Is.EqualTo(CompanySimulation.Schema));
+			Assert.That(upgraded.Employees.Select(employee => employee.DefinitionId), Is.EqualTo(new[] { 1, 2 }));
+			Assert.That(upgradedSave.NextEmployeeId, Is.EqualTo(3));
+		}
+
+		private async Task VerifyDuplicateEmployeeIds()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			state.Employees.Add(new EmployeeState { Id = 1, DefinitionId = 3, DeskId = 3 });
+			state.Furniture.Add(new FurnitureState { Id = 3, Kind = FurnitureKind.Desk, X = 5, Z = 4 });
+			state.NextFurnitureId = 4;
+			await AssertInvalidState(state);
+		}
+
+		private async Task VerifyBrokenEmployeeReferences()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			state.Employees[0].DeskId = 999;
+			await AssertInvalidState(state);
+
+			state.Employees[0].DeskId = 1;
+			state.Employees[0].OrderId = 999;
+			await AssertInvalidState(state);
+		}
+
+		private async Task VerifyEmployeeIdSaveLoad()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(state);
+			Assert.That(simulation.Build(FurnitureKind.Desk, 5, 4, 0), Is.True);
+			Assert.That(simulation.Hire(3), Is.True);
+			Assert.That(simulation.Dismiss(3), Is.True);
+
+			CompanySave save = new(_directory);
+			await save.WriteAsync(state, 1);
+			CompanyState loaded = (await save.LoadAsync()).State;
+			CompanySimulation resumed = new(loaded);
+			Assert.That(resumed.Hire(3), Is.True);
+			Assert.That(loaded.Employees.Single(employee => employee.DefinitionId == 3).Id, Is.EqualTo(4));
+		}
+
+		private async Task VerifyRepeatedEmployeeDefinition()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			state.Furniture.Add(new FurnitureState { Id = 3, Kind = FurnitureKind.Desk, X = 5, Z = 4 });
+			state.NextFurnitureId = 4;
+			state.NextEmployeeId = 4;
+			state.Employees.Add(new EmployeeState { Id = 3, DefinitionId = 2, DeskId = 3 });
+
+			CompanySave save = new(_directory);
+			await save.WriteAsync(state, 1);
+			CompanyState loaded = (await save.LoadAsync()).State;
+
+			Assert.That(loaded.Employees.Count, Is.EqualTo(3));
+			Assert.That(loaded.Employees.Count(employee => employee.DefinitionId == 2), Is.EqualTo(2));
+			Assert.That(loaded.Employees.Select(employee => employee.Id).Distinct().Count(), Is.EqualTo(3));
+		}
+
+		private async Task AssertInvalidState(CompanyState state)
+		{
+			File.WriteAllText(Path.Combine(_directory, "company.json"), UnityEngine.JsonUtility.ToJson(CompanyStateDto.FromState(state)));
+			CompanySave save = new(_directory);
+			Exception error = null;
+			try
+			{
+				await save.LoadAsync();
+			}
+			catch (Exception exception)
+			{
+				error = exception;
+			}
+
+			Assert.That(error?.GetType().Name, Is.EqualTo("InvalidSaveDataException"));
+		}
+
+		private async Task VerifyUpgrade()
+		{
+			string primary = Path.Combine(_directory, "company.json");
+			File.WriteAllText(
+				primary,
+				"{\"Schema\":1,\"GameSeconds\":400,\"UtcSeconds\":1000,\"Seed\":42,\"NextOrderId\":2," +
+				"\"Cash\":3650,\"Reputation\":3,\"HasQaStand\":true,\"Orders\":[{\"Id\":1,\"TemplateId\":0," +
+				"\"Stage\":5,\"DueAt\":900,\"Quality\":85}],\"Ledger\":[]}"
+			);
+
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			CompanyAdvanceSnapshot report = await session.OpenAsync();
+			Assert.That(report.Released, Is.Empty);
+			CompanyQuerySnapshot upgraded = session.QuerySnapshot;
+			Assert.That(upgraded.Schema, Is.EqualTo(CompanySimulation.Schema));
+			Assert.That(upgraded.Cash, Is.EqualTo(3650));
+			Assert.That(upgraded.Employees.Count, Is.EqualTo(2));
+			Assert.That(upgraded.Furniture.Count, Is.EqualTo(3));
+			Assert.That(upgraded.Modules.Single().Capability, Is.EqualTo(Capability.Slots));
+			Assert.That(upgraded.Orders[0].Quality, Is.EqualTo(85));
+			Assert.That((await new CompanySave(_directory).LoadAsync()).State.Schema, Is.EqualTo(CompanySimulation.Schema));
+		}
+
+		private async Task VerifyRelaunch()
+		{
+			long utc = 1000;
+			CompanySession first = new(new CompanySave(_directory), () => utc);
+			await first.OpenAsync();
+			await first.ExecuteAsync(new BuyQaStandCommand());
+			await first.ExecuteAsync(new AcceptOrderCommand(1));
+			utc += 600;
+
+			CompanySession second = new(new CompanySave(_directory), () => utc);
+			CompanyAdvanceSnapshot report = await second.OpenAsync();
+			Assert.That(report.Released, Is.EqualTo(new[] { 1 }));
+			Assert.That(second.QuerySnapshot.Cash, Is.EqualTo(3540));
+
+			CompanySession third = new(new CompanySave(_directory), () => utc);
+			Assert.That((await third.OpenAsync()).Seconds, Is.Zero);
+			Assert.That(third.QuerySnapshot.Cash, Is.EqualTo(3540));
+			Assert.That(third.QuerySnapshot.Ledger.Count(item => item.Reason == CashReason.Release), Is.EqualTo(1));
+		}
+
+		private async Task VerifyBackup()
+		{
+			CompanySession first = new(new CompanySave(_directory), () => 1000);
+			await first.OpenAsync();
+			await first.ExecuteAsync(new BuyQaStandCommand());
+			string primary = Path.Combine(_directory, "company.json");
+			string backup = primary + ".bak";
+			string validBackup = File.ReadAllText(backup);
+			File.WriteAllText(primary, "corrupt");
+
+			CompanySession recovered = new(new CompanySave(_directory), () => 1000);
+			await recovered.OpenAsync();
+			Assert.That(recovered.Recovered, Is.True);
+			Assert.That(recovered.QuerySnapshot.Cash, Is.EqualTo(2500));
+			Assert.That(File.ReadAllText(backup), Is.EqualTo(validBackup));
+			Assert.That((await new CompanySave(_directory).LoadAsync()).Recovered, Is.False);
+		}
+
+		private async Task VerifyCancelledWrite()
+		{
+			long utc = 1000;
+			CompanySave save = new(_directory);
+			CompanySession session = new(save, () => utc);
+			await session.OpenAsync();
+			string primary = Path.Combine(_directory, "company.json");
+			string before = File.ReadAllText(primary);
+			CompanyState pending = (await save.LoadAsync()).State;
+			new CompanySimulation(pending).AdvanceTo(utc + 600, offline: false);
+			using CancellationTokenSource cancellation = new();
+			cancellation.Cancel();
+			try
+			{
+				await save.WriteAsync(pending, 2, cancellation.Token);
+				Assert.Fail("A cancelled checkpoint should throw.");
+			}
+			catch (OperationCanceledException)
+			{
+				Assert.That(File.ReadAllText(primary), Is.EqualTo(before));
+				Assert.That((await save.LoadAsync()).State.UtcSeconds, Is.EqualTo(utc));
+			}
+		}
+
+		private async Task VerifyInterruptedWrite()
+		{
+			CompanySave save = new(_directory);
+			CompanyState initial = CompanySimulation.Create(1000, 42);
+			await save.WriteAsync(initial, 1);
+			string primary = Path.Combine(_directory, "company.json");
+			string initialPayload = File.ReadAllText(primary);
+			CompanyState next = CompanySimulation.Create(1000, 42);
+			Assert.That(new CompanySimulation(next).BuyQaStand(), Is.True);
+
+			using (FileStream lockedPrimary = new(primary, FileMode.Open, FileAccess.Read, FileShare.None))
+			{
+				try
+				{
+					await save.WriteAsync(next, 2);
+					Assert.Fail("A locked primary save should prevent snapshot replacement.");
+				}
+				catch (IOException)
+				{
+				}
+			}
+
+			Assert.That(File.ReadAllText(primary), Is.EqualTo(initialPayload));
+			Assert.That(Directory.GetFiles(_directory, "company.json.*.tmp"), Is.Empty);
+			Assert.That((await new CompanySave(_directory).LoadAsync()).State.HasQaStand, Is.False);
+
+			await save.WriteAsync(next, 2);
+			CompanyStateDto saved = JsonUtility.FromJson<CompanyStateDto>(File.ReadAllText(primary));
+			CompanyStateDto backup = JsonUtility.FromJson<CompanyStateDto>(File.ReadAllText(primary + ".bak"));
+			Assert.That(saved.SnapshotRevision, Is.EqualTo(2));
+			Assert.That(saved.HasQaStand, Is.True);
+			Assert.That(backup.SnapshotRevision, Is.EqualTo(1));
+		}
+
+		private async Task VerifyStaleConcurrentWrite()
+		{
+			CompanySave save = new(_directory);
+			await save.WriteAsync(CompanySimulation.Create(1000, 42), 1);
+			CompanyState latest = CompanySimulation.Create(1000, 42);
+			Assert.That(new CompanySimulation(latest).BuyQaStand(), Is.True);
+			CompanyState stale = CompanySimulation.Create(1000, 41);
+			Task latestWrite = WriteSnapshot(save, latest, 3);
+			Task staleWrite = WriteSnapshot(save, stale, 2);
+			await latestWrite;
+
+			InvalidOperationException staleError = null;
+			try
+			{
+				await staleWrite;
+			}
+			catch (InvalidOperationException exception)
+			{
+				staleError = exception;
+			}
+
+			Assert.That(staleError, Is.Not.Null);
+			string primary = Path.Combine(_directory, "company.json");
+			CompanyStateDto saved = JsonUtility.FromJson<CompanyStateDto>(File.ReadAllText(primary));
+			CompanyStateDto backup = JsonUtility.FromJson<CompanyStateDto>(File.ReadAllText(primary + ".bak"));
+			Assert.That(saved.SnapshotRevision, Is.EqualTo(3));
+			Assert.That(saved.HasQaStand, Is.True);
+			Assert.That(backup.SnapshotRevision, Is.EqualTo(1));
+			Assert.That(backup.HasQaStand, Is.False);
+		}
+
+		private static async Task WriteSnapshot(CompanySave save, CompanyState state, long revision) =>
+			await save.WriteAsync(state, revision);
+
+		private async Task VerifyConcurrentCommands()
+		{
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			await session.OpenAsync();
+			bool[] results = await Task.WhenAll(Accept(session), Accept(session));
+			Assert.That(results.Count(result => result), Is.EqualTo(1));
+			Assert.That(session.QuerySnapshot.Cash, Is.EqualTo(2900));
+		}
+
+		private async Task VerifyFutureSchema()
+		{
+			string primary = Path.Combine(_directory, "company.json");
+			string future = "{\"Schema\":99}";
+			File.WriteAllText(primary, future);
+			try
+			{
+				await new CompanySession(new CompanySave(_directory), () => 1000).OpenAsync();
+				Assert.Fail("A future save schema should be rejected.");
+			}
+			catch (NotSupportedException)
+			{
+				Assert.That(File.ReadAllText(primary), Is.EqualTo(future));
+			}
+		}
+
+		private static async Task<bool> Accept(CompanySession session) =>
+			(await session.ExecuteAsync(new AcceptOrderCommand(1))).Succeeded;
+
+		private static IEnumerator WaitFor(Task task)
+		{
+			while (!task.IsCompleted)
+				yield return null;
+
+			task.GetAwaiter().GetResult();
+		}
+	}
+}

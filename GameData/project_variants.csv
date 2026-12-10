@@ -1,0 +1,7 @@
+id,min_era_id,demo,design_factor_bp,production_factor_bp,qa_factor_bp,budget_factor_bp,min_wu,max_per_parent
+patch,indie,1,0,2000,3500,0,8,0
+sequel,professional,0,8000,8500,10000,9000,0,0
+dlc,professional,0,3000,4000,4500,3500,0,2
+port,professional,0,1000,3500,8000,2500,0,1
+refactor,indie,0,0,5000,3000,1500,20,0
+migration,professional,0,0,2000,5000,1000,8,0

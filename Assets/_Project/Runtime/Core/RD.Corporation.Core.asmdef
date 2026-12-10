@@ -1,0 +1,5 @@
+{
+  "name": "RD.Corporation.Core",
+  "rootNamespace": "RD.Corporation",
+  "noEngineReferences": true
+}

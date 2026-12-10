@@ -1,0 +1,4 @@
+instance_id,furniture_id,x,z,rotation,paid_cost
+1,desk,1,4,0,300
+2,desk,3,4,0,300
+3,qa_stand,7,2,0,450

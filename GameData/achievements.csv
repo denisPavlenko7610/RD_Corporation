@@ -1,0 +1,16 @@
+id,name_key,condition_id,threshold
+first_release,achievement.first_release,release_count,1
+thousand_copies,achievement.thousand_copies,total_copies,1000
+debt_free_year,achievement.debt_free_year,debt_free_weeks,48
+first_patch,achievement.first_patch,patch_count,1
+first_sequel,achievement.first_sequel,sequel_count,1
+new_office,achievement.new_office,move_count,1
+mentor,achievement.mentor,training_with_mentor_count,1
+first_module,achievement.first_module,module_count,1
+first_engine,achievement.first_engine,engine_count,1
+ai_release,achievement.ai_release,ai_release_count,1
+human_release,achievement.human_release,human_release_ai_era_count,1
+first_robot,achievement.first_robot,robot_purchase_count,1
+first_port,achievement.first_port,port_count,1
+recover_debt,achievement.recover_debt,debt_recovery_count,1
+legacy,achievement.legacy,legacy_completion_count,1

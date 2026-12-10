@@ -1,0 +1,13 @@
+id,name_key,min_era_id,demo,effect_type,amount_bp
+mentor,trait.mentor,indie,1,training_speed,1500
+perfectionist,trait.perfectionist,indie,1,qa_quality,800
+prototyper,trait.prototyper,indie,1,design_speed,1000
+quiet,trait.quiet,indie,1,quiet_zone_speed,1000
+social,trait.social,indie,1,meeting_synergy,500
+adaptive,trait.adaptive,indie,1,cross_role_speed,500
+veteran,trait.veteran,professional,0,research_speed,800
+creative,trait.creative,professional,0,originality,800
+analyst,trait.analyst,professional,0,forecast_precision,800
+optimizer,trait.optimizer,professional,0,programming_speed,800
+steady,trait.steady,professional,0,fatigue_gain,-1000
+experimenter,trait.experimenter,professional,0,research_speed,1000

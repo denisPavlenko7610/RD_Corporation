@@ -1,0 +1,11 @@
+work_package_id,ai_eligible,human_required
+design,0,1
+programming,1,0
+art,1,0
+qa,1,0
+build,1,0
+support,1,0
+research,0,1
+marketing,0,1
+ai_review,0,1
+maintenance,0,1

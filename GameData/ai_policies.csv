@@ -1,0 +1,4 @@
+id,name_key,min_era_id,programming_speed_bp,art_speed_bp,routine_speed_bp,extra_review_bp,compute_per_active_worker,cloud_monthly_cost,bug_index_add,debt_index_add
+human,ai_policy.human,indie,10000,10000,10000,0,0,0,0,0
+assisted,ai_policy.assisted,ai,12500,12000,13500,1500,1,150,3,5
+automated,ai_policy.automated,ai,15000,13500,16000,2500,2,250,8,12

@@ -10,8 +10,10 @@
 
 ## Design source of truth
 
-- [docs/GDD.md](docs/GDD.md) defines the design, milestones, and implementation status. Record changes to gameplay rules
+- [docs/01_GDD.md](docs/01_GDD.md) defines the design, milestones, and implementation status. Record changes to gameplay rules
   or scope there before implementing them.
+- Check the CSV tables in GameData before implementing gameplay data. Use them as the source for corresponding game
+  content and values instead of duplicating those values in code; keep the GDD aligned with changes to design rules.
 - Preserve the core experience of hiring, furnishing a visible office, and growing a software business. Build RD
   Corporation's identity around reusable product modules, client commitments, and room workflows. Create original
   content, layouts, characters, visuals, and audio.
@@ -20,13 +22,14 @@
 
 ## Unity structure and shared modules
 
+- Build runtime UI with UI Toolkit. Use VContainer for runtime dependency injection; do not replace it with `RD.DependencyInjection` from UnityTemplates.
+
 - Put new project-owned content under `Assets/_Project`. Follow the responsibilities in the GDD when adding folders and
   assemblies.
-- `Assets/TemplateSources` contains Windows junctions into the sibling UnityTemplates checkout. Changes through them
+- `Assets/UnityTemplates` contains Windows junctions into the sibling UnityTemplates checkout. Changes through them
   affect the shared checkout. Keep game rules and project-specific adapters in `Assets/_Project`.
-- Review the UnityTemplates module and its dependencies before adding it. Extend `Tools/Link-UnityTemplates.ps1` with
-  the required source units and keep the linked folder metadata in Git. Use `Tools/UnityTemplates.revision` to record
-  the shared revision verified with this project. See [README.md](README.md) for bootstrap instructions.
+- Review the UnityTemplates module and its dependencies before adding it. Add the required source units to
+  `UnityTemplates.txt`, rerun `../UnityTemplates/Tools/Link-UnityTemplates.ps1` and keep the linked folder metadata in Git. See [README.md](README.md) for bootstrap instructions.
 
 ## Simulation guardrails
 

@@ -1,0 +1,6 @@
+id,min_score,text_key
+poor,0,review.poor
+mixed,45,review.mixed
+good,65,review.good
+great,80,review.great
+excellent,90,review.excellent

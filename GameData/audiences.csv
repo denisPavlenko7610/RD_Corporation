@@ -1,0 +1,4 @@
+id,name_key,demand_bp,quality_sensitivity_bp,price_sensitivity_bp,originality_sensitivity_bp,trust_sensitivity_bp
+casual,audience.casual,11000,8000,12000,10000,9000
+core,audience.core,10000,12500,9000,12000,11000
+family,audience.family,9500,9000,11500,11000,10000

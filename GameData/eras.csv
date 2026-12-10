@@ -1,0 +1,5 @@
+id,name_key,start_week,demand_multiplier_bp,quality_expectation_bp,rival_releases_per_month,demo
+indie,era.indie,1,10000,10000,0,1
+professional,era.professional,97,11500,11000,1,0
+ai,era.ai,337,12500,12000,2,0
+hybrid,era.hybrid,673,14000,13000,2,0

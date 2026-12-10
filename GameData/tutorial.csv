@@ -1,0 +1,11 @@
+id,sequence,text_key,complete_condition,demo_end
+welcome,1,tutorial.welcome,company_named,0
+contract,2,tutorial.contract,contract_accepted,0
+speed,3,tutorial.speed,speed_control_used,0
+first_game,4,tutorial.first_game,game_started,0
+release,5,tutorial.release,game_released,0
+sales,6,tutorial.sales,sales_settled,0
+patch,7,tutorial.patch,patch_queued,0
+tech,8,tutorial.tech,module_researched,0
+hire,9,tutorial.hire,employee_hired,0
+demo_end,10,tutorial.demo_end,demo_milestone,1

@@ -1,0 +1,420 @@
+key,en,ru,uk,de,fr,es,pt-BR,zh-Hans,ja,ko
+achievement.ai_release,AI-assisted release,Релиз с ИИ,Реліз із ШІ,KI-unterstützte Veröffentlichung,Sortie assistée par IA,Lanzamiento con IA,Lançamento com IA,AI 辅助发售,AI支援リリース,AI 지원 출시
+achievement.debt_free_year,Debt-free year,Год без долгов,Рік без боргів,Schuldenfreies Jahr,Une année sans dettes,Año sin deudas,Ano sem dívidas,无债一年,借金なしの一年,부채 없는 1년
+achievement.first_engine,Our own engine,Свой движок,Власний рушій,Eigene Engine,Notre moteur,Nuestro motor,Nossa engine,自研引擎,自社エンジン,자체 엔진
+achievement.first_module,First module,Первый модуль,Перший модуль,Erstes Modul,Premier module,Primer módulo,Primeiro módulo,首个模块,初モジュール,첫 모듈
+achievement.first_patch,First patch,Первый патч,Перший патч,Erster Patch,Premier correctif,Primer parche,Primeira correção,首个补丁,初パッチ,첫 패치
+achievement.first_port,New platform,Новая платформа,Нова платформа,Neue Plattform,Nouvelle plateforme,Nueva plataforma,Nova plataforma,新平台,新プラットフォーム,새 플랫폼
+achievement.first_release,First release,Первый релиз,Перший реліз,Erste Veröffentlichung,Première sortie,Primer lanzamiento,Primeiro lançamento,首次发售,初リリース,첫 출시
+achievement.first_robot,First robot,Первый робот,Перший робот,Erster Roboter,Premier robot,Primer robot,Primeiro robô,首台机器人,初ロボット,첫 로봇
+achievement.first_sequel,First sequel,Первый сиквел,Перший сиквел,Erste Fortsetzung,Première suite,Primera secuela,Primeira sequência,首部续作,初続編,첫 후속작
+achievement.human_release,Made by humans,Создано людьми,Створено людьми,Von Menschen gemacht,Créé par des humains,Hecho por humanos,Feito por humanos,纯人工制作,人間が制作,인간 제작
+achievement.legacy,A lasting legacy,Наследие,Спадщина,Bleibendes Vermächtnis,Un héritage durable,Un legado duradero,Um legado duradouro,长久传承,永続する遺産,오래 남는 유산
+achievement.mentor,Mentorship,Наставничество,Наставництво,Mentoring,Mentorat,Mentoría,Mentoria,导师指导,メンター指導,멘토링
+achievement.new_office,New office,Новый офис,Новий офіс,Neues Büro,Nouveau bureau,Nueva oficina,Novo escritório,新办公室,新オフィス,새 사무실
+achievement.recover_debt,Back on track,Снова в строю,Знову в строю,Zurück auf Kurs,De retour en piste,De vuelta al camino,De volta aos trilhos,重回正轨,軌道に復帰,정상 궤도 복귀
+achievement.thousand_copies,A thousand copies,Тысяча копий,Тисяча копій,Tausend Exemplare,Mille exemplaires,Mil copias,Mil cópias,千份销量,千本販売,천 장 판매
+ai_policy.assisted,AI-assisted,С помощью ИИ,За допомогою ШІ,KI-unterstützt,Assisté par IA,Con ayuda de IA,Com auxílio de IA,AI 辅助,AI支援,AI 지원
+ai_policy.automated,Automated tasks,Автоматизация задач,Автоматизація завдань,Automatisierte Aufgaben,Tâches automatisées,Tareas automatizadas,Tarefas automatizadas,任务自动化,タスク自動化,작업 자동화
+ai_policy.human,Human-only,Только люди,Лише люди,Nur Menschen,Humains uniquement,Solo humanos,Só humanos,纯人工,人間のみ,인간만
+audience.casual,Casual players,Казуальные игроки,Казуальні гравці,Gelegenheitsspieler,Joueurs occasionnels,Jugadores casuales,Jogadores casuais,休闲玩家,カジュアル層,캐주얼 유저
+audience.core,Core players,Увлечённые игроки,Захоплені гравці,Vielspieler,Joueurs passionnés,Jugadores dedicados,Jogadores dedicados,核心玩家,コア層,코어 유저
+audience.family,Families,Семейная аудитория,Сімейна аудиторія,Familien,Familles,Familias,Famílias,家庭玩家,ファミリー層,가족 유저
+choice.accept,Accept,Принять,Прийняти,Annehmen,Accepter,Aceptar,Aceitar,接受,受け入れる,수락
+choice.continue,Continue as planned,Продолжить по плану,Продовжити за планом,Wie geplant fortfahren,Continuer comme prévu,Continuar según lo previsto,Continuar como planejado,按计划继续,予定通り進める,계획대로 진행
+choice.decline,Decline,Отказаться,Відмовитися,Ablehnen,Refuser,Rechazar,Recusar,拒绝,断る,거절
+choice.ignore,Take no action,Ничего не менять,Нічого не змінювати,Nichts ändern,Ne rien changer,No cambiar nada,Não alterar nada,不采取行动,何もしない,조치하지 않기
+choice.later,Decide later,Отложить,Відкласти,Später entscheiden,Décider plus tard,Decidir más tarde,Decidir depois,稍后决定,後で決める,나중에 결정
+choice.patch,Schedule a patch,Запланировать патч,Запланувати патч,Patch einplanen,Planifier un correctif,Planificar un parche,Planejar correção,安排补丁,パッチを計画,패치 예약
+choice.review,Schedule review,Запланировать проверку,Запланувати перевірку,Prüfung einplanen,Planifier une vérification,Programar revisión,Agendar revisão,安排审查,レビューを計画,검토 예약
+choice.skip,Skip,Пропустить,Пропустити,Überspringen,Passer,Omitir,Pular,跳过,スキップ,건너뛰기
+choice.train,Pay for training,Оплатить обучение,Оплатити навчання,Schulung bezahlen,Financer la formation,Pagar formación,Pagar treinamento,支付培训,研修費を払う,교육비 지불
+choice.wait,Wait,Подождать,Зачекати,Warten,Attendre,Esperar,Esperar,等待,待つ,기다리기
+competitor.chrome_hive,Chrome Hive,Chrome Hive,Chrome Hive,Chrome Hive,Chrome Hive,Chrome Hive,Chrome Hive,铬色蜂巢,Chrome Hive,Chrome Hive
+competitor.cloud_mint,Cloud Mint,Cloud Mint,Cloud Mint,Cloud Mint,Cloud Mint,Cloud Mint,Cloud Mint,薄荷云,Cloud Mint,Cloud Mint
+competitor.iron_oak,Iron Oak,Iron Oak,Iron Oak,Iron Oak,Iron Oak,Iron Oak,Iron Oak,铁橡树,Iron Oak,Iron Oak
+competitor.moon_cart,Moon Cart,Moon Cart,Moon Cart,Moon Cart,Moon Cart,Moon Cart,Moon Cart,月球小车,Moon Cart,Moon Cart
+competitor.neon_pulse,Neon Pulse,Neon Pulse,Neon Pulse,Neon Pulse,Neon Pulse,Neon Pulse,Neon Pulse,霓虹脉冲,Neon Pulse,Neon Pulse
+competitor.paper_fox,Paper Fox,Paper Fox,Paper Fox,Paper Fox,Paper Fox,Paper Fox,Paper Fox,纸狐狸,Paper Fox,Paper Fox
+competitor.pixel_forge,Pixel Forge,Pixel Forge,Pixel Forge,Pixel Forge,Pixel Forge,Pixel Forge,Pixel Forge,像素工坊,Pixel Forge,Pixel Forge
+competitor.synapse_lab,Synapse Lab,Synapse Lab,Synapse Lab,Synapse Lab,Synapse Lab,Synapse Lab,Synapse Lab,突触实验室,Synapse Lab,Synapse Lab
+compute.cloud,Cloud compute,Облачные вычисления,Хмарні обчислення,Cloud-Rechenleistung,Calcul cloud,Cómputo en la nube,Computação em nuvem,云算力,クラウド計算,클라우드 연산
+compute.local,Local compute,Локальные вычисления,Локальні обчислення,Lokale Rechenleistung,Calcul local,Cómputo local,Computação local,本地算力,ローカル計算,로컬 연산
+contract.ai_audit,AI audit,Аудит ИИ,Аудит ШІ,KI-Audit,Audit IA,Auditoría de IA,Auditoria de IA,AI 审计,AI監査,AI 감사
+contract.analytics_job,Analytics dashboard,Панель аналитики,Панель аналітики,Analyse-Dashboard,Tableau analytique,Panel de análisis,Painel analítico,分析面板,分析ダッシュボード,분석 대시보드
+contract.art_pack,Art pack,Набор графики,Набір графіки,Grafikpaket,Pack graphique,Paquete gráfico,Pacote gráfico,美术资源包,アートパック,아트 팩
+contract.build_tools,Build tools,Инструменты сборки,Інструменти збірки,Build-Werkzeuge,Outils de compilation,Herramientas de compilación,Ferramentas de build,构建工具,ビルドツール,빌드 도구
+contract.engine_license_basic,Engine license,Лицензия движка,Ліцензія рушія,Engine-Lizenz,Licence moteur,Licencia de motor,Licença de engine,引擎许可,エンジンライセンス,엔진 라이선스
+contract.engine_license_pro,Professional engine license,Профессиональная лицензия движка,Професійна ліцензія рушія,Profi-Engine-Lizenz,Licence moteur pro,Licencia de motor profesional,Licença profissional de engine,专业引擎许可,プロ用エンジンライセンス,전문 엔진 라이선스
+contract.localization_job,Localization contract,Заказ локализации,Замовлення локалізації,Lokalisierungsauftrag,Contrat de localisation,Contrato de localización,Contrato de localização,本地化委托,翻訳契約,현지화 계약
+contract.physics_job,Physics middleware,Физический модуль,Фізичний модуль,Physik-Middleware,Middleware physique,Middleware de física,Middleware de física,物理中间件,物理ミドルウェア,물리 미들웨어
+contract.porting,Porting service,Портирование,Портування,Portierung,Portage,Adaptación,Portabilidade,移植服务,移植サービス,이식 서비스
+contract.procedural_job,Procedural tools,Процедурные инструменты,Процедурні інструменти,Prozedurale Werkzeuge,Outils procéduraux,Herramientas procedurales,Ferramentas procedurais,程序化工具,プロシージャルツール,절차적 도구
+contract.prototype,Game prototype,Игровой прототип,Ігровий прототип,Spielprototyp,Prototype de jeu,Prototipo de juego,Protótipo de jogo,游戏原型,ゲーム試作,게임 프로토타입
+contract.qa_service,External QA,Внешнее QA,Зовнішнє QA,Externes QA,QA externe,QA externo,QA externo,外部测试,外部QA,외부 QA
+contract.robot_qa,Automated QA system,Автоматизированное QA,Автоматизоване QA,Automatisiertes QA,QA automatisée,QA automatizado,QA automatizado,自动化测试,自動QA,자동화 QA
+contract.save_plugin,Save plugin,Плагин сохранений,Плагін збережень,Speicher-Plugin,Plugin de sauvegarde,Plugin de guardado,Plugin de salvamento,存档插件,セーブプラグイン,저장 플러그인
+contract.ui_kit,Interface kit,Набор интерфейсов,Набір інтерфейсів,UI-Paket,Kit interface,Kit de interfaz,Kit de interface,界面套件,UIキット,UI 키트
+difficulty.relaxed,Relaxed,Спокойный,Спокійний,Entspannt,Détendu,Relajado,Relaxado,轻松,リラックス,편안함
+difficulty.standard,Standard,Стандарт,Стандарт,Standard,Standard,Estándar,Padrão,标准,標準,표준
+era.ai,AI Revolution,Революция ИИ,Революція ШІ,KI-Revolution,Révolution de l’IA,Revolución de la IA,Revolução da IA,AI 革命,AI革命,AI 혁명
+era.hybrid,Hybrid Future,Гибридное будущее,Гібридне майбутнє,Hybride Zukunft,Avenir hybride,Futuro híbrido,Futuro híbrido,混合未来,ハイブリッドな未来,하이브리드 미래
+era.indie,Indie Studio,Инди-студия,Інді-студія,Indie-Studio,Studio indépendant,Estudio indie,Estúdio indie,独立工作室,インディー開発,인디 스튜디오
+era.professional,Professional Studio,Профессиональная студия,Професійна студія,Profistudio,Studio professionnel,Estudio profesional,Estúdio profissional,专业工作室,プロスタジオ,전문 스튜디오
+event.e01,The client requests one more feature.,Клиент просит ещё одну функцию.,Клієнт просить ще одну функцію.,Der Kunde wünscht eine weitere Funktion.,Le client demande une fonction de plus.,El cliente pide otra función.,O cliente pede mais um recurso.,客户要求再加一项功能。,顧客が機能の追加を求めています。,고객이 기능 하나를 더 요청합니다。
+event.e02,Early reviews report a recurring bug.,В первых отзывах сообщают о повторяющемся баге.,У перших відгуках повідомляють про повторюваний баг.,Erste Rezensionen melden einen wiederkehrenden Fehler.,Les premiers avis signalent un bug récurrent.,Las primeras reseñas señalan un error recurrente.,As primeiras avaliações relatam um bug recorrente.,早期评价反映了一个重复出现的漏洞。,初期レビューで繰り返し発生するバグが報告されました。,초기 리뷰에서 반복되는 버그가 보고됩니다。
+event.e03,A short clip of your game is going viral.,Ролик с твоей игрой набирает популярность.,Ролик із твоєю грою набирає популярності.,Ein Clip deines Spiels geht viral.,Un extrait de ton jeu devient viral.,Un clip de tu juego se hace viral.,Um vídeo do seu jogo está viralizando.,你的游戏短视频正在走红。,ゲームの短い動画が話題になっています。,게임의 짧은 영상이 입소문을 탑니다。
+event.e03.a,Promote the clip,Продвинуть ролик,Просунути ролик,Clip bewerben,Promouvoir la vidéo,Promocionar el vídeo,Promover o vídeo,推广视频,動画を宣伝,영상 홍보
+event.e04,An unauthorized copy is spreading online.,Пиратская копия распространяется в сети.,Піратська копія поширюється в мережі.,Eine Raubkopie verbreitet sich online.,Une copie non autorisée circule en ligne.,Circula una copia no autorizada.,Uma cópia não autorizada circula na rede.,未经授权的副本正在网上传播。,無断コピーが出回っています。,무단 복제본이 퍼지고 있습니다。
+event.e04.a,Discount the game,Снизить цену,Знизити ціну,Spiel rabattieren,Réduire le prix,Rebajar el juego,Dar desconto,降价促销,値下げする,가격 할인
+event.e04.b,Improve the demo,Улучшить демо,Покращити демо,Demo verbessern,Améliorer la démo,Mejorar la demo,Melhorar a demo,改进试玩版,体験版を改善,데모 개선
+event.e05,Platform certification is running late.,Сертификация платформы задерживается.,Сертифікація платформи затримується.,Die Plattformzertifizierung verzögert sich.,La certification de la plateforme prend du retard.,La certificación de la plataforma se retrasa.,A certificação da plataforma está atrasada.,平台认证延迟。,プラットフォーム認証が遅れています。,플랫폼 인증이 지연됩니다。
+event.e05.a,Switch to PC,Перейти на ПК,Перейти на ПК,Zu PC wechseln,Passer au PC,Cambiar a PC,Mudar para PC,切换到 PC,PCに変更,PC로 변경
+event.e06,A teammate has an unusual design idea.,У сотрудника необычная идея для игры.,У працівника незвичайна ідея для гри.,Ein Teammitglied hat eine ungewöhnliche Idee.,Un collègue a une idée de design originale.,Un compañero tiene una idea de diseño original.,Um colega tem uma ideia de design original.,队友提出了一个独特的设计创意。,チームメンバーが斬新な案を出しました。,팀원이 독특한 디자인 아이디어를 냈습니다。
+event.e06.a,Explore the idea,Развить идею,Розвинути ідею,Idee ausarbeiten,Explorer l’idée,Explorar la idea,Explorar a ideia,探索创意,アイデアを試す,아이디어 탐색
+event.e06.b,Save the idea,Сохранить идею,Зберегти ідею,Idee speichern,Garder l’idée,Guardar la idea,Guardar a ideia,保存创意,案を保留,아이디어 보관
+event.e07,An exhausted employee asks for a break.,Уставший сотрудник просит передышку.,Втомлений працівник просить перепочити.,Ein erschöpfter Mitarbeiter bittet um eine Pause.,Un employé épuisé demande une pause.,Un empleado agotado pide un descanso.,Um funcionário exausto pede uma pausa.,疲惫的员工请求休息。,疲れた社員が休暇を求めています。,지친 직원이 휴식을 요청합니다。
+event.e07.a,Grant a week off,Дать неделю отдыха,Дати тиждень відпочинку,Eine Woche freigeben,Accorder une semaine de repos,Dar una semana libre,Dar uma semana de folga,准许休息一周,1週間休ませる,일주일 휴식
+event.e07.b,Reduce team workload,Снизить нагрузку команды,Знизити навантаження команди,Teambelastung senken,Réduire la charge de l’équipe,Reducir la carga del equipo,Reduzir a carga da equipe,降低团队工作量,チーム負荷を下げる,팀 업무량 감소
+event.e08,A rival announces a game similar to yours.,Конкурент анонсирует похожую игру.,Конкурент анонсує схожу гру.,Ein Rivale kündigt ein ähnliches Spiel an.,Un rival annonce un jeu similaire.,Un rival anuncia un juego parecido.,Um rival anuncia um jogo parecido.,竞争对手公布了类似的游戏。,ライバルが似たゲームを発表しました。,경쟁사가 비슷한 게임을 발표합니다。
+event.e08.a,Delay the launch,Перенести выпуск,Перенести випуск,Veröffentlichung verschieben,Reporter la sortie,Retrasar el lanzamiento,Adiar o lançamento,推迟发售,発売を延期,출시 연기
+event.e08.b,Target a niche audience,Нацелиться на нишу,Орієнтуватися на нішу,Nischenpublikum ansprechen,Viser un public de niche,Apuntar a un nicho,Focar em um nicho,面向细分受众,ニッチ層を狙う,틈새 시장 공략
+event.e09,A publisher offers funding in exchange for revenue share.,Издатель предлагает финансирование за долю выручки.,Видавець пропонує фінансування за частку виторгу.,Ein Publisher bietet Finanzierung gegen Umsatzbeteiligung.,Un éditeur propose un financement contre une part des recettes.,Una editora ofrece financiación a cambio de ingresos.,Uma editora oferece financiamento por parte da receita.,发行商提出以收入分成为条件提供资金。,パブリッシャーが売上分配と引き換えに資金を提案しました。,퍼블리셔가 수익 배분을 조건으로 자금을 제안합니다。
+event.e10,An indie festival is accepting demos.,Инди-фестиваль принимает демоверсии.,Інді-фестиваль приймає демоверсії.,Ein Indie-Festival nimmt Demos an.,Un festival indé accepte des démos.,Un festival indie acepta demos.,Um festival indie aceita demos.,独立游戏节正在征集试玩版。,インディーフェスが体験版を募集中です。,인디 페스티벌이 데모를 모집합니다。
+event.e10.a,Enter the festival,Участвовать в фестивале,Узяти участь у фестивалі,Am Festival teilnehmen,Participer au festival,Participar en el festival,Participar do festival,参加游戏节,フェスに参加,페스티벌 참가
+event.e11,Players report a serious save error.,Игроки сообщают о серьёзной ошибке сохранений.,Гравці повідомляють про серйозну помилку збережень.,Spieler melden einen schweren Speicherfehler.,Les joueurs signalent une grave erreur de sauvegarde.,Los jugadores informan de un fallo grave de guardado.,Jogadores relatam uma falha grave de salvamento.,玩家报告严重的存档错误。,重大なセーブ不具合が報告されています。,플레이어가 심각한 저장 오류를 신고합니다。
+event.e11.b,Suspend sales until fixed,Приостановить продажи до исправления,Призупинити продажі до виправлення,Verkauf bis zur Korrektur stoppen,Suspendre les ventes jusqu’au correctif,Suspender ventas hasta corregirlo,Suspender vendas até corrigir,修复前暂停销售,修正まで販売停止,수정까지 판매 중단
+event.e12,An engine module used by your game is outdated.,Модуль движка игры устарел.,Модуль рушія гри застарів.,Ein Engine-Modul deines Spiels ist veraltet.,Un module moteur de ton jeu est obsolète.,Un módulo del motor de tu juego está obsoleto.,Um módulo da engine do jogo está desatualizado.,游戏使用的引擎模块已过时。,ゲームのエンジンモジュールが旧式になりました。,게임 엔진 모듈이 오래되었습니다。
+event.e12.a,Migrate to the new version,Перейти на новую версию,Перейти на нову версію,Zur neuen Version migrieren,Migrer vers la nouvelle version,Migrar a la nueva versión,Migrar para a nova versão,迁移到新版本,新バージョンへ移行,새 버전으로 이전
+event.e13,An equipment supplier offers a limited discount.,Поставщик предлагает ограниченную скидку.,Постачальник пропонує обмежену знижку.,Ein Händler bietet einen befristeten Rabatt.,Un fournisseur offre une remise limitée.,Un proveedor ofrece un descuento limitado.,Um fornecedor oferece desconto por tempo limitado.,设备供应商提供限时优惠。,機材の期間限定割引です。,장비 공급업체가 한정 할인을 제안합니다。
+event.e13.a,Buy a discounted workstation,Купить рабочее место со скидкой,Купити робоче місце зі знижкою,Arbeitsplatz mit Rabatt kaufen,Acheter un poste à prix réduit,Comprar un puesto con descuento,Comprar estação com desconto,购买折扣工作站,割引ワークステーションを購入,할인 워크스테이션 구매
+event.e14,Your landlord announces a rent increase.,Арендодатель объявляет о повышении аренды.,Орендодавець оголошує підвищення оренди.,Der Vermieter kündigt eine Mieterhöhung an.,Le propriétaire annonce une hausse du loyer.,El arrendador anuncia una subida del alquiler.,O locador anuncia aumento do aluguel.,房东宣布提高租金。,家主が家賃の値上げを通知しました。,건물주가 임대료 인상을 알립니다。
+event.e14.a,Accept the new rent,Принять новую аренду,Прийняти нову оренду,Neue Miete akzeptieren,Accepter le nouveau loyer,Aceptar el nuevo alquiler,Aceitar novo aluguel,接受新租金,新賃料を受け入れる,새 임대료 수락
+event.e14.b,Negotiate time to move,Договориться о времени на переезд,Домовитися про час на переїзд,Zeit für Umzug aushandeln,Négocier un délai de déménagement,Negociar tiempo para mudarse,Negociar prazo para mudança,协商搬迁期限,移転猶予を交渉,이전 유예 협상
+event.e15,Players ask for better accessibility options.,Игроки просят улучшить доступность.,Гравці просять покращити доступність.,Spieler wünschen bessere Barrierefreiheit.,Les joueurs demandent plus d’accessibilité.,Los jugadores piden más accesibilidad.,Jogadores pedem mais acessibilidade.,玩家希望改善无障碍选项。,アクセシビリティ改善の要望が届きました。,플레이어가 접근성 개선을 요청합니다。
+event.e15.a,Add accessibility options,Добавить настройки доступности,Додати налаштування доступності,Barrierefreiheit ergänzen,Ajouter des options d’accessibilité,Añadir opciones de accesibilidad,Adicionar opções de acessibilidade,增加无障碍选项,アクセシビリティ設定を追加,접근성 옵션 추가
+event.e16,Fans are asking for a sequel.,Фанаты просят продолжение.,Фанати просять продовження.,Fans wünschen eine Fortsetzung.,Les fans demandent une suite.,Los fans piden una secuela.,Fãs pedem uma sequência.,粉丝期待续作。,ファンが続編を求めています。,팬들이 후속작을 요청합니다。
+event.e16.a,Add sequel to roadmap,Внести сиквел в план,Додати сиквел до плану,Fortsetzung einplanen,Planifier une suite,Planificar secuela,Planejar sequência,将续作加入计划,続編を計画に追加,후속작 계획 추가
+event.e16.b,Survey the fans,Опросить фанатов,Опитати фанатів,Fans befragen,Sonder les fans,Encuestar a los fans,Consultar os fãs,调查粉丝,ファンにアンケート,팬 설문
+event.e17,Players abroad want a localized edition.,Зарубежные игроки хотят локализованную версию.,Закордонні гравці хочуть локалізовану версію.,Spieler im Ausland wünschen eine lokalisierte Version.,Les joueurs étrangers souhaitent une version localisée.,Los jugadores extranjeros quieren una versión localizada.,Jogadores estrangeiros querem uma versão localizada.,海外玩家希望获得本地化版本。,海外プレイヤーが翻訳版を希望しています。,해외 플레이어가 현지화 버전을 원합니다。
+event.e17.a,Localize the game,Локализовать игру,Локалізувати гру,Spiel lokalisieren,Localiser le jeu,Localizar el juego,Localizar o jogo,本地化游戏,ゲームを翻訳,게임 현지화
+event.e18,A new AI assistant offers a limited free trial.,Новый ИИ-ассистент предлагает пробный период.,Новий ШІ-асистент пропонує пробний період.,Ein neuer KI-Assistent bietet eine kostenlose Testphase.,Un nouvel assistant IA offre un essai gratuit.,Un nuevo asistente IA ofrece una prueba gratuita.,Um novo assistente de IA oferece teste grátis.,新的 AI 助手提供限时免费试用。,新しいAIアシスタントに無料体験があります。,새 AI 도우미가 무료 체험을 제공합니다。
+event.e18.a,Start a free trial,Начать пробный период,Почати пробний період,Testphase starten,Démarrer l’essai,Iniciar prueba,Iniciar teste,开始试用,無料体験を開始,무료 체험 시작
+event.e19,Cloud compute prices rise by 30%.,Облачные вычисления дорожают на 30%.,Хмарні обчислення дорожчають на 30%.,Cloud-Rechenkosten steigen um 30 %.,Le calcul cloud coûte 30 % de plus.,El cómputo en la nube sube un 30 %.,A computação em nuvem sobe 30%.,云算力价格上涨 30%。,クラウド計算料金が30%上昇しました。,클라우드 연산 가격이 30% 오릅니다。
+event.e19.a,Buy a local server,Купить локальный сервер,Купити локальний сервер,Lokalen Server kaufen,Acheter un serveur local,Comprar servidor local,Comprar servidor local,购买本地服务器,ローカルサーバーを購入,로컬 서버 구매
+event.e19.b,Accept higher costs,Принять рост расходов,Прийняти зростання витрат,Höhere Kosten akzeptieren,Accepter la hausse,Aceptar el aumento,Aceitar aumento,接受涨价,値上げを受け入れる,인상 수락
+event.e19.c,Limit automation,Ограничить автоматизацию,Обмежити автоматизацію,Automatisierung begrenzen,Limiter l’automatisation,Limitar automatización,Limitar automação,限制自动化,自動化を制限,자동화 제한
+event.e20,AI-generated code fails an internal review.,Код от ИИ не проходит внутреннюю проверку.,Код від ШІ не проходить внутрішню перевірку.,KI-generierter Code fällt bei der Prüfung durch.,Le code généré par IA échoue à la vérification.,El código de IA falla la revisión interna.,O código gerado por IA falha na revisão.,AI 生成的代码未通过内部审查。,AI生成コードが内部レビューに不合格でした。,AI 생성 코드가 내부 검토에 실패합니다。
+event.e20.b,Disable the assistant temporarily,Временно отключить ассистента,Тимчасово вимкнути асистента,Assistent vorübergehend abschalten,Désactiver l’assistant temporairement,Desactivar asistente temporalmente,Desativar assistente temporariamente,暂时停用助手,アシスタントを一時停止,도우미 일시 비활성화
+event.e21,A platform requests proof of content provenance.,Платформа запрашивает происхождение контента.,Платформа запитує походження контенту.,Eine Plattform verlangt Nachweise zur Herkunft von Inhalten.,Une plateforme exige des preuves de provenance du contenu.,Una plataforma pide pruebas del origen del contenido.,Uma plataforma pede comprovação da origem do conteúdo.,平台要求证明内容来源。,プラットフォームが素材の出所確認を求めています。,플랫폼이 콘텐츠 출처 증명을 요청합니다。
+event.e21.a,Document the content sources,Задокументировать источники,Задокументувати джерела,Inhaltsquellen dokumentieren,Documenter les sources,Documentar las fuentes,Documentar as fontes,记录内容来源,素材の出所を記録,콘텐츠 출처 기록
+event.e21.b,Replace disputed assets,Заменить спорные материалы,Замінити спірні матеріали,Strittige Inhalte ersetzen,Remplacer les ressources contestées,Sustituir recursos cuestionados,Substituir recursos contestados,替换有争议的素材,問題のある素材を差し替え,문제 소재 교체
+event.e22,Demand for human-made games is rising.,"Растёт спрос на игры, созданные людьми.","Зростає попит на ігри, створені людьми.",Die Nachfrage nach menschengemachten Spielen steigt.,La demande de jeux créés par des humains augmente.,Crece la demanda de juegos hechos por humanos.,Aumenta a demanda por jogos feitos por humanos.,纯人工制作游戏的需求正在上升。,人間制作のゲームの需要が高まっています。,인간이 만든 게임의 수요가 증가합니다。
+event.e22.a,Pledge human-only production,Обещать разработку без ИИ,Пообіцяти розробку без ШІ,Rein menschliche Produktion zusagen,S’engager à créer sans IA,Comprometerse a crear sin IA,Comprometer-se a criar sem IA,承诺纯人工制作,人間のみの制作を約束,인간 제작만 약속
+event.e22.b,Disclose AI use transparently,Прозрачно раскрыть применение ИИ,Прозоро розкрити використання ШІ,KI-Nutzung offenlegen,Déclarer l’utilisation de l’IA,Declarar el uso de IA,Declarar uso de IA,透明披露 AI 使用情况,AI利用を透明に開示,AI 사용 투명 공개
+event.e23,An automated competitor releases two games in a month.,Автоматизированный конкурент выпускает две игры за месяц.,Автоматизований конкурент випускає дві гри за місяць.,Ein automatisierter Rivale veröffentlicht zwei Spiele im Monat.,Un rival automatisé sort deux jeux en un mois.,Un rival automatizado lanza dos juegos en un mes.,Um rival automatizado lança dois jogos em um mês.,自动化竞争对手一个月发布两款游戏。,自動化した競合が1か月で2本発売しました。,자동화 경쟁사가 한 달에 게임 두 개를 출시합니다。
+event.e23.a,Speed up routine work,Ускорить рутинные задачи,Прискорити рутинні завдання,Routinearbeit beschleunigen,Accélérer les tâches répétitives,Acelerar tareas rutinarias,Acelerar tarefas rotineiras,加快例行工作,定型作業を加速,반복 작업 가속
+event.e23.b,Invest in originality,Усилить оригинальность,Посилити оригінальність,Originalität fördern,Miser sur l’originalité,Invertir en originalidad,Investir em originalidade,提升原创性,独創性を高める,독창성 강화
+event.e24,A supplier offers the studio its first QA drone.,Поставщик предлагает студии первый QA-дрон.,Постачальник пропонує студії перший QA-дрон.,Ein Anbieter bietet dem Studio die erste QA-Drohne an.,Un fournisseur propose le premier drone QA du studio.,Un proveedor ofrece el primer dron QA al estudio.,Um fornecedor oferece o primeiro drone QA ao estúdio.,供应商为工作室提供首台测试无人机。,スタジオ初のQAドローンが提案されました。,공급업체가 스튜디오의 첫 QA 드론을 제안합니다。
+event.e24.a,Buy the QA drone,Купить QA-дрон,Купити QA-дрон,QA-Drohne kaufen,Acheter le drone QA,Comprar dron QA,Comprar drone QA,购买测试无人机,QAドローンを購入,QA 드론 구매
+event.e25,Compute demand exceeds your server capacity.,Запросы вычислений превышают мощность сервера.,Запити обчислень перевищують потужність сервера.,Der Rechenbedarf übersteigt die Serverkapazität.,La demande dépasse la capacité des serveurs.,La demanda supera la capacidad del servidor.,A demanda excede a capacidade do servidor.,算力需求超过服务器容量。,計算需要がサーバー容量を超えています。,연산 수요가 서버 용량을 초과합니다。
+event.e25.a,Buy a local server,Купить локальный сервер,Купити локальний сервер,Lokalen Server kaufen,Acheter un serveur local,Comprar servidor local,Comprar servidor local,购买本地服务器,ローカルサーバーを購入,로컬 서버 구매
+event.e25.b,Limit compute usage,Ограничить потребление,Обмежити споживання,Rechennutzung begrenzen,Limiter l’utilisation,Limitar consumo,Limitar consumo,限制算力使用,計算利用を制限,연산 사용 제한
+event.e26,A robot needs urgent maintenance.,Роботу требуется срочное обслуживание.,Роботу потрібне термінове обслуговування.,Ein Roboter braucht dringend Wartung.,Un robot a besoin d’une maintenance urgente.,Un robot requiere mantenimiento urgente.,Um robô precisa de manutenção urgente.,机器人需要紧急维护。,ロボットに緊急メンテナンスが必要です。,로봇에 긴급 정비가 필요합니다。
+event.e26.a,Repair the robot,Отремонтировать робота,Відремонтувати робота,Roboter reparieren,Réparer le robot,Reparar robot,Reparar robô,维修机器人,ロボットを修理,로봇 수리
+event.e26.b,Deactivate the robot,Отключить робота,Вимкнути робота,Roboter deaktivieren,Désactiver le robot,Desactivar robot,Desativar robô,停用机器人,ロボットを停止,로봇 비활성화
+event.e27,A teammate wants to retrain for the new era.,Сотрудник хочет переучиться для новой эпохи.,Працівник хоче перенавчитися для нової епохи.,Ein Mitarbeiter möchte sich für die neue Ära weiterbilden.,Un employé souhaite se reconvertir pour la nouvelle ère.,Un empleado quiere formarse para la nueva era.,Um funcionário quer se requalificar para a nova era.,员工希望接受新时代技能培训。,社員が新時代に向けた再研修を希望しています。,직원이 새 시대에 맞춘 재교육을 원합니다。
+event.e27.b,Reassign to suitable work,Перевести на подходящую работу,Перевести на відповідну роботу,Passende Aufgaben zuweisen,Réaffecter à un travail adapté,Reasignar trabajo adecuado,Realocar para trabalho adequado,重新分配合适的工作,適した業務に再配置,적합한 업무 재배정
+event.e28,Another studio wants to license your engine.,Другая студия хочет лицензировать твой движок.,Інша студія хоче ліцензувати твій рушій.,Ein anderes Studio möchte deine Engine lizenzieren.,Un autre studio veut licencier ton moteur.,Otro estudio quiere licenciar tu motor.,Outro estúdio quer licenciar sua engine.,另一家工作室希望获得你的引擎许可。,他のスタジオがエンジンのライセンスを希望しています。,다른 스튜디오가 엔진 라이선스를 원합니다。
+event.e29,Fans have created an impressive mod for your game.,Фанаты создали впечатляющий мод для игры.,Фанати створили вражаючий мод для гри.,Fans haben eine beeindruckende Mod erstellt.,Les fans ont créé un mod impressionnant.,Los fans han creado un mod impresionante.,Fãs criaram um mod impressionante.,粉丝为你的游戏制作了出色的模组。,ファンが素晴らしいMODを作りました。,팬들이 인상적인 모드를 만들었습니다。
+event.e29.a,Support the modding community,Поддержать сообщество моддеров,Підтримати спільноту моддерів,Modding-Community unterstützen,Soutenir la communauté de modding,Apoyar a la comunidad de mods,Apoiar a comunidade de mods,支持模组社区,MODコミュニティを支援,모드 커뮤니티 지원
+event.e30,It is the studio’s anniversary!,Сегодня годовщина студии!,Сьогодні річниця студії!,Das Studio feiert Jubiläum!,C’est l’anniversaire du studio !,¡Es el aniversario del estudio!,É aniversário do estúdio!,今天是工作室周年纪念日！,スタジオの周年記念日です！,스튜디오 창립기념일입니다!
+event.e30.a,Throw a party,Устроить праздник,Влаштувати свято,Eine Party veranstalten,Organiser une fête,Organizar una fiesta,Dar uma festa,举办庆祝派对,パーティーを開く,파티 개최
+event.e30.b,Celebrate simply,Отметить скромно,Відсвяткувати скромно,Klein feiern,Fêter simplement,Celebrar modestamente,Celebrar de forma simples,简单庆祝,ささやかに祝う,소박하게 축하
+event.e31,A platform offers to help fund a port.,Платформа предлагает оплатить часть портирования.,Платформа пропонує оплатити частину портування.,Eine Plattform bietet Hilfe bei der Portierung an.,Une plateforme propose d’aider à financer un portage.,Una plataforma ofrece financiar parte de una adaptación.,Uma plataforma oferece ajuda para financiar um port.,平台提出资助部分移植费用。,プラットフォームが移植費の援助を提案しました。,플랫폼이 이식 비용 일부를 지원하겠다고 합니다。
+event.e32,Players found an embarrassing translation mistake.,Игроки нашли забавную ошибку перевода.,Гравці знайшли кумедну помилку перекладу.,Spieler haben einen peinlichen Übersetzungsfehler entdeckt.,Les joueurs ont trouvé une erreur de traduction gênante.,Los jugadores han encontrado un error de traducción vergonzoso.,Jogadores encontraram um erro de tradução constrangedor.,玩家发现了尴尬的翻译错误。,恥ずかしい翻訳ミスが見つかりました。,플레이어가 민망한 번역 오류를 발견했습니다。
+event.e33,An unexpected genre is gaining popularity.,Неожиданный жанр набирает популярность.,Несподіваний жанр набирає популярності.,Ein unerwartetes Genre gewinnt an Beliebtheit.,Un genre inattendu gagne en popularité.,Un género inesperado gana popularidad.,Um gênero inesperado ganha popularidade.,一个意外的游戏类型正在走红。,意外なジャンルが人気を集めています。,예상 밖의 장르가 인기를 얻고 있습니다。
+event.e33.a,Study the emerging trend,Изучить новый тренд,Дослідити новий тренд,Neuen Trend untersuchen,Étudier la tendance,Estudiar la tendencia,Estudar a tendência,研究新趋势,新トレンドを調査,새 트렌드 조사
+event.e34,A storefront warns that your game may be delisted.,Магазин предупреждает о возможном снятии игры с продажи.,Магазин попереджає про можливе зняття гри з продажу.,Ein Store warnt vor einer möglichen Entfernung des Spiels.,Une boutique menace de retirer ton jeu.,Una tienda advierte de que podría retirar tu juego.,Uma loja alerta que pode remover seu jogo.,商店警告游戏可能被下架。,ストアから掲載停止の警告が届きました。,스토어가 게임 판매 중단 가능성을 경고합니다。
+event.e34.b,Temporarily delist the game,Временно снять игру с продажи,Тимчасово зняти гру з продажу,Spiel vorübergehend entfernen,Retirer temporairement le jeu,Retirar temporalmente el juego,Remover o jogo temporariamente,暂时下架游戏,一時的に掲載停止,게임 일시 판매 중단
+event.e35,A charity bundle invites your game to participate.,Благотворительный бандл приглашает твою игру.,Благодійний бандл запрошує твою гру.,Ein Charity-Bundle lädt dein Spiel ein.,Un bundle caritatif invite ton jeu.,Un paquete benéfico invita a tu juego.,Um pacote beneficente convida seu jogo.,慈善游戏合集邀请你的游戏加入。,チャリティーバンドルへの招待です。,자선 번들에 게임이 초대되었습니다。
+event.e35.a,Join the bundle,Вступить в бандл,Долучитися до бандлу,Am Bundle teilnehmen,Rejoindre le bundle,Unirse al paquete,Participar do pacote,加入合集,バンドルに参加,번들 참가
+event.e36,A power outage has disrupted the office.,Отключение электричества нарушило работу офиса.,Відключення електрики порушило роботу офісу.,Ein Stromausfall stört den Bürobetrieb.,Une panne de courant perturbe le bureau.,Un corte eléctrico interrumpe la oficina.,Uma queda de energia interrompe o escritório.,停电影响了办公室运作。,停電でオフィス業務が中断しました。,정전으로 사무실 업무가 중단됩니다。
+event.e36.a,Rent backup power,Арендовать резервное питание,Орендувати резервне живлення,Notstrom mieten,Louer une alimentation de secours,Alquilar energía de respaldo,Alugar energia de reserva,租用备用电源,予備電源を借りる,예비 전원 임대
+event.e37,An experienced developer offers to mentor the team.,Опытный разработчик предлагает стать наставником команды.,Досвідчений розробник пропонує стати наставником команди.,Ein erfahrener Entwickler bietet Mentoring an.,Un développeur expérimenté propose du mentorat.,Un desarrollador experimentado ofrece mentoría.,Um desenvolvedor experiente oferece mentoria.,资深开发者愿意指导团队。,経験豊富な開発者が指導を申し出ました。,경력 개발자가 팀 멘토링을 제안합니다。
+event.e37.a,Arrange a workshop,Организовать мастер-класс,Організувати майстер-клас,Workshop organisieren,Organiser un atelier,Organizar un taller,Organizar um workshop,组织工作坊,ワークショップを開催,워크숍 개최
+event.e38,A competing game is heavily discounted.,Конкурирующая игра получила большую скидку.,Конкурентна гра отримала велику знижку.,Ein Konkurrenzspiel ist stark rabattiert.,Un jeu concurrent est fortement soldé.,Un juego rival tiene un gran descuento.,Um jogo concorrente está com grande desconto.,竞争游戏正在大幅打折。,競合ゲームが大幅値下げされました。,경쟁 게임이 대폭 할인 중입니다。
+event.e38.a,Match the discount,Ответить скидкой,Відповісти знижкою,Rabatt mitziehen,S’aligner sur la remise,Igualar el descuento,Igualar o desconto,跟进折扣,割引に対抗,할인 대응
+event.e39,Long-time fans want a remastered edition.,Давние фанаты хотят ремастер.,Давні фанати хочуть ремастер.,Langjährige Fans wünschen ein Remaster.,Les anciens fans souhaitent un remaster.,Los fans veteranos quieren una remasterización.,Fãs antigos querem um remaster.,老粉丝希望推出重制版。,長年のファンがリマスターを求めています。,오랜 팬들이 리마스터를 원합니다。
+event.e39.a,Plan a remaster,Запланировать ремастер,Запланувати ремастер,Remaster einplanen,Planifier un remaster,Planificar remasterización,Planejar um remaster,计划重制版,リマスターを計画,리마스터 계획
+event.e40,Your game has been nominated for an industry award.,Твоя игра номинирована на отраслевую премию.,Твою гру номіновано на галузеву премію.,Dein Spiel ist für einen Branchenpreis nominiert.,Ton jeu est nommé pour un prix du secteur.,Tu juego está nominado a un premio de la industria.,Seu jogo foi indicado a um prêmio da indústria.,你的游戏获得行业奖项提名。,ゲームが業界賞にノミネートされました。,게임이 업계 시상식 후보에 올랐습니다。
+event.e40.a,Attend the ceremony,Посетить церемонию,Відвідати церемонію,An der Zeremonie teilnehmen,Assister à la cérémonie,Asistir a la ceremonia,Comparecer à cerimônia,参加颁奖典礼,授賞式に参加,시상식 참석
+furniture.art_desk,Art desk,Стол художника,Стіл художника,Grafikarbeitsplatz,Poste graphique,Mesa de arte,Mesa de arte,美术工作台,アートデスク,아트 데스크
+furniture.charge_station,Charging station,Зарядная станция,Зарядна станція,Ladestation,Borne de recharge,Estación de carga,Estação de recarga,充电站,充電ステーション,충전 스테이션
+furniture.decoration,Decoration,Декор,Декор,Dekoration,Décoration,Decoración,Decoração,装饰,装飾,장식
+furniture.desk,Basic desk,Обычный стол,Звичайний стіл,Schreibtisch,Bureau simple,Escritorio básico,Mesa básica,基础办公桌,基本デスク,기본 책상
+furniture.dev_workstation,Developer workstation,Место разработчика,Місце розробника,Entwicklerplatz,Poste développeur,Puesto de desarrollo,Estação de desenvolvimento,开发工作站,開発ワークステーション,개발 워크스테이션
+furniture.kitchen,Kitchen,Кухня,Кухня,Küche,Cuisine,Cocina,Cozinha,茶水间,キッチン,주방
+furniture.local_ai_server,Local AI server,Локальный ИИ-сервер,Локальний ШІ-сервер,Lokaler KI-Server,Serveur IA local,Servidor de IA local,Servidor de IA local,本地 AI 服务器,ローカルAIサーバー,로컬 AI 서버
+furniture.marketing,Marketing desk,Стол маркетолога,Стіл маркетолога,Marketingplatz,Poste marketing,Mesa de marketing,Mesa de marketing,营销桌,マーケティングデスク,마케팅 책상
+furniture.meeting_table,Meeting table,Стол переговоров,Стіл переговорів,Besprechungstisch,Table de réunion,Mesa de reuniones,Mesa de reunião,会议桌,会議テーブル,회의 테이블
+furniture.partition,Partition,Перегородка,Перегородка,Trennwand,Cloison,Separador,Divisória,隔断,パーティション,칸막이
+furniture.planning_board,Planning board,Доска планирования,Дошка планування,Planungstafel,Tableau de planning,Tablero de planificación,Quadro de planejamento,计划板,計画ボード,계획 보드
+furniture.plant,Plant,Растение,Рослина,Pflanze,Plante,Planta,Planta,绿植,観葉植物,식물
+furniture.poster,Game poster,Игровой постер,Ігровий постер,Spielposter,Affiche de jeu,Póster de juego,Pôster de jogo,游戏海报,ゲームポスター,게임 포스터
+furniture.premium_desk,Premium workstation,Премиум-место,Преміум-місце,Premiumarbeitsplatz,Poste premium,Puesto premium,Estação premium,高级工作站,プレミアムデスク,프리미엄 데스크
+furniture.qa_stand,QA station,Стенд QA,Стенд QA,QA-Station,Station QA,Estación QA,Estação QA,测试台,QAステーション,QA 스테이션
+furniture.quiet_booth,Quiet booth,Тихая кабина,Тиха кабіна,Ruhekabine,Cabine calme,Cabina silenciosa,Cabine silenciosa,静音舱,集中ブース,집중 부스
+furniture.rack,Server rack,Серверная стойка,Серверна стійка,Serverrack,Baie serveur,Rack de servidores,Rack de servidores,服务器机架,サーバーラック,서버 랙
+furniture.reception,Reception,Ресепшен,Рецепція,Empfang,Accueil,Recepción,Recepção,前台,受付,안내 데스크
+furniture.robot_service,Robot service bay,Сервис роботов,Сервіс роботів,Roboterwartung,Atelier robot,Taller de robots,Oficina de robôs,机器人维修台,ロボット整備所,로봇 정비소
+furniture.shelf,Shelf,Стеллаж,Стелаж,Regal,Étagère,Estantería,Estante,置物架,棚,선반
+furniture.sofa,Sofa,Диван,Диван,Sofa,Canapé,Sofá,Sofá,沙发,ソファ,소파
+furniture.support,Support station,Стойка поддержки,Стійка підтримки,Supportstation,Poste support,Puesto de soporte,Estação de suporte,客服台,サポートステーション,지원 스테이션
+furniture.training,Training station,Место обучения,Місце навчання,Schulungsplatz,Poste de formation,Puesto de formación,Estação de treinamento,培训台,研修ステーション,교육 스테이션
+furniture.trophy,Trophy,Трофей,Трофей,Trophäe,Trophée,Trofeo,Troféu,奖杯,トロフィー,트로피
+game_title.clockwork_city,Clockwork City,Заводной город,Заводне місто,Uhrwerkstadt,Ville mécanique,Ciudad mecánica,Cidade mecânica,机械之城,からくり都市,태엽 도시
+game_title.last_shelter,Last Shelter,Последнее убежище,Останній притулок,Letzter Zufluchtsort,Dernier refuge,Último refugio,Último abrigo,最后的庇护所,最後の避難所,마지막 피난처
+game_title.little_valley,Little Valley,Маленькая долина,Маленька долина,Kleines Tal,Petite vallée,Pequeño valle,Pequeno vale,小小山谷,小さな谷,작은 계곡
+game_title.midnight_case,Midnight Case,Полуночное дело,Опівнічна справа,Mitternachtsfall,Affaire de minuit,Caso de medianoche,Caso da meia-noite,午夜案件,真夜中の事件,한밤의 사건
+game_title.neon_harbor,Neon Harbor,Неоновая гавань,Неонова гавань,Neonhafen,Port néon,Puerto neón,Porto neon,霓虹港,ネオン港,네온 항구
+game_title.quiet_island,Quiet Island,Тихий остров,Тихий острів,Stille Insel,Île tranquille,Isla tranquila,Ilha tranquila,静谧岛,静かな島,고요한 섬
+game_title.robot_garden,Robot Garden,Сад роботов,Сад роботів,Robotergarten,Jardin robotique,Jardín robótico,Jardim robótico,机器人花园,ロボットの庭,로봇 정원
+game_title.starbound_routes,Stellar Routes,Звёздные маршруты,Зоряні маршрути,Sternenrouten,Routes stellaires,Rutas estelares,Rotas estelares,星际航线,星の航路,별의 항로
+genre.action,Action,Экшен,Екшн,Action,Action,Acción,Ação,动作,アクション,액션
+genre.adventure,Adventure,Приключения,Пригоди,Abenteuer,Aventure,Aventura,Aventura,冒险,アドベンチャー,어드벤처
+genre.casual,Casual,Казуальная игра,Казуальна гра,Casual,Grand public,Casual,Casual,休闲,カジュアル,캐주얼
+genre.horror,Horror,Хоррор,Горор,Horror,Horreur,Terror,Terror,恐怖,ホラー,공포
+genre.management,Management,Менеджмент,Менеджмент,Management,Gestion,Gestión,Gestão,经营,経営,경영
+genre.puzzle,Puzzle,Головоломка,Головоломка,Puzzle,Réflexion,Puzles,Quebra-cabeça,益智,パズル,퍼즐
+genre.racing,Racing,Гонки,Перегони,Rennspiel,Course,Carreras,Corrida,竞速,レース,레이싱
+genre.rpg,RPG,Ролевая игра,Рольова гра,Rollenspiel,Jeu de rôle,Rol,RPG,角色扮演,RPG,RPG
+genre.simulation,Simulation,Симулятор,Симулятор,Simulation,Simulation,Simulación,Simulação,模拟,シミュレーション,시뮬레이션
+genre.strategy,Strategy,Стратегия,Стратегія,Strategie,Stratégie,Estrategia,Estratégia,策略,ストラテジー,전략
+marketing.basic,Small campaign,Малая кампания,Мала кампанія,Kleine Kampagne,Petite campagne,Campaña pequeña,Campanha pequena,小型宣传,小規模宣伝,소규모 캠페인
+marketing.major,Major campaign,Большая кампания,Велика кампанія,Große Kampagne,Grande campagne,Gran campaña,Grande campanha,大型宣传,大規模宣伝,대규모 캠페인
+marketing.none,No campaign,Без кампании,Без кампанії,Keine Kampagne,Sans campagne,Sin campaña,Sem campanha,无宣传,宣伝なし,캠페인 없음
+marketing.standard,Standard campaign,Обычная кампания,Звичайна кампанія,Standardkampagne,Campagne standard,Campaña estándar,Campanha padrão,标准宣传,標準宣伝,표준 캠페인
+office.garage,Garage,Гараж,Гараж,Garage,Garage,Garaje,Garagem,车库,ガレージ,차고
+office.hq,Headquarters,Штаб-квартира,Штаб-квартира,Hauptsitz,Siège,Sede,Sede,总部,本社,본사
+office.loft,Loft,Лофт,Лофт,Loft,Loft,Loft,Loft,阁楼,ロフト,로프트
+office.studio,Studio,Студия,Студія,Studio,Studio,Estudio,Estúdio,工作室,スタジオ,스튜디오
+platform.deskbox,DeskBox PC,DeskBox PC,DeskBox PC,DeskBox PC,DeskBox PC,DeskBox PC,DeskBox PC,DeskBox PC,DeskBox PC,DeskBox PC
+platform.homestation,HomeStation,HomeStation,HomeStation,HomeStation,HomeStation,HomeStation,HomeStation,HomeStation,HomeStation,HomeStation
+platform.pocketos,PocketOS,PocketOS,PocketOS,PocketOS,PocketOS,PocketOS,PocketOS,PocketOS,PocketOS,PocketOS
+platform.streamgrid,StreamGrid,StreamGrid,StreamGrid,StreamGrid,StreamGrid,StreamGrid,StreamGrid,StreamGrid,StreamGrid,StreamGrid
+review.comment.art_bad,The visuals could use more polish.,Графике не хватает полировки.,Графіці бракує довершеності.,Die Grafik braucht mehr Feinschliff.,Les graphismes manquent de finition.,Los gráficos necesitan más pulido.,Os gráficos precisam de mais acabamento.,画面还需打磨。,ビジュアルには磨きが必要です。,그래픽을 더 다듬어야 합니다。
+review.comment.art_good,The presentation has a clear identity.,У визуальной подачи есть свой характер.,Візуальна подача має власний характер.,Die Präsentation hat einen eigenen Stil.,La présentation a une identité forte.,La presentación tiene una identidad propia.,A apresentação tem identidade própria.,视觉表现有鲜明特色。,表現に独自の個性があります。,표현에 뚜렷한 개성이 있습니다。
+review.comment.design_bad,The core mechanics need more depth.,Основным механикам не хватает глубины.,Основним механікам бракує глибини.,Die Kernmechaniken brauchen mehr Tiefe.,Les mécaniques principales manquent de profondeur.,Las mecánicas centrales necesitan más profundidad.,As mecânicas centrais precisam de mais profundidade.,核心机制需要更多深度。,基本システムに深みが足りません。,핵심 메커니즘에 깊이가 부족합니다。
+review.comment.design_good,The gameplay feels well thought out.,Геймплей хорошо продуман.,Геймплей добре продуманий.,Das Gameplay ist gut durchdacht.,Le gameplay est bien pensé.,La jugabilidad está bien pensada.,A jogabilidade é bem pensada.,玩法设计得很周到。,ゲームプレイがよく練られています。,게임 플레이가 잘 설계되었습니다。
+review.comment.fit_bad,The theme and genre feel mismatched.,Тематика и жанр плохо сочетаются.,Тематика й жанр погано поєднуються.,Thema und Genre passen schlecht zusammen.,Le thème et le genre s’accordent mal.,El tema y el género no encajan bien.,O tema e o gênero não combinam bem.,主题与类型不太匹配。,テーマとジャンルの相性がよくありません。,테마와 장르의 조합이 어색합니다。
+review.comment.fit_good,The theme suits the genre nicely.,Тематика отлично подходит жанру.,Тематика чудово пасує жанру.,Das Thema passt gut zum Genre.,Le thème correspond bien au genre.,El tema encaja bien con el género.,O tema combina bem com o gênero.,主题与类型很契合。,テーマとジャンルがよく合っています。,테마와 장르가 잘 어울립니다。
+review.comment.stability_bad,Too many bugs remain at launch.,На релизе осталось слишком много багов.,На релізі залишилося забагато багів.,Zum Start gibt es zu viele Fehler.,Trop de bugs subsistent à la sortie.,Quedan demasiados errores en el lanzamiento.,Muitos bugs permanecem no lançamento.,发布时仍有太多漏洞。,発売時点でバグが多すぎます。,출시 시 버그가 너무 많이 남아 있습니다。
+review.comment.stability_good,Few bugs interrupt the experience.,Баги редко мешают играть.,Баги рідко заважають грати.,Wenige Fehler stören das Spiel.,Peu de bugs perturbent l’expérience.,Pocos errores interrumpen la experiencia.,Poucos bugs atrapalham a experiência.,很少有漏洞打断体验。,プレイを妨げるバグは少ないです。,플레이를 방해하는 버그가 적습니다。
+review.comment.tech_bad,Technical issues hurt the experience.,Технические проблемы портят впечатление.,Технічні проблеми псують враження.,Technische Probleme stören das Erlebnis.,Des problèmes techniques gâchent l’expérience.,Los problemas técnicos perjudican la experiencia.,Problemas técnicos prejudicam a experiência.,技术问题影响体验。,技術的な問題が体験を損ねています。,기술적 문제가 경험을 해칩니다。
+review.comment.tech_good,The game runs smoothly.,Игра работает плавно.,Гра працює плавно.,Das Spiel läuft flüssig.,Le jeu tourne bien.,El juego funciona con fluidez.,O jogo roda bem.,游戏运行流畅。,ゲームは快適に動作します。,게임이 원활하게 실행됩니다。
+review.excellent,Outstanding,Выдающиеся,Видатні,Hervorragend,Exceptionnel,Excepcional,Excepcional,杰出,傑出,탁월함
+review.good,Good,Хорошие,Хороші,Gut,Bon,Bueno,Bom,好评,好評,좋음
+review.great,Great,Отличные,Чудові,Großartig,Excellent,Excelente,Excelente,极佳,非常に好評,매우 좋음
+review.mixed,Mixed,Смешанные,Змішані,Gemischt,Mitigé,Dispar,Misto,褒贬不一,賛否両論,복합적
+review.poor,Disappointing,Разочарование,Розчарування,Enttäuschend,Décevant,Decepcionante,Decepcionante,令人失望,期待外れ,실망스러움
+robot.build_bot,Build Bot,Робот сборки,Робот збірки,Build-Roboter,Robot de compilation,Robot de compilación,Robô de build,构建机器人,ビルドボット,빌드 봇
+robot.office_bot,Office Bot,Офисный робот,Офісний робот,Büro-Roboter,Robot de bureau,Robot de oficina,Robô de escritório,办公机器人,オフィスボット,오피스 봇
+robot.qa_drone,QA Drone,QA-дрон,QA-дрон,QA-Drohne,Drone QA,Dron QA,Drone QA,测试无人机,QAドローン,QA 드론
+role.artist,Artist,Художник,Художник,Grafiker,Artiste,Artista,Artista,美术师,アーティスト,아티스트
+role.designer,Designer,Геймдизайнер,Геймдизайнер,Game Designer,Game designer,Diseñador de juegos,Designer de jogos,游戏设计师,ゲームデザイナー,게임 디자이너
+role.generalist,Generalist,Универсал,Універсал,Allrounder,Généraliste,Generalista,Generalista,全能员工,ジェネラリスト,제너럴리스트
+role.marketing,Marketer,Маркетолог,Маркетолог,Marketingfachkraft,Responsable marketing,Especialista en marketing,Especialista em marketing,营销专员,マーケター,마케터
+role.producer,Producer,Продюсер,Продюсер,Produzent,Producteur,Productor,Produtor,制作人,プロデューサー,프로듀서
+role.programmer,Programmer,Программист,Програміст,Programmierer,Programmeur,Programador,Programador,程序员,プログラマー,프로그래머
+role.qa,QA Tester,Тестировщик,Тестувальник,QA-Tester,Testeur QA,Probador QA,Testador QA,测试员,QAテスター,QA 테스터
+role.support,Support Specialist,Специалист поддержки,Фахівець підтримки,Supportkraft,Spécialiste support,Especialista de soporte,Especialista de suporte,客服专员,サポート担当,지원 담당자
+size.large,Large,Большая,Велика,Groß,Grand,Grande,Grande,大型,大規模,대형
+size.medium,Medium,Средняя,Середня,Mittel,Moyen,Mediano,Médio,中型,中規模,중형
+size.small,Small,Маленькая,Мала,Klein,Petit,Pequeño,Pequeno,小型,小規模,소형
+size.tiny,Tiny,Крошечная,Крихітна,Winzig,Minuscule,Minúsculo,Minúsculo,微型,極小,초소형
+tech.ai_review,AI review,Проверка результатов ИИ,Перевірка результатів ШІ,KI-Review,Vérification IA,Revisión de IA,Revisão de IA,AI 审查,AIレビュー,AI 검토
+tech.analytics,Analytics,Аналитика,Аналітика,Analytik,Analytique,Analítica,Análise de dados,数据分析,分析,분석
+tech.animation,Animation,Анимация,Анімація,Animation,Animation,Animación,Animação,动画,アニメーション,애니메이션
+tech.audio,Audio system,Звуковая система,Звукова система,Audiosystem,Système audio,Sistema de audio,Sistema de áudio,音频系统,オーディオシステム,오디오 시스템
+tech.build_pipeline,Build pipeline,Конвейер сборки,Конвеєр збірки,Build-Pipeline,Pipeline de compilation,Proceso de compilación,Pipeline de build,构建流水线,ビルドパイプライン,빌드 파이프라인
+tech.gameplay_ai,Gameplay AI,Игровой ИИ,Ігровий ШІ,Spiel-KI,IA de jeu,IA de juego,IA de jogo,游戏 AI,ゲームAI,게임 AI
+tech.input,Input system,Система управления,Система керування,Eingabesystem,Système de commandes,Sistema de controles,Sistema de controles,输入系统,入力システム,입력 시스템
+tech.localization,Localization,Локализация,Локалізація,Lokalisierung,Localisation,Localización,Localização,本地化,ローカライズ,현지화
+tech.networking,Networking,Сетевые технологии,Мережеві технології,Netzwerktechnik,Technologie réseau,Redes,Redes,网络技术,ネットワーク,네트워크
+tech.physics,Physics,Физика,Фізика,Physik,Physique,Física,Física,物理系统,物理演算,물리 시스템
+tech.procedural,Procedural content,Процедурный контент,Процедурний контент,Prozedurale Inhalte,Contenu procédural,Contenido procedural,Conteúdo procedural,程序化内容,プロシージャル生成,절차적 콘텐츠
+tech.rendering,Rendering,Рендеринг,Рендеринг,Rendering,Rendu,Renderizado,Renderização,渲染,レンダリング,렌더링
+tech.robot_control,Robot control,Управление роботами,Керування роботами,Robotersteuerung,Commande robotique,Control de robots,Controle de robôs,机器人控制,ロボット制御,로봇 제어
+tech.save,Save system,Система сохранений,Система збережень,Speichersystem,Système de sauvegarde,Sistema de guardado,Sistema de salvamento,存档系统,セーブシステム,저장 시스템
+tech.tools,Development tools,Инструменты разработки,Інструменти розробки,Entwicklungswerkzeuge,Outils de développement,Herramientas de desarrollo,Ferramentas de desenvolvimento,开发工具,開発ツール,개발 도구
+tech.ui,User interface,Интерфейс,Інтерфейс,Benutzeroberfläche,Interface utilisateur,Interfaz de usuario,Interface do usuário,用户界面,ユーザーインターフェース,사용자 인터페이스
+topic.business,Business,Бизнес,Бізнес,Geschäft,Entreprise,Negocios,Negócios,商业,ビジネス,비즈니스
+topic.city,City,Город,Місто,Stadt,Ville,Ciudad,Cidade,城市,都市,도시
+topic.cyberpunk,Cyberpunk,Киберпанк,Кіберпанк,Cyberpunk,Cyberpunk,Ciberpunk,Cyberpunk,赛博朋克,サイバーパンク,사이버펑크
+topic.detective,Detective,Детектив,Детектив,Krimi,Enquête,Detectives,Detetive,侦探,推理,추리
+topic.fantasy,Fantasy,Фэнтези,Фентезі,Fantasy,Fantasy,Fantasía,Fantasia,奇幻,ファンタジー,판타지
+topic.farm,Farming,Ферма,Ферма,Landwirtschaft,Ferme,Granja,Fazenda,农场,農場,농장
+topic.history,History,История,Історія,Geschichte,Histoire,Historia,História,历史,歴史,역사
+topic.logistics,Logistics,Логистика,Логістика,Logistik,Logistique,Logística,Logística,物流,物流,물류
+topic.magic,Magic,Магия,Магія,Magie,Magie,Magia,Magia,魔法,魔法,마법
+topic.nature,Nature,Природа,Природа,Natur,Nature,Naturaleza,Natureza,自然,自然,자연
+topic.ocean,Ocean,Океан,Океан,Ozean,Océan,Océano,Oceano,海洋,海洋,바다
+topic.postapocalypse,Post-apocalypse,Постапокалипсис,Постапокаліпсис,Postapokalypse,Post-apocalypse,Posapocalipsis,Pós-apocalipse,末世,ポストアポカリプス,포스트 아포칼립스
+topic.robots,Robots,Роботы,Роботи,Roboter,Robots,Robots,Robôs,机器人,ロボット,로봇
+topic.space,Space,Космос,Космос,Weltraum,Espace,Espacio,Espaço,太空,宇宙,우주
+topic.sports,Sports,Спорт,Спорт,Sport,Sport,Deportes,Esportes,体育,スポーツ,스포츠
+topic.survival,Survival,Выживание,Виживання,Überleben,Survie,Supervivencia,Sobrevivência,生存,サバイバル,생존
+trait.adaptive,Adaptable,Адаптивный,Адаптивний,Anpassungsfähig,Adaptable,Adaptable,Adaptável,适应力强,適応力が高い,적응력 높음
+trait.analyst,Analyst,Аналитик,Аналітик,Analytisch,Analyste,Analista,Analista,分析型,分析家,분석가
+trait.creative,Creative,Творческий,Творчий,Kreativ,Créatif,Creativo,Criativo,创意型,クリエイティブ,창의적
+trait.experimenter,Experimenter,Экспериментатор,Експериментатор,Experimentierfreudig,Expérimentateur,Experimentador,Experimentador,实验派,実験好き,실험적
+trait.mentor,Mentor,Наставник,Наставник,Mentor,Mentor,Mentor,Mentor,导师,メンター,멘토
+trait.optimizer,Optimizer,Оптимизатор,Оптимізатор,Optimierer,Optimiseur,Optimizador,Otimizador,优化专家,最適化の達人,최적화 전문가
+trait.perfectionist,Perfectionist,Перфекционист,Перфекціоніст,Perfektionist,Perfectionniste,Perfeccionista,Perfeccionista,完美主义者,完璧主義者,완벽주의자
+trait.prototyper,Rapid Prototyper,Прототипист,Прототипіст,Schnellprototyper,Prototypiste rapide,Prototipador rápido,Prototipador rápido,快速原型专家,高速プロトタイパー,빠른 프로토타이퍼
+trait.quiet,Quiet Worker,Любит тишину,Любить тишу,Ruheliebend,Aime le calme,Amante del silencio,Gosta de silêncio,喜静,静かな環境を好む,조용한 환경 선호
+trait.social,Sociable,Общительный,Товариський,Gesellig,Sociable,Sociable,Sociável,善于交际,社交的,사교적
+trait.steady,Steady,Стабильный,Стабільний,Beständig,Constant,Constante,Constante,稳健,堅実,꾸준함
+trait.veteran,Veteran,Ветеран,Ветеран,Veteran,Vétéran,Veterano,Veterano,资深员工,ベテラン,베테랑
+tutorial.contract,Accept the prototype contract to earn your first credits.,Прими заказ на прототип и заработай первые кредиты.,Прийми замовлення на прототип і зароби перші кредити.,Nimm den Prototypauftrag für deine ersten Einnahmen an.,Accepte le contrat de prototype pour gagner tes premiers crédits.,Acepta el contrato de prototipo para ganar tus primeros créditos.,Aceite o contrato de protótipo para ganhar seus primeiros créditos.,接受原型委托，赚取第一笔资金。,試作の依頼を受け、最初の資金を稼ごう。,프로토타입 계약을 수락해 첫 자금을 벌어 보세요。
+tutorial.demo_end,Your studio is growing! Keep playing or wishlist the full game.,Студия растёт! Продолжай играть или добавь полную игру в желаемое.,Студія зростає! Продовжуй грати або додай повну гру до бажаного.,Dein Studio wächst! Spiele weiter oder setze das Vollspiel auf die Wunschliste.,Ton studio grandit ! Continue ou ajoute le jeu complet à ta liste de souhaits.,¡Tu estudio crece! Sigue jugando o añade el juego completo a deseados.,Seu estúdio cresce! Continue ou adicione o jogo completo à lista de desejos.,工作室正在成长！继续游戏或将完整版加入愿望单。,スタジオが成長中！続けるか製品版をウィッシュリストへ。,스튜디오가 성장합니다! 계속하거나 정식 게임을 찜하세요。
+tutorial.first_game,Create a tiny game. Check its forecast before starting.,Создай крошечную игру. Перед стартом проверь прогноз.,Створи крихітну гру. Перед початком перевір прогноз.,Erstelle ein winziges Spiel. Prüfe vorher die Prognose.,Crée un petit jeu. Consulte les prévisions avant de commencer.,Crea un juego minúsculo. Revisa la previsión antes de empezar.,Crie um jogo pequeno. Confira a previsão antes de começar.,创建一款微型游戏，开始前查看预测。,小さなゲームを作り、開始前に予測を確認しよう。,초소형 게임을 만들고 시작 전 예측을 확인하세요。
+tutorial.hire,Build a desk before hiring another employee.,Поставь стол перед наймом нового сотрудника.,Постав стіл перед найманням нового працівника.,Baue einen Schreibtisch vor der nächsten Einstellung.,Installe un bureau avant d’embaucher.,Construye un escritorio antes de contratar a otro empleado.,Construa uma mesa antes de contratar outro funcionário.,雇佣新员工前先建造工位。,新しい社員を雇う前にデスクを置こう。,직원을 추가로 고용하기 전에 책상을 설치하세요。
+tutorial.patch,Schedule a patch to fix known bugs and reduce support work.,"Запланируй патч, чтобы исправить баги и снизить нагрузку поддержки.","Заплануй патч, щоб виправити баги та зменшити навантаження підтримки.",Plane einen Patch gegen Fehler und Supportaufwand.,Planifie un correctif pour réduire les bugs et le support.,Planifica un parche para corregir errores y reducir el soporte.,Planeje uma correção para reduzir bugs e o trabalho de suporte.,安排补丁，修复漏洞并减轻支持负担。,パッチでバグとサポート負担を減らそう。,패치를 예약해 버그와 지원 부담을 줄이세요。
+tutorial.release,Your game is ready. Release it and read the reviews.,Игра готова. Выпусти её и прочитай обзоры.,Гра готова. Випусти її та прочитай огляди.,Dein Spiel ist fertig. Veröffentliche es und lies die Rezensionen.,Ton jeu est prêt. Sors-le et lis les critiques.,Tu juego está listo. Lánzalo y lee las reseñas.,Seu jogo está pronto. Lance-o e leia as avaliações.,游戏准备就绪。发布并阅读评价。,ゲームが完成した。発売してレビューを読もう。,게임이 준비됐습니다. 출시하고 리뷰를 읽으세요。
+tutorial.sales,Sales begin next week. Review your income and expenses.,Продажи начнутся на следующей неделе. Проверь доходы и расходы.,Продажі почнуться наступного тижня. Перевір доходи та витрати.,Verkäufe beginnen nächste Woche. Prüfe Einnahmen und Ausgaben.,Les ventes commencent la semaine prochaine. Consulte recettes et dépenses.,Las ventas empiezan la próxima semana. Revisa ingresos y gastos.,As vendas começam na próxima semana. Confira receitas e despesas.,销量从下周开始结算。查看收入和支出。,売上は翌週から。収支を確認しよう。,판매는 다음 주부터 시작됩니다. 수입과 지출을 확인하세요。
+tutorial.speed,Use pause and speed controls to manage the working week.,"Используй паузу и скорость, чтобы управлять рабочей неделей.",Використовуй паузу та швидкість для керування робочим тижнем.,Nutze Pause und Tempo für die Arbeitswoche.,Utilise la pause et la vitesse pour gérer la semaine de travail.,Usa la pausa y la velocidad para gestionar la semana laboral.,Use a pausa e a velocidade para gerenciar a semana de trabalho.,使用暂停和倍速管理工作周。,一時停止と速度で作業週を管理しよう。,일시정지와 속도 조절로 업무 주간을 관리하세요。
+tutorial.tech,Research a module and reuse it in your next game.,Исследуй модуль и используй его в следующей игре.,Досліди модуль і використай його в наступній грі.,Erforsche ein Modul und nutze es im nächsten Spiel.,Recherche un module et réutilise-le dans ton prochain jeu.,Investiga un módulo y reutilízalo en tu siguiente juego.,Pesquise um módulo e reutilize-o no próximo jogo.,研究一个模块，并在下一款游戏中复用。,モジュールを研究し、次のゲームで再利用しよう。,모듈을 연구하고 다음 게임에서 재사용하세요。
+tutorial.welcome,Welcome! Name your studio and explore the office.,Добро пожаловать! Назови студию и осмотрись в офисе.,Вітаємо! Назви студію та оглянь офіс.,Willkommen! Benenne dein Studio und erkunde das Büro.,Bienvenue ! Nomme ton studio et explore le bureau.,¡Bienvenido! Pon nombre a tu estudio y explora la oficina.,Boas-vindas! Dê um nome ao estúdio e explore o escritório.,欢迎！为工作室命名并探索办公室。,ようこそ！スタジオに名前を付けてオフィスを見てみよう。,환영합니다! 스튜디오 이름을 정하고 사무실을 둘러보세요。
+ui.build.buy,Buy,Купить,Купити,Kaufen,Acheter,Comprar,Comprar,购买,購入,구매
+ui.build.inventory,Inventory,Склад,Склад,Inventar,Inventaire,Inventario,Inventário,库存,倉庫,보관함
+ui.build.move,Move,Переместить,Перемістити,Verschieben,Déplacer,Mover,Mover,移动,移動,이동
+ui.build.relocate,Relocate studio,Переехать,Переїхати,Studio verlegen,Déménager le studio,Trasladar estudio,Mudar de estúdio,搬迁工作室,スタジオ移転,스튜디오 이전
+ui.build.rotate,Rotate,Повернуть,Повернути,Drehen,Pivoter,Girar,Girar,旋转,回転,회전
+ui.build.sell,Sell,Продать,Продати,Verkaufen,Vendre,Vender,Vender,出售,売却,판매
+ui.common.back,Back,Назад,Назад,Zurück,Retour,Atrás,Voltar,返回,戻る,뒤로
+ui.common.cancel,Cancel,Отмена,Скасувати,Abbrechen,Annuler,Cancelar,Cancelar,取消,キャンセル,취소
+ui.common.close,Close,Закрыть,Закрити,Schließen,Fermer,Cerrar,Fechar,关闭,閉じる,닫기
+ui.common.confirm,Confirm,Подтвердить,Підтвердити,Bestätigen,Confirmer,Confirmar,Confirmar,确认,確認,확인
+ui.common.empty,Nothing here yet.,Пока здесь пусто.,Поки тут порожньо.,Hier ist noch nichts.,Il n’y a encore rien ici.,Todavía no hay nada aquí.,Ainda não há nada aqui.,这里还没有内容。,まだ何もありません。,아직 아무것도 없습니다。
+ui.common.loading,Loading…,Загрузка…,Завантаження…,Laden…,Chargement…,Cargando…,Carregando…,加载中…,読み込み中…,불러오는 중…
+ui.common.locked,Locked,Заблокировано,Заблоковано,Gesperrt,Verrouillé,Bloqueado,Bloqueado,未解锁,未解放,잠김
+ui.common.next,Next,Далее,Далі,Weiter,Suivant,Siguiente,Próximo,下一步,次へ,다음
+ui.common.save,Save,Сохранить,Зберегти,Speichern,Enregistrer,Guardar,Salvar,保存,保存,저장
+ui.error.blocked_path,This placement blocks a required path.,Размещение блокирует обязательный проход.,Розміщення блокує обов’язковий прохід.,Die Platzierung blockiert einen notwendigen Weg.,Ce placement bloque un passage nécessaire.,Esta ubicación bloquea un paso necesario.,Esta posição bloqueia uma passagem necessária.,该放置位置阻塞必要通道。,必要な通路を塞いでいます。,필수 통로를 막습니다。
+ui.error.cash,Not enough cash.,Недостаточно денег.,Недостатньо коштів.,Nicht genug Geld.,Fonds insuffisants.,Dinero insuficiente.,Dinheiro insuficiente.,资金不足。,資金が不足しています。,자금이 부족합니다。
+ui.error.compute,Not enough compute capacity.,Недостаточно вычислительной мощности.,Недостатньо обчислювальної потужності.,Nicht genug Rechenkapazität.,Capacité de calcul insuffisante.,Capacidad de cómputo insuficiente.,Capacidade computacional insuficiente.,算力不足。,計算能力が不足しています。,연산 용량이 부족합니다。
+ui.error.incompatible,Selected technology is incompatible.,Выбранная технология несовместима.,Вибрана технологія несумісна.,Die gewählte Technologie ist inkompatibel.,La technologie choisie est incompatible.,La tecnología elegida es incompatible.,A tecnologia escolhida é incompatível.,所选技术不兼容。,選択した技術に互換性がありません。,선택한 기술이 호환되지 않습니다。
+ui.error.invalid_title,Enter a valid game title.,Введите допустимое название игры.,Введіть допустиму назву гри.,Gib einen gültigen Spieltitel ein.,Saisis un titre valide.,Introduce un título válido.,Insira um título válido.,请输入有效的游戏名称。,有効なタイトルを入力してください。,올바른 게임 제목을 입력하세요。
+ui.error.no_desk,No available desk.,Нет свободного рабочего места.,Немає вільного робочого місця.,Kein freier Arbeitsplatz.,Aucun poste libre.,No hay puesto libre.,Nenhuma mesa disponível.,没有空闲工位。,空きデスクがありません。,빈 책상이 없습니다。
+ui.error.no_worker,No eligible employee available.,Нет свободного подходящего сотрудника.,Немає вільного відповідного працівника.,Kein geeigneter Mitarbeiter verfügbar.,Aucun employé adapté disponible.,No hay un empleado adecuado disponible.,Nenhum funcionário adequado disponível.,没有符合条件的空闲员工。,適任の空き社員がいません。,적합한 가용 직원이 없습니다。
+ui.error.occupied,The selected cells are occupied.,Выбранные клетки заняты.,Вибрані клітинки зайняті.,Die gewählten Felder sind belegt.,Les cases choisies sont occupées.,Las casillas seleccionadas están ocupadas.,As células escolhidas estão ocupadas.,所选格子已被占用。,選択したマスは使用中です。,선택한 칸이 사용 중입니다。
+ui.error.power,Not enough power capacity.,Недостаточно мощности электросети.,Недостатньо потужності електромережі.,Nicht genug Stromkapazität.,Puissance électrique insuffisante.,Potencia eléctrica insuficiente.,Potência elétrica insuficiente.,电力不足。,電力容量が不足しています。,전력 용량이 부족합니다。
+ui.error.qa,A QA station is required.,Нужен стенд QA.,Потрібен стенд QA.,Eine QA-Station wird benötigt.,Un poste QA est requis.,Se necesita una estación QA.,É necessária uma estação QA.,需要测试台。,QAステーションが必要です。,QA 스테이션이 필요합니다。
+ui.error.review,AI work still needs human review.,Работу ИИ ещё нужно проверить человеку.,Роботу ШІ ще має перевірити людина.,KI-Arbeit muss noch von Menschen geprüft werden.,Le travail de l’IA doit encore être vérifié par un humain.,El trabajo de IA aún requiere revisión humana.,O trabalho de IA ainda precisa de revisão humana.,AI 工作仍需人工审查。,AI作業には人間のレビューが必要です。,AI 작업은 아직 인간 검토가 필요합니다。
+ui.error.save,Could not save. Your session is still open.,Не удалось сохранить. Текущая игра остаётся открытой.,Не вдалося зберегти. Поточна гра залишається відкритою.,Speichern fehlgeschlagen. Die Sitzung bleibt offen.,Échec de sauvegarde. La session reste ouverte.,No se pudo guardar. La sesión sigue abierta.,Não foi possível salvar. A sessão continua aberta.,保存失败。当前游戏仍保持打开。,保存に失敗しました。セッションは開いたままです。,저장 실패. 현재 세션은 계속 열려 있습니다。
+ui.finance.expenses,Expenses,Расходы,Витрати,Ausgaben,Dépenses,Gastos,Despesas,支出,支出,지출
+ui.finance.fees,Platform fees,Комиссии платформ,Комісії платформ,Plattformgebühren,Commissions des plateformes,Comisiones de plataforma,Taxas de plataforma,平台费用,プラットフォーム手数料,플랫폼 수수료
+ui.finance.income,Income,Доходы,Доходи,Einnahmen,Recettes,Ingresos,Receitas,收入,収入,수입
+ui.finance.net,Net cash flow: {0},Денежный поток: {0},Грошовий потік: {0},Netto-Cashflow: {0},Flux net : {0},Flujo neto: {0},Fluxo líquido: {0},净现金流：{0},純キャッシュフロー：{0},순현금 흐름: {0}
+ui.finance.payroll,Payroll,Зарплаты,Зарплати,Gehälter,Salaires,Nóminas,Folha de pagamento,工资,給与,급여
+ui.finance.refunds,Refunds,Возвраты,Повернення,Erstattungen,Remboursements,Reembolsos,Reembolsos,退款,返金,환불
+ui.finance.rent,Rent,Аренда,Оренда,Miete,Loyer,Alquiler,Aluguel,租金,賃料,임대료
+ui.finance.runway,Runway (weeks): {0},Запас средств (нед.): {0},Запас коштів (тиж.): {0},Liquidität (Wochen): {0},Trésorerie (semaines) : {0},Liquidez (semanas): {0},Caixa (semanas): {0},资金可维持周数：{0},資金余力（週）：{0},자금 여유(주): {0}
+ui.hud.cash,Cash: {0},Казна: {0},Каса: {0},Kasse: {0},Trésorerie : {0},Caja: {0},Caixa: {0},现金：{0},資金：{0},현금: {0}
+ui.hud.debt,Debt: {0},Долг: {0},Борг: {0},Schulden: {0},Dette : {0},Deuda: {0},Dívida: {0},债务：{0},負債：{0},부채: {0}
+ui.hud.pause,Pause,Пауза,Пауза,Pause,Pause,Pausa,Pausa,暂停,一時停止,일시정지
+ui.hud.reputation,Reputation: {0},Репутация: {0},Репутація: {0},Ruf: {0},Réputation : {0},Reputación: {0},Reputação: {0},声望：{0},評判：{0},평판: {0}
+ui.hud.resume,Resume,Возобновить,Відновити,Fortsetzen,Reprendre,Reanudar,Retomar,恢复,再開,재개
+ui.hud.speed,Speed ×{0},Скорость ×{0},Швидкість ×{0},Tempo ×{0},Vitesse ×{0},Velocidad ×{0},Velocidade ×{0},速度 ×{0},速度 ×{0},속도 ×{0}
+ui.hud.staff,Available: {0}/{1},Свободно: {0}/{1},Вільні: {0}/{1},Verfügbar: {0}/{1},Disponibles : {0}/{1},Disponibles: {0}/{1},Disponíveis: {0}/{1},空闲：{0}/{1},空き：{0}/{1},가용: {0}/{1}
+ui.hud.week,"Year {0}, week {1}","Год {0}, неделя {1}","Рік {0}, тиждень {1}","Jahr {0}, Woche {1}","Année {0}, semaine {1}","Año {0}, semana {1}","Ano {0}, semana {1}",{0} 年，第 {1} 周,{0}年、第{1}週,{0}년 {1}주차
+ui.main.company_name,Studio name,Название студии,Назва студії,Studioname,Nom du studio,Nombre del estudio,Nome do estúdio,工作室名称,スタジオ名,스튜디오 이름
+ui.main.continue,Continue,Продолжить,Продовжити,Fortsetzen,Continuer,Continuar,Continuar,继续,続ける,계속하기
+ui.main.credits,Credits,Авторы,Автори,Mitwirkende,Crédits,Créditos,Créditos,制作人员,クレジット,제작진
+ui.main.exit,Exit,Выход,Вихід,Beenden,Quitter,Salir,Sair,退出,終了,종료
+ui.main.load,Load game,Загрузить игру,Завантажити гру,Spiel laden,Charger,Cargar partida,Carregar jogo,载入游戏,ロード,불러오기
+ui.main.new,New game,Новая игра,Нова гра,Neues Spiel,Nouvelle partie,Nueva partida,Novo jogo,新游戏,ニューゲーム,새 게임
+ui.main.seed,World seed,Сид мира,Сід світу,Welt-Seed,Graine du monde,Semilla del mundo,Semente do mundo,世界种子,ワールドシード,월드 시드
+ui.main.settings,Settings,Настройки,Налаштування,Einstellungen,Paramètres,Ajustes,Configurações,设置,設定,설정
+ui.nav.build,Build,Стройка,Будівництво,Bauen,Construction,Construcción,Construção,建造,建築,건설
+ui.nav.finance,Finance,Финансы,Фінанси,Finanzen,Finances,Finanzas,Finanças,财务,財務,재무
+ui.nav.games,Games,Игры,Ігри,Spiele,Jeux,Juegos,Jogos,游戏,ゲーム,게임
+ui.nav.market,Market,Рынок,Ринок,Markt,Marché,Mercado,Mercado,市场,市場,시장
+ui.nav.news,News,Новости,Новини,Nachrichten,Actualités,Noticias,Notícias,新闻,ニュース,뉴스
+ui.nav.projects,Projects,Проекты,Проєкти,Projekte,Projets,Proyectos,Projetos,项目,プロジェクト,프로젝트
+ui.nav.team,Team,Команда,Команда,Team,Équipe,Equipo,Equipe,团队,チーム,팀
+ui.nav.tech,Technology,Технологии,Технології,Technologie,Technologie,Tecnología,Tecnologia,技术,技術,기술
+ui.product.archive,Archive,Архивировать,Архівувати,Archivieren,Archiver,Archivar,Arquivar,归档,アーカイブ,보관
+ui.product.bugs,Known bugs,Известные баги,Відомі баги,Bekannte Fehler,Bugs connus,Errores conocidos,Bugs conhecidos,已知漏洞,既知のバグ,알려진 버그
+ui.product.dlc,DLC,Дополнение,Доповнення,DLC,DLC,DLC,DLC,扩展内容,DLC,DLC
+ui.product.fans,Fans,Фанаты,Фанати,Fans,Fans,Fans,Fãs,粉丝,ファン,팬
+ui.product.patch,Patch,Патч,Патч,Patch,Correctif,Parche,Correção,补丁,パッチ,패치
+ui.product.port,Port,Портирование,Портування,Portierung,Portage,Adaptación,Portabilidade,移植,移植,이식
+ui.product.reviews,Reviews,Обзоры,Огляди,Rezensionen,Critiques,Reseñas,Avaliações,评价,レビュー,리뷰
+ui.product.sales,Sales,Продажи,Продажі,Verkäufe,Ventes,Ventas,Vendas,销量,販売,판매량
+ui.product.sequel,Sequel,Сиквел,Сиквел,Fortsetzung,Suite,Secuela,Sequência,续作,続編,후속작
+ui.project.audience,Audience,Аудитория,Аудиторія,Zielgruppe,Public,Público,Público,受众,対象層,대상 고객
+ui.project.budget,Budget,Бюджет,Бюджет,Budget,Budget,Presupuesto,Orçamento,预算,予算,예산
+ui.project.cancel,Cancel project,Отменить проект,Скасувати проєкт,Projekt abbrechen,Annuler le projet,Cancelar proyecto,Cancelar projeto,取消项目,プロジェクト中止,프로젝트 취소
+ui.project.create,Create game,Создать игру,Створити гру,Spiel erstellen,Créer un jeu,Crear juego,Criar jogo,创建游戏,ゲームを作る,게임 만들기
+ui.project.eta,Estimated weeks: {0}–{1},Примерно недель: {0}–{1},Приблизно тижнів: {0}–{1},Geschätzte Wochen: {0}–{1},Semaines estimées : {0}–{1},Semanas estimadas: {0}–{1},Semanas estimadas: {0}–{1},预计周数：{0}–{1},予想週数：{0}–{1},예상 주: {0}–{1}
+ui.project.forecast,Forecast,Прогноз,Прогноз,Prognose,Prévision,Previsión,Previsão,预测,予測,예측
+ui.project.gameplay,Gameplay,Геймплей,Геймплей,Gameplay,Gameplay,Jugabilidad,Jogabilidade,玩法,ゲームプレイ,게임플레이
+ui.project.genre,Genre,Жанр,Жанр,Genre,Genre,Género,Gênero,类型,ジャンル,장르
+ui.project.platform,Platform,Платформа,Платформа,Plattform,Plateforme,Plataforma,Plataforma,平台,プラットフォーム,플랫폼
+ui.project.presentation,Presentation,Подача,Подача,Präsentation,Présentation,Presentación,Apresentação,表现,演出,연출
+ui.project.price,Price,Цена,Ціна,Preis,Prix,Precio,Preço,价格,価格,가격
+ui.project.release,Release game,Выпустить игру,Випустити гру,Spiel veröffentlichen,Sortir le jeu,Lanzar juego,Lançar jogo,发布游戏,ゲームを発売,게임 출시
+ui.project.size,Scope,Масштаб,Масштаб,Umfang,Envergure,Alcance,Escopo,规模,規模,규모
+ui.project.start,Start development,Начать разработку,Почати розробку,Entwicklung starten,Lancer le développement,Iniciar desarrollo,Iniciar desenvolvimento,开始开发,開発開始,개발 시작
+ui.project.title,Game title,Название игры,Назва гри,Spieltitel,Titre du jeu,Título del juego,Título do jogo,游戏名称,ゲームタイトル,게임 제목
+ui.project.topic,Topic,Тематика,Тематика,Thema,Thème,Tema,Tema,主题,テーマ,테마
+ui.quality.art,Art,Графика,Графіка,Grafik,Graphismes,Arte,Arte,美术,アート,아트
+ui.quality.design,Design,Дизайн,Дизайн,Design,Conception,Diseño,Design,设计,デザイン,디자인
+ui.quality.review,Review score: {0}/100,Оценка: {0}/100,Оцінка: {0}/100,Wertung: {0}/100,Note : {0}/100,Puntuación: {0}/100,Nota: {0}/100,评分：{0}/100,評価：{0}/100,평점: {0}/100
+ui.quality.stability,Stability,Стабильность,Стабільність,Stabilität,Stabilité,Estabilidad,Estabilidade,稳定性,安定性,안정성
+ui.quality.tech,Technology,Технологии,Технології,Technik,Technique,Tecnología,Tecnologia,技术,技術,기술
+ui.settings.auto_pause,Pause on critical events,Пауза при критических событиях,Пауза за критичних подій,Bei kritischen Ereignissen pausieren,Pause lors des événements critiques,Pausa en eventos críticos,Pausar em eventos críticos,关键事件自动暂停,重要イベントで一時停止,중요 이벤트에서 일시정지
+ui.settings.fullscreen,Fullscreen,Полноэкранный режим,Повноекранний режим,Vollbild,Plein écran,Pantalla completa,Tela cheia,全屏,フルスクリーン,전체 화면
+ui.settings.language,Language,Язык,Мова,Sprache,Langue,Idioma,Idioma,语言,言語,언어
+ui.settings.master,Master volume,Общая громкость,Загальна гучність,Gesamtlautstärke,Volume général,Volumen general,Volume geral,主音量,マスター音量,전체 음량
+ui.settings.music,Music,Музыка,Музика,Musik,Musique,Música,Música,音乐,音楽,음악
+ui.settings.reduce_motion,Reduce motion,Уменьшить анимацию,Зменшити анімацію,Bewegung reduzieren,Réduire les animations,Reducir movimiento,Reduzir movimento,减少动态效果,動きを減らす,동작 줄이기
+ui.settings.resolution,Resolution,Разрешение,Роздільна здатність,Auflösung,Résolution,Resolución,Resolução,分辨率,解像度,해상도
+ui.settings.sfx,Sound effects,Звуковые эффекты,Звукові ефекти,Soundeffekte,Effets sonores,Efectos de sonido,Efeitos sonoros,音效,効果音,효과음
+ui.settings.ui_scale,UI scale,Масштаб интерфейса,Масштаб інтерфейсу,UI-Skalierung,Échelle de l’interface,Escala de interfaz,Escala da interface,界面缩放,UIスケール,UI 크기
+ui.stage.cancelled,Cancelled,Отменено,Скасовано,Abgebrochen,Annulé,Cancelado,Cancelado,已取消,中止,취소됨
+ui.stage.concept,Concept,Концепция,Концепція,Konzept,Concept,Concepto,Conceito,概念设计,企画,기획
+ui.stage.production,Production,Производство,Виробництво,Produktion,Production,Producción,Produção,制作,制作,제작
+ui.stage.qa,Quality assurance,Тестирование,Тестування,Qualitätssicherung,Assurance qualité,Control de calidad,Garantia de qualidade,质量测试,品質保証,품질 보증
+ui.stage.ready,Ready to release,Готово к релизу,Готово до релізу,Veröffentlichungsbereit,Prêt à sortir,Listo para lanzar,Pronto para lançar,待发布,発売準備完了,출시 준비 완료
+ui.stage.released,Released,Выпущено,Випущено,Veröffentlicht,Sorti,Publicado,Lançado,已发布,発売済み,출시됨
+ui.stage.rework,Rework,Доработка,Доопрацювання,Nacharbeit,Retouches,Revisión,Retrabalho,返工,修正作業,재작업
+ui.team.fatigue,Fatigue,Усталость,Втома,Ermüdung,Fatigue,Fatiga,Fadiga,疲劳,疲労,피로
+ui.team.fire,Dismiss,Уволить,Звільнити,Entlassen,Licencier,Despedir,Demitir,解雇,解雇,해고
+ui.team.hire,Hire,Нанять,Найняти,Einstellen,Embaucher,Contratar,Contratar,雇佣,雇用,고용
+ui.team.idle,Available,Свободен,Вільний,Verfügbar,Disponible,Disponible,Disponível,空闲,空き,대기
+ui.team.motivation,Motivation,Мотивация,Мотивація,Motivation,Motivation,Motivación,Motivação,动力,モチベーション,동기
+ui.team.rest,Rest,Отдых,Відпочинок,Ruhe,Repos,Descanso,Descanso,休息,休息,휴식
+ui.team.salary,Monthly salary,Зарплата в месяц,Зарплата на місяць,Monatsgehalt,Salaire mensuel,Sueldo mensual,Salário mensal,月薪,月給,월급
+ui.team.skill,Skill level: {0},Уровень навыка: {0},Рівень навички: {0},Fähigkeitsstufe: {0},Niveau : {0},Nivel: {0},Nível: {0},技能等级：{0},スキルレベル：{0},숙련도: {0}
+ui.team.train,Train,Обучить,Навчити,Schulen,Former,Formar,Treinar,培训,研修,교육
+ui.team.training,In training,Обучается,Навчається,In Schulung,En formation,En formación,Em treinamento,培训中,研修中,교육 중
+ui.team.working,Working,Работает,Працює,Arbeitet,Au travail,Trabajando,Trabalhando,工作中,作業中,작업 중
+ui.tech.debt,Technical debt,Технический долг,Технічний борг,Technische Schulden,Dette technique,Deuda técnica,Dívida técnica,技术债务,技術的負債,기술 부채
+ui.tech.refactor,Refactor,Рефакторинг,Рефакторинг,Refactoring,Refactorisation,Refactorizar,Refatorar,重构,リファクタリング,리팩터링
+ui.tech.research,Research technology,Исследовать технологию,Дослідити технологію,Technologie erforschen,Rechercher une technologie,Investigar tecnología,Pesquisar tecnologia,研究技术,技術を研究,기술 연구
+ui.tech.version,Version {0},Версия {0},Версія {0},Version {0},Version {0},Versión {0},Versão {0},版本 {0},バージョン {0},버전 {0}
+ui.work.ai_review,AI review,Проверка ИИ,Перевірка ШІ,KI-Prüfung,Vérification IA,Revisión IA,Revisão de IA,AI 审查,AIレビュー,AI 검토
+ui.work.art,Art,Графика,Графіка,Grafik,Graphismes,Arte,Arte,美术,アート,아트
+ui.work.build,Build automation,Автоматизация сборки,Автоматизація збірки,Build-Automatisierung,Automatisation de build,Automatización de compilación,Automação de build,构建自动化,ビルド自動化,빌드 자동화
+ui.work.design,Design,Дизайн,Дизайн,Design,Conception,Diseño,Design,设计,設計,디자인
+ui.work.maintenance,Maintenance,Обслуживание,Обслуговування,Wartung,Maintenance,Mantenimiento,Manutenção,维护,メンテナンス,유지보수
+ui.work.marketing,Marketing,Маркетинг,Маркетинг,Marketing,Marketing,Marketing,Marketing,营销,マーケティング,마케팅
+ui.work.office_service,Office service,Обслуживание офиса,Обслуговування офісу,Büroservice,Service du bureau,Servicio de oficina,Serviço de escritório,办公室服务,オフィス管理,사무실 관리
+ui.work.programming,Programming,Программирование,Програмування,Programmierung,Programmation,Programación,Programação,编程,プログラミング,프로그래밍
+ui.work.qa,QA,QA,QA,QA,QA,QA,QA,测试,QA,QA
+ui.work.research,Research,Исследование,Дослідження,Forschung,Recherche,Investigación,Pesquisa,研究,研究,연구
+ui.work.support,Support,Поддержка,Підтримка,Support,Support,Soporte,Suporte,支持,サポート,지원

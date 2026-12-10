@@ -1,0 +1,4 @@
+id,min_era_id,advance,share_bp,deadline_multiplier_bp,min_quality,exclusive_platform
+indie_label,professional,2500,3000,9000,65,-
+platform_partner,professional,6000,2500,8500,75,homestation
+future_fund,ai,10000,2000,9500,78,-

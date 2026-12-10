@@ -1,0 +1,9 @@
+id,name_key,min_era_id,demo,base_salary,hire_cost,design_bp,programming_bp,art_bp,qa_bp,support_bp,marketing_bp,build_bp,research_bp
+generalist,role.generalist,indie,1,350,200,8000,8000,8000,8000,7000,7000,8000,8000
+programmer,role.programmer,indie,1,350,250,7000,10000,6000,7500,6000,6000,8500,10000
+designer,role.designer,indie,1,380,250,10000,6500,7000,6500,6500,7000,6000,7500
+qa,role.qa,indie,1,320,200,6000,6500,6000,10000,10000,6000,8500,6500
+artist,role.artist,professional,0,420,300,7000,6000,10000,6500,6000,7000,6000,6500
+producer,role.producer,professional,0,650,450,8000,6000,6000,7000,7000,8500,6500,8500
+marketing,role.marketing,professional,0,450,300,6500,6000,6500,6000,6000,10000,6000,6000
+support,role.support,professional,0,330,200,6000,7000,6000,8000,10000,6500,6500,7000

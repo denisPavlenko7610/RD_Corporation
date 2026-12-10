@@ -1,0 +1,16 @@
+{
+  "name": "RD.Corporation.Runtime",
+  "rootNamespace": "RD.Corporation",
+  "references": [
+    "RD.Corporation.Core",
+    "RD.Foundation",
+    "RD.Save",
+    "RD.Localization",
+    "RD.Settings",
+    "RD.Audio",
+    "RD.Tutorials",
+    "RD.Timers",
+    "RD.MapCamera",
+    "RD.Foundation.Spatial"
+  ]
+}

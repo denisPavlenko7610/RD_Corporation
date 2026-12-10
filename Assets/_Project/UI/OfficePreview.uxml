@@ -1,0 +1,133 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="OfficePreview.uss"/>
+    <ui:VisualElement name="officeShell" class="office-shell" picking-mode="Ignore">
+        <ui:VisualElement name="officeLayout" class="office-preview" picking-mode="Ignore">
+            <ui:VisualElement name="officeOverlay" class="office-overlay" picking-mode="Ignore">
+                <ui:VisualElement name="officeViewport" class="office-viewport"/>
+                <ui:VisualElement name="officeEmployees" class="office-viewport employee-markers" picking-mode="Ignore"/>
+                <ui:Button name="officeQaQueue" class="action office-qa-queue" style="display: none;"/>
+                <ui:VisualElement name="officeTools" class="tool-rail" picking-mode="Ignore">
+                    <ui:Button name="zoomIn" class="tool-button" icon-image="/Assets/_Project/UI/Icons/plus.png"/>
+                    <ui:Button name="zoomOut" class="tool-button" icon-image="/Assets/_Project/UI/Icons/minus.png"/>
+                    <ui:Button name="resetCamera" class="tool-button" icon-image="/Assets/_Project/UI/Icons/recenter.png"/>
+                    <ui:Button name="tutorialHelp" class="tool-button" icon-image="/Assets/_Project/UI/Icons/help.png"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="officeHeader" class="office-header" picking-mode="Ignore">
+                    <ui:VisualElement class="hud-brand" picking-mode="Ignore">
+                        <ui:Label text="RD" class="hud-logo" picking-mode="Ignore"/>
+                        <ui:VisualElement class="hud-title" picking-mode="Ignore">
+                            <ui:Label text="RD Corporation" class="brand" picking-mode="Ignore"/>
+                            <ui:Label name="clock" class="clock" picking-mode="Ignore"/>
+                            <ui:Label name="saveIndicator" class="save-indicator" picking-mode="Ignore"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="hud-stats" picking-mode="Ignore">
+                        <ui:VisualElement name="statCash" class="stat stat-cash" picking-mode="Position">
+                            <ui:VisualElement class="stat-icon icon-coin" picking-mode="Ignore"/>
+                            <ui:Label name="budget" class="budget" picking-mode="Ignore"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="statReputation" class="stat stat-reputation" picking-mode="Position">
+                            <ui:VisualElement class="stat-icon icon-star" picking-mode="Ignore"/>
+                            <ui:Label name="reputation" class="stat-value" picking-mode="Ignore"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="statDebt" class="stat stat-debt" picking-mode="Position">
+                            <ui:VisualElement class="stat-icon icon-warning" picking-mode="Ignore"/>
+                            <ui:Label name="debt" class="stat-value" picking-mode="Ignore"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="statStaff" class="stat stat-staff" picking-mode="Position">
+                            <ui:VisualElement class="stat-icon icon-person" picking-mode="Ignore"/>
+                            <ui:Label name="staff" class="stat-value" picking-mode="Ignore"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="statClock" class="stat stat-clock" picking-mode="Position">
+                            <ui:VisualElement class="stat-icon icon-clock" picking-mode="Ignore"/>
+                            <ui:Label name="clockShort" class="stat-value" picking-mode="Ignore"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:ScrollView name="officeInbox" class="office-inbox" horizontal-scroller-visibility="Hidden"
+                               picking-mode="Ignore">
+                    <ui:VisualElement name="offlineReport" class="return-card" style="display: none;">
+                        <ui:Label name="reportTitle" class="card-title"/>
+                        <ui:VisualElement class="actions">
+                            <ui:Button name="reportNext" class="action primary"/>
+                            <ui:Button name="reportDismiss" class="action ghost"/>
+                        </ui:VisualElement>
+                        <ui:Label name="reportSummary" class="report-summary" picking-mode="Ignore"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="tutorialCard" class="tutorial-card" style="display: none;">
+                        <ui:VisualElement class="tutorial-top">
+                            <ui:VisualElement class="tutorial-badge icon-star"/>
+                            <ui:Label name="tutorialProgress" class="tutorial-progress"/>
+                            <ui:VisualElement name="tutorialDots" class="step-dots"/>
+                        </ui:VisualElement>
+                        <ui:Label name="tutorialTitle" class="card-title"/>
+                        <ui:Label name="tutorialText" class="muted"/>
+                        <ui:VisualElement class="actions">
+                            <ui:Button name="tutorialAction" class="action primary"/>
+                            <ui:Button name="tutorialSkip" class="action ghost"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label name="status" class="status"/>
+                    <ui:Button name="reportAction" class="action primary inbox-action"/>
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="deskPanel" class="desk-panel">
+                <ui:VisualElement class="panel-heading">
+                    <ui:VisualElement class="panel-title-block">
+                        <ui:VisualElement name="panelIcon" class="panel-icon">
+                            <ui:VisualElement name="panelGlyph" class="panel-glyph icon-orders"/>
+                        </ui:VisualElement>
+                        <ui:Label name="panelTitle" class="panel-title"/>
+                        <ui:Label name="settingsTitle" class="panel-title settings-title"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="panel-tools">
+                        <ui:Button name="settings" class="action ghost locale-button"/>
+                        <ui:Button name="language" class="action ghost locale-button"
+                                   icon-image="/Assets/_Project/UI/Icons/globe.png"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="desk-workspace">
+                    <ui:ScrollView name="settingsPanel" class="settings-panel" horizontal-scroller-visibility="Hidden">
+                        <ui:Toggle name="reduceMotion"/>
+                        <ui:SliderInt name="officeVolume" low-value="0" high-value="100" show-input-field="true"/>
+                        <ui:VisualElement class="actions">
+                            <ui:Button name="saveNow" class="action primary"/>
+                            <ui:Button name="askResetSave" class="action ghost"/>
+                        </ui:VisualElement>
+                        <ui:Label name="saveSettingsStatus" class="report-summary" style="display: none;"/>
+                        <ui:VisualElement name="resetSaveConfirm" class="reset-confirmation">
+                            <ui:Label name="resetSaveWarning" class="report-summary"/>
+                            <ui:VisualElement class="actions">
+                                <ui:Button name="cancelResetSave" class="action ghost"/>
+                                <ui:Button name="confirmResetSave" class="action danger"/>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:ScrollView>
+                    <ui:VisualElement name="deskContent" class="desk-workspace">
+                        <ui:ScrollView name="ordersPane" class="pane" horizontal-scroller-visibility="Hidden">
+                            <ui:Button name="qa" class="action primary qa-button"/>
+                            <ui:Button name="districtBadge" class="district-button"
+                                       icon-image="/Assets/_Project/UI/Icons/pin.png"/>
+                            <ui:VisualElement name="orders" class="orders"/>
+                            <ui:Label name="activity" class="section"/>
+                            <ui:VisualElement name="ledger" class="ledger-list"/>
+                        </ui:ScrollView>
+                        <ui:ScrollView name="team" class="pane" horizontal-scroller-visibility="Hidden"/>
+                        <ui:ScrollView name="build" class="pane" horizontal-scroller-visibility="Hidden"/>
+                        <ui:ScrollView name="platform" class="pane" horizontal-scroller-visibility="Hidden"/>
+                        <ui:ScrollView name="operations" class="pane" horizontal-scroller-visibility="Hidden"/>
+                        <ui:ScrollView name="city" class="pane" horizontal-scroller-visibility="Hidden"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="officeDock" class="tabs">
+            <ui:Button name="tab-orders" class="tab" icon-image="/Assets/_Project/UI/Icons/orders.png"/>
+            <ui:Button name="tab-team" class="tab" icon-image="/Assets/_Project/UI/Icons/team.png"/>
+            <ui:Button name="tab-build" class="tab" icon-image="/Assets/_Project/UI/Icons/build.png"/>
+            <ui:Button name="tab-platform" class="tab" icon-image="/Assets/_Project/UI/Icons/platform.png"/>
+            <ui:Button name="tab-operations" class="tab" icon-image="/Assets/_Project/UI/Icons/operations.png"/>
+            <ui:Button name="tab-city" class="tab" icon-image="/Assets/_Project/UI/Icons/city.png"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

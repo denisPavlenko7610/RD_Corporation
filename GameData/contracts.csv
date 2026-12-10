@@ -1,0 +1,16 @@
+id,name_key,min_era_id,demo,reward,deadline_weeks,design_wu,production_wu,qa_wu,monthly_recurring,reputation_reward
+prototype,contract.prototype,indie,1,1500,5,4,18,5,0,2
+ui_kit,contract.ui_kit,indie,1,1800,6,5,20,8,0,2
+save_plugin,contract.save_plugin,indie,1,2100,7,3,26,8,0,3
+qa_service,contract.qa_service,indie,1,1900,6,2,8,22,0,2
+localization_job,contract.localization_job,indie,1,2200,7,10,20,8,0,3
+art_pack,contract.art_pack,professional,0,2600,8,8,32,10,0,3
+porting,contract.porting,professional,0,3500,10,6,40,20,0,4
+physics_job,contract.physics_job,professional,0,3200,9,8,38,16,0,4
+build_tools,contract.build_tools,professional,0,4000,10,8,48,16,0,5
+analytics_job,contract.analytics_job,professional,0,2800,8,10,30,12,0,3
+ai_audit,contract.ai_audit,ai,0,3800,10,12,30,24,0,5
+procedural_job,contract.procedural_job,ai,0,4500,12,16,52,20,0,5
+robot_qa,contract.robot_qa,hybrid,0,5000,12,10,48,36,0,6
+engine_license_basic,contract.engine_license_basic,hybrid,0,2500,10,8,24,16,200,4
+engine_license_pro,contract.engine_license_pro,hybrid,0,5000,14,12,48,24,400,6

@@ -1,0 +1,16 @@
+trigger_id,parameter,value,unit
+employee_fatigue_high,min_fatigue,75,points
+first_product_with_bugs,min_bugs,1,points
+product_bugs_high,min_bugs,45,points
+product_stability_low,max_stability,45,points
+popular_product,min_copies,500,count
+legacy_popular_product,min_copies,500,count
+robot_condition_low,max_condition,25,points
+market_trend_rising,min_trend,11500,bp
+power_usage_high,min_usage,8000,bp
+annual_award_eligible,min_review,75,points
+studio_anniversary,interval,48,weeks
+annual_award_eligible,interval,48,weeks
+office_rent_due,interval,4,weeks
+can_buy_workstation,min_cash,450,credits
+employee_ai_training_eligible,max_skill,4,level

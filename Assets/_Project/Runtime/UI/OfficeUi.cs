@@ -1,0 +1,186 @@
+using System;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace RD.Corporation
+{
+	// Small building blocks shared by every panel. Styling lives in OfficePreview.uss.
+	internal static class OfficeUi
+	{
+		private static readonly string[] MeterTones = { "good", "warn", "bad" };
+		private static readonly (string Button, string Icon)[] ButtonIcons =
+		{
+			("tab-orders", "orders"), ("tab-team", "team"), ("tab-build", "build"), ("tab-platform", "platform"),
+			("tab-operations", "operations"), ("tab-city", "city"), ("zoomIn", "plus"), ("zoomOut", "minus"),
+			("resetCamera", "recenter"), ("tutorialHelp", "help"), ("language", "globe"), ("districtBadge", "pin")
+		};
+
+		private static readonly string[] IconNames =
+		{
+			"orders", "team", "build", "platform", "operations", "city"
+		};
+
+		public static VisualElement Icon(string icon, string className = "icon")
+		{
+			VisualElement element = new() { pickingMode = PickingMode.Ignore };
+			element.AddToClassList(className);
+			element.AddToClassList("icon-" + icon);
+			return element;
+		}
+
+		// The built-in button image cannot be tinted by USS, so buttons carry their own icon element.
+		public static void DecorateButtons(VisualElement root)
+		{
+			foreach ((string button, string icon) in ButtonIcons)
+				root.Q<Button>(button)?.Insert(0, Icon(icon, "btn-icon"));
+		}
+
+		public static VisualElement Row(string className)
+		{
+			VisualElement row = new();
+			row.AddToClassList(className);
+			return row;
+		}
+
+		public static Label Text(string text, string className)
+		{
+			Label label = new(text) { pickingMode = PickingMode.Ignore };
+			label.AddToClassList(className);
+			return label;
+		}
+
+		public static VisualElement Chip(string text, string icon = null, string tone = null)
+		{
+			VisualElement chip = new() { pickingMode = PickingMode.Ignore };
+			chip.AddToClassList("chip");
+			if (tone != null)
+				chip.AddToClassList("chip-" + tone);
+
+			if (icon != null)
+				chip.Add(Icon(icon, "chip-icon"));
+
+			chip.Add(Text(text, "chip-text"));
+			return chip;
+		}
+
+		public static VisualElement Callout(string text, string icon, string tone)
+		{
+			VisualElement callout = new() { pickingMode = PickingMode.Ignore };
+			callout.AddToClassList("callout");
+			callout.AddToClassList("callout-" + tone);
+			callout.Add(Icon(icon, "chip-icon"));
+			callout.Add(Text(text, "callout-text"));
+			return callout;
+		}
+
+		public static VisualElement EmptyState(string text, string icon)
+		{
+			VisualElement empty = new() { pickingMode = PickingMode.Ignore };
+			empty.AddToClassList("empty");
+			empty.Add(Icon(icon, "empty-icon"));
+			empty.Add(Text(text, "empty-text"));
+			return empty;
+		}
+
+		public static VisualElement Meter(float value, string tone = null, bool tall = false)
+		{
+			VisualElement meter = new() { pickingMode = PickingMode.Ignore };
+			meter.AddToClassList("meter");
+			meter.EnableInClassList("meter-tall", tall);
+			VisualElement fill = new() { pickingMode = PickingMode.Ignore };
+			fill.AddToClassList("meter-fill");
+			meter.Add(fill);
+			SetMeter(meter, value, tone);
+			return meter;
+		}
+
+		public static void SetMeter(VisualElement meter, float value, string tone = null)
+		{
+			meter.Q(className: "meter-fill").style.width = Length.Percent(Mathf.Clamp01(value) * 100f);
+			foreach (string candidate in MeterTones)
+				meter.EnableInClassList("meter-" + candidate, candidate == tone);
+		}
+
+		public static VisualElement Avatar(string text, int colorIndex, bool warm = false)
+		{
+			Label avatar = Text(text, "avatar");
+			avatar.AddToClassList(warm ? "avatar-warm" : "avatar-" + (colorIndex & int.MaxValue) % 6);
+			return avatar;
+		}
+
+		public static VisualElement IconAvatar(string icon, bool warm = false)
+		{
+			VisualElement avatar = new() { pickingMode = PickingMode.Ignore };
+			avatar.AddToClassList("avatar");
+			avatar.AddToClassList("avatar-icon");
+			avatar.AddToClassList(warm ? "avatar-warm" : "avatar-0");
+			avatar.Add(Icon(icon, "avatar-glyph"));
+			return avatar;
+		}
+
+		public static VisualElement Pips(int value, int max)
+		{
+			VisualElement pips = new() { pickingMode = PickingMode.Ignore };
+			pips.AddToClassList("pips");
+			for (int index = 0; index < max; index++)
+			{
+				VisualElement pip = new() { pickingMode = PickingMode.Ignore };
+				pip.AddToClassList("pip");
+				pip.EnableInClassList("pip-on", index < value);
+				pips.Add(pip);
+			}
+
+			return pips;
+		}
+
+		public static string Initials(string name)
+		{
+			string initials = string.Empty;
+			foreach (string part in name.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+			{
+				foreach (char symbol in part)
+				{
+					if (!char.IsLetter(symbol))
+						continue;
+
+					initials += char.ToUpperInvariant(symbol);
+					break;
+				}
+
+				if (initials.Length == 2)
+					break;
+			}
+
+			return initials.Length == 0 ? "?" : initials;
+		}
+
+		// Stable across runs so a client keeps its colour.
+		public static int ColorOf(string key)
+		{
+			int hash = 17;
+			foreach (char symbol in key)
+				hash = hash * 31 + symbol;
+
+			return hash & int.MaxValue;
+		}
+
+		public static string IconOf(string tab) => Array.IndexOf(IconNames, tab) >= 0 ? tab : "orders";
+
+		public static string BlockReasonKey(BlockReason reason) => reason switch
+		{
+			BlockReason.QaStand => "noQa",
+			BlockReason.NoWorker => "noWorker",
+			BlockReason.Rework => "rework",
+			_ => "waiting"
+		};
+
+		public static void Pulse(VisualElement element, string className, long milliseconds)
+		{
+			if (element == null)
+				return;
+
+			element.AddToClassList(className);
+			element.schedule.Execute(() => element.RemoveFromClassList(className)).ExecuteLater(milliseconds);
+		}
+	}
+}

@@ -1,0 +1,12 @@
+id,name_key,required_resource,human_required
+design,ui.work.design,desk,1
+programming,ui.work.programming,desk,1
+art,ui.work.art,desk,1
+qa,ui.work.qa,qa,0
+support,ui.work.support,desk,0
+marketing,ui.work.marketing,desk,1
+build,ui.work.build,desk,0
+research,ui.work.research,desk,1
+ai_review,ui.work.ai_review,desk,1
+maintenance,ui.work.maintenance,robot_service,1
+office_service,ui.work.office_service,none,0

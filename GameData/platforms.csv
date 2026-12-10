@@ -1,0 +1,5 @@
+id,name_key,min_era_id,demo,weekly_demand,commission_bp,license_cost,core_fit_bp,casual_fit_bp,family_fit_bp,min_unlocked_compatible_modules,support_weeks,required_tech_id
+deskbox,platform.deskbox,indie,1,200,2500,0,10000,10000,10000,0,24,-
+pocketos,platform.pocketos,indie,0,240,3000,300,8000,12000,11500,2,28,input
+homestation,platform.homestation,professional,0,320,3000,1200,12500,8500,11000,3,48,rendering
+streamgrid,platform.streamgrid,ai,0,350,1500,1600,11000,10000,9000,4,48,networking

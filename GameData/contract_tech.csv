@@ -1,0 +1,16 @@
+contract_id,required_tech_id,reward_tech_id
+prototype,-,ui
+ui_kit,-,ui
+save_plugin,-,save
+qa_service,-,-
+localization_job,-,localization
+art_pack,animation,animation
+porting,input,-
+physics_job,physics,-
+build_tools,build_pipeline,-
+analytics_job,analytics,-
+ai_audit,ai_review,-
+procedural_job,procedural,-
+robot_qa,robot_control,-
+engine_license_basic,tools,-
+engine_license_pro,tools,-

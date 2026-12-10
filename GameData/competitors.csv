@@ -1,0 +1,9 @@
+id,name_key,min_era_id,demo,preferred_genre_id,base_quality,default_price,max_size_rank,release_weight_bp
+pixel_forge,competitor.pixel_forge,indie,1,simulation,60,12,1,9000
+moon_cart,competitor.moon_cart,indie,1,puzzle,58,10,1,8500
+paper_fox,competitor.paper_fox,indie,1,adventure,65,15,1,10000
+iron_oak,competitor.iron_oak,professional,0,strategy,72,25,2,10000
+neon_pulse,competitor.neon_pulse,professional,0,action,75,30,2,11500
+cloud_mint,competitor.cloud_mint,professional,0,casual,68,12,2,11000
+synapse_lab,competitor.synapse_lab,ai,0,management,76,22,2,12500
+chrome_hive,competitor.chrome_hive,hybrid,0,rpg,82,35,3,14000

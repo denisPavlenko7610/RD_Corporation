@@ -6,7 +6,13 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/_Project/Scenes/OfficePreview.unity
+    guid: 7f2b12be5909bba44b0f006ec97dfba6
+  - enabled: 1
+    path: Assets/_Project/Scenes/SteamEntryPoint.unity
+    guid: ef4690f9a9aebd443b12195efffab3b2
+  - enabled: 1
+    path: Assets/_Project/Scenes/SteamOffice.unity
+    guid: 94ad0a53b945b8045abc85941159f2a8
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

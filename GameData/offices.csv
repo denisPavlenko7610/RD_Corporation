@@ -1,0 +1,5 @@
+id,name_key,min_era_id,demo,width,depth,move_cost,monthly_cost,capacity,min_reputation,power_capacity,entrance_x,entrance_z,reserved_entrance_rotation
+garage,office.garage,indie,1,9,6,0,250,6,0,4,2,1,0
+loft,office.loft,professional,0,12,8,3500,550,12,10,10,5,1,0
+studio,office.studio,professional,0,16,10,12000,1200,20,25,22,7,1,0
+hq,office.hq,hybrid,0,20,14,35000,2500,42,60,48,9,1,0

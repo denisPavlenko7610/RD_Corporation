@@ -1,0 +1,10 @@
+{
+  "name": "RD.Corporation.PlayModeTests",
+  "references": [
+    "RD.Corporation.Runtime",
+    "RD.Corporation.Core"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

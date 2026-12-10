@@ -1,0 +1,11 @@
+id,name_key,min_era_id,demo,demand_bp,gameplay_priority,tech_priority,presentation_priority
+puzzle,genre.puzzle,indie,1,10000,35,25,40
+simulation,genre.simulation,indie,1,10000,40,40,20
+strategy,genre.strategy,indie,1,9000,45,35,20
+adventure,genre.adventure,indie,1,10500,45,20,35
+rpg,genre.rpg,professional,0,11500,45,25,30
+action,genre.action,professional,0,12500,30,40,30
+management,genre.management,indie,0,9500,45,40,15
+casual,genre.casual,indie,0,11000,40,15,45
+racing,genre.racing,professional,0,9500,25,45,30
+horror,genre.horror,professional,0,9000,35,25,40

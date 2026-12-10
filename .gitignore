@@ -79,9 +79,6 @@ Assets/Screenshots
 Assets/Screenshots.meta
 docs/RELEASE_PLAN.md
 
-# Live UnityTemplates sources; folder metadata stays versioned.
-/Assets/TemplateSources/**/Runtime/
-/Assets/TemplateSources/**/Editor/
 
 # Android signing and release artifacts
 *.jks
@@ -102,3 +99,9 @@ Assets/InitTestScene*.unity.meta
 /Assets/_Project/AddressableAssetsData/Windows/
 /Assets/_Project/AddressableAssetsData/Windows.meta
 docs/screenshots
+
+
+/Assets/UnityTemplates/**/Runtime/
+/Assets/UnityTemplates/**/Editor/
+/Assets/UnityTemplates/**/Demo/
+/Assets/UnityTemplates/**/Tests/

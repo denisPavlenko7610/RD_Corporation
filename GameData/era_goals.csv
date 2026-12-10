@@ -1,0 +1,8 @@
+era_id,goal_id,condition_id,threshold
+indie,first_games,release_count,2
+indie,team_growth,employee_count,3
+professional,sequel,successful_sequel_count,1
+professional,teams,team_count,2
+ai,competitive,release_review_at_least,75
+hybrid,profit,profitable_weeks,48
+hybrid,legacy,legacy_selected,1
