@@ -108,16 +108,20 @@
 }
 
 .rd-status-chip__text {
-    color: inherit;
+    color: var(--rd-color-text-muted);
     font-size: var(--rd-type-secondary);
     white-space: normal;
 }
+
+.rd-status-chip--success .rd-status-chip__text { color: var(--rd-color-success); }
+.rd-status-chip--warning .rd-status-chip__text { color: var(--rd-color-warning); }
+.rd-status-chip--danger .rd-status-chip__text { color: var(--rd-color-danger); }
+.rd-status-chip--info .rd-status-chip__text { color: var(--rd-color-info); }
 
 .rd-status-chip__link {
     flex-direction: row;
     align-items: center;
     padding: 0;
-    color: inherit;
     background-color: transparent;
     border-width: 0;
 }
