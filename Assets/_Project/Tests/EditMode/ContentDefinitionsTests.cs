@@ -28,11 +28,15 @@ namespace RD.Corporation.Tests
 			Assert.That(registry.StartingEmployees.Count, Is.EqualTo(rowCounts["starting_employees.csv"]));
 			Assert.That(registry.WorkPackages.Count, Is.EqualTo(rowCounts["work_packages.csv"]));
 			Assert.That(registry.Balance.Count, Is.EqualTo(rowCounts["balance.csv"]));
+			Assert.That(registry.EmployeeNames.Count, Is.EqualTo(rowCounts["employee_names.csv"]));
+			Assert.That(registry.Roles.Count, Is.EqualTo(rowCounts["roles.csv"]));
 
 			Assert.That(registry.TryGetOffice("garage", out OfficeContentDefinition office), Is.True);
 			Assert.That(office.Width, Is.EqualTo(9));
 			Assert.That(office.EntranceX, Is.EqualTo(2));
 			Assert.That(office.EntranceZ, Is.EqualTo(1));
+			OfficeGridDefinition grid = new(office);
+			Assert.That(grid.Entrance, Is.EqualTo(new GridCell(office.EntranceX, office.EntranceZ)));
 			Assert.That(registry.TryGetFurniture("desk", out FurnitureContentDefinition furniture), Is.True);
 			Assert.That(furniture.PrefabId, Is.EqualTo("furniture.desk"));
 			Assert.That(furniture.ApproachSide, Is.EqualTo(FurnitureApproachSide.South));
@@ -42,6 +46,230 @@ namespace RD.Corporation.Tests
 			Assert.That(maintenance.RequiredResource, Is.EqualTo(WorkResourceKind.RobotService));
 			Assert.That(registry.TryGetBalance("rescue_cooldown", out BalanceContentDefinition cooldown), Is.True);
 			Assert.That(cooldown.Value, Is.EqualTo(16));
+		}
+
+		[Test]
+		public void RoleDefinitionsUseGameDataRatesAndDemoAvailability()
+		{
+			ContentRegistry registry = ContentDefinitionsAsset.LoadRegistry();
+
+			Assert.That(registry.DemoRoles.Select(item => item.Id), Is.EquivalentTo(new[]
+			{
+				"generalist", "programmer", "designer", "qa"
+			}));
+			Assert.That(registry.TryGetRole("generalist", out RoleContentDefinition generalist), Is.True);
+			Assert.That(generalist.WorkRateBasisPoints("research"), Is.EqualTo(8000));
+			Assert.That(generalist.WorkRateBasisPoints("programming"), Is.EqualTo(8000));
+			Assert.That(generalist.WorkRateBasisPoints("qa"), Is.EqualTo(8000));
+			Assert.That(registry.TryGetRole("programmer", out RoleContentDefinition programmer), Is.True);
+			Assert.That(programmer.WorkRateBasisPoints("research"), Is.EqualTo(10000));
+			Assert.That(programmer.WorkRateBasisPoints("design"), Is.EqualTo(7000));
+			Assert.That(programmer.WorkRateBasisPoints("programming"), Is.EqualTo(10000));
+			Assert.That(registry.TryGetRole("designer", out RoleContentDefinition designer), Is.True);
+			Assert.That(designer.WorkRateBasisPoints("research"), Is.EqualTo(7500));
+			Assert.That(designer.WorkRateBasisPoints("design"), Is.EqualTo(10000));
+			Assert.That(designer.WorkRateBasisPoints("programming"), Is.EqualTo(6500));
+			Assert.That(registry.TryGetRole("qa", out RoleContentDefinition qa), Is.True);
+			Assert.That(qa.WorkRateBasisPoints("research"), Is.EqualTo(6500));
+			Assert.That(qa.WorkRateBasisPoints("qa"), Is.EqualTo(10000));
+			Assert.That(qa.WorkRateBasisPoints("programming"), Is.EqualTo(6500));
+			Assert.That(programmer.WorkRateBasisPoints("support"), Is.EqualTo(6000));
+			Assert.That(registry.TryGetRole("artist", out RoleContentDefinition artist), Is.True);
+			Assert.That(artist.Demo, Is.False);
+		}
+
+		[Test]
+		public void FurnitureDefinitionsIncludeRequiredCatalogMetadataForAllDemoItems()
+		{
+			ContentRegistry registry = ContentDefinitionsAsset.LoadRegistry();
+			FurnitureContentDefinition[] demoFurniture = registry.DemoFurniture.ToArray();
+
+			Assert.That(demoFurniture, Has.Length.EqualTo(10));
+			Assert.That(demoFurniture.Select(item => item.Id), Is.EquivalentTo(new[]
+			{
+				"desk", "dev_workstation", "qa_stand", "meeting_table", "planning_board", "kitchen", "partition", "sofa",
+				"plant", "training"
+			}));
+			Assert.That(registry.TryGetFurniture("qa_stand", out FurnitureContentDefinition qaStand), Is.True);
+			Assert.That(qaStand.Category, Is.EqualTo(FurnitureCategory.QualityAssurance));
+			Assert.That(registry.TryGetFurniture("decoration", out FurnitureContentDefinition decoration), Is.True);
+			Assert.That(decoration.Category, Is.EqualTo(FurnitureCategory.Decor));
+			Assert.That(registry.TryGetFurniture("local_ai_server", out FurnitureContentDefinition server), Is.True);
+			Assert.That(server.Category, Is.EqualTo(FurnitureCategory.Infrastructure));
+			foreach (FurnitureContentDefinition furniture in demoFurniture)
+			{
+				Assert.That(Enum.IsDefined(typeof(FurnitureCategory), furniture.Category), Is.True, furniture.Id);
+				Assert.That(furniture.Footprint.Width, Is.GreaterThan(0), furniture.Id);
+				Assert.That(furniture.Footprint.Depth, Is.GreaterThan(0), furniture.Id);
+				Assert.That(furniture.Cost, Is.GreaterThanOrEqualTo(0), furniture.Id);
+				Assert.That(furniture.PrefabId, Is.Not.Empty, furniture.Id);
+				Assert.That(furniture.UnlockEraId, Is.Not.Empty, furniture.Id);
+				Assert.That(furniture.Capacity.DeskSlots, Is.EqualTo(furniture.DeskSlots), furniture.Id);
+				Assert.That(furniture.Capacity.QaSlots, Is.EqualTo(furniture.QaSlots), furniture.Id);
+				Assert.That(furniture.Capacity.ComputeCapacity, Is.EqualTo(furniture.ComputeCapacity), furniture.Id);
+				Assert.That(furniture.Capacity.ChargeSlots, Is.EqualTo(furniture.ChargeSlots), furniture.Id);
+				Assert.That(furniture.Capacity.PowerDraw, Is.EqualTo(furniture.PowerDraw), furniture.Id);
+				Assert.That(furniture.Capacity.EquipmentRateBasisPoints, Is.EqualTo(furniture.EquipmentRateBasisPoints), furniture.Id);
+				Assert.That(furniture.Capacity.TrainingSlots, Is.EqualTo(furniture.TrainingSlots), furniture.Id);
+				Assert.That(furniture.Capacity.SupportSlots, Is.EqualTo(furniture.SupportSlots), furniture.Id);
+			}
+		}
+
+		[Test]
+		public void FurnitureGeometryAndPriceUseContentDefinitions()
+		{
+			ContentRegistry registry = ContentDefinitionsAsset.LoadRegistry();
+			Assert.That(registry.TryGetFurniture("qa_stand", out FurnitureContentDefinition qaStand), Is.True);
+			Assert.That(registry.TryGetFurniture("desk", out FurnitureContentDefinition desk), Is.True);
+			Assert.That(registry.TryGetFurniture("kitchen", out FurnitureContentDefinition kitchen), Is.True);
+			Assert.That(registry.TryGetFurniture("meeting_table", out FurnitureContentDefinition meetingTable), Is.True);
+			Assert.That(registry.TryGetFurniture("decoration", out FurnitureContentDefinition decorationDefinition), Is.True);
+			Assert.That(OfficeGrid.Price(desk), Is.EqualTo(desk.Cost));
+			Assert.That(OfficeGrid.Size(qaStand, 1), Is.EqualTo((2, 1)));
+			Assert.That(OfficeGrid.Size(kitchen, 0), Is.EqualTo((2, 1)));
+			Assert.Throws<ArgumentOutOfRangeException>(() => OfficeGrid.Size(qaStand, 4));
+
+			(GridCell? Approach, (int Width, int Depth) Size)[] rotations =
+			{
+				(new GridCell(4, 1), (1, 2)),
+				(new GridCell(3, 2), (2, 1)),
+				(new GridCell(4, 4), (1, 2)),
+				(new GridCell(6, 2), (2, 1))
+			};
+			for (int rotation = 0; rotation < rotations.Length; rotation++)
+			{
+				FurnitureState item = new() { DefinitionId = qaStand.Id, X = 4, Z = 2, Rotation = rotation };
+				Assert.That(OfficeGrid.ApproachCell(item, qaStand), Is.EqualTo(rotations[rotation].Approach), rotation.ToString());
+				Assert.That(OfficeGrid.Size(qaStand, rotation), Is.EqualTo(rotations[rotation].Size), rotation.ToString());
+			}
+			Assert.That(OfficeGrid.ApproachCell(
+				new FurnitureState { DefinitionId = decorationDefinition.Id, X = 1, Z = 1 }, decorationDefinition), Is.Null);
+
+			FurnitureState table = new() { DefinitionId = meetingTable.Id, X = 2, Z = 1 };
+			for (int rotation = 0; rotation < 4; rotation++)
+				Assert.That(OfficeGrid.Size(meetingTable, rotation), Is.EqualTo((2, 2)), rotation.ToString());
+			Assert.That(OfficeGrid.Covers(table, 2, 1, meetingTable), Is.True);
+			Assert.That(OfficeGrid.Covers(table, 3, 2, meetingTable), Is.True);
+			Assert.That(OfficeGrid.Covers(table, 4, 2, meetingTable), Is.False);
+			Assert.That(OfficeGrid.Validate(new[] { table }, new OfficeGridDefinition(3, 2, new GridCell(0, 0)), registry),
+				Is.EqualTo(PlacementIssue.Outside));
+
+			OfficeGridDefinition grid = new(3, 2, new GridCell(0, 0));
+			FurnitureState invalidRotation = new() { DefinitionId = qaStand.Id, X = 1, Z = 0, Rotation = 4 };
+			FurnitureState rotatedEdge = new() { DefinitionId = qaStand.Id, X = 2, Z = 1, Rotation = 1 };
+			FurnitureState decoration = new() { DefinitionId = "decoration", X = 1, Z = 0 };
+			FurnitureState entranceDecoration = new()
+			{
+				DefinitionId = "decoration", X = grid.Entrance.X, Z = grid.Entrance.Z
+			};
+			FurnitureState workDesk = new() { DefinitionId = desk.Id, X = 2, Z = 1 };
+			FurnitureState blockingPlant = new() { DefinitionId = "plant", X = 1, Z = 0 };
+
+			Assert.That(OfficeGrid.Validate(new[] { invalidRotation }, grid, registry), Is.EqualTo(PlacementIssue.Outside));
+			Assert.That(OfficeGrid.Validate(new[] { rotatedEdge }, grid, registry), Is.EqualTo(PlacementIssue.Outside));
+			Assert.That(OfficeGrid.Validate(new[] { entranceDecoration }, grid, registry), Is.EqualTo(PlacementIssue.Occupied));
+			Assert.That(OfficeGrid.Validate(new[] { decoration, workDesk }, grid, registry), Is.EqualTo(PlacementIssue.Valid));
+			Assert.That(OfficeGrid.Route(workDesk, new[] { decoration, workDesk }, grid, registry),
+			Is.EqualTo(new[] { (0, 0), (1, 0), (2, 0) }));
+			Assert.That(OfficeGrid.Validate(new[] { blockingPlant, workDesk }, grid, registry), Is.EqualTo(PlacementIssue.NoAccess));
+			Assert.That(OfficeGrid.Validate(new[] { decoration, blockingPlant }, grid, registry), Is.EqualTo(PlacementIssue.Occupied));
+			Assert.That(OfficeGrid.Validate(new[] { new FurnitureState { DefinitionId = "missing", X = 1, Z = 0 } }, grid, registry),
+				Is.EqualTo(PlacementIssue.UnknownDefinition));
+		}
+
+		[Test]
+		public void OfficeGridUsesContentDimensionsAndEntranceAndRejectsOutOfBoundsFootprints()
+		{
+			ContentRegistry registry = ContentDefinitionsAsset.LoadRegistry();
+			Assert.That(registry.Offices.Count, Is.EqualTo(4));
+			CompanyBalance balance = new(registry);
+			foreach (OfficeContentDefinition office in registry.Offices)
+			{
+				OfficeGridDefinition grid = new(office);
+				Assert.That(grid.Width, Is.EqualTo(office.Width), office.Id);
+				Assert.That(grid.Depth, Is.EqualTo(office.Depth), office.Id);
+				Assert.That(grid.Entrance, Is.EqualTo(new GridCell(office.EntranceX, office.EntranceZ)), office.Id);
+				Assert.That(grid.EntranceRotation, Is.EqualTo(office.ReservedEntranceRotation), office.Id);
+				Assert.That(grid.Contains(grid.Entrance.X, grid.Entrance.Z), Is.True, office.Id);
+				FurnitureState entranceBlocker = new()
+				{
+					Kind = FurnitureKind.Desk,
+					X = grid.Entrance.X,
+					Z = grid.Entrance.Z
+				};
+				Assert.That(OfficeGrid.Validate(new[] { entranceBlocker }, grid), Is.EqualTo(PlacementIssue.Occupied), office.Id);
+
+				FurnitureState negativeDesk = new() { Kind = FurnitureKind.Desk, X = -1, Z = 0 };
+				Assert.That(OfficeGrid.Validate(new[] { negativeDesk }, grid), Is.EqualTo(PlacementIssue.Outside), office.Id);
+
+				FurnitureState edgeDesk = new()
+				{
+					Kind = FurnitureKind.Desk,
+					X = grid.Width - 1,
+					Z = grid.Depth - 1
+				};
+				Assert.That(OfficeGrid.Validate(new[] { edgeDesk }, grid), Is.EqualTo(PlacementIssue.Valid), office.Id);
+				IReadOnlyList<(int X, int Z)> route = OfficeGrid.Route(edgeDesk, new[] { edgeDesk }, grid);
+				Assert.That(route.First(), Is.EqualTo((grid.Entrance.X, grid.Entrance.Z)), office.Id);
+				Assert.That(route.Last(), Is.EqualTo(OfficeGrid.Approach(edgeDesk)), office.Id);
+				Assert.That(OfficeGrid.Route(edgeDesk, new[] { edgeDesk }, grid), Is.EqualTo(route), office.Id);
+
+				FurnitureState outsideQa = new()
+				{
+					Kind = FurnitureKind.QaStand,
+					X = grid.Width - 1,
+					Z = grid.Depth - 1
+				};
+				Assert.That(OfficeGrid.Validate(new[] { outsideQa }, grid), Is.EqualTo(PlacementIssue.Outside), office.Id);
+
+				FurnitureState rotatedQa = new()
+				{
+					Kind = FurnitureKind.QaStand,
+					X = grid.Width - 2,
+					Z = grid.Depth - 1,
+					Rotation = 1
+				};
+				Assert.That(OfficeGrid.Validate(new[] { rotatedQa }, grid), Is.EqualTo(PlacementIssue.Valid), office.Id);
+			}
+
+			OfficeGridDefinition garageGrid = new(balance.GetOffice("garage"));
+			CompanyState state = CompanySimulation.Create(100, 42, balance);
+			Assert.That(OfficeGrid.Validate(state.Furniture, garageGrid), Is.EqualTo(PlacementIssue.Valid));
+			Assert.That(OfficeGrid.Validate(state.Furniture, garageGrid, registry), Is.EqualTo(PlacementIssue.Valid));
+			Assert.That(state.Furniture.All(item => !string.IsNullOrWhiteSpace(item.DefinitionId)), Is.True);
+			CompanySimulation simulation = new(state, RescueRules.Disabled, balance);
+			OfficeContentDefinition garage = balance.GetOffice("garage");
+			Assert.That(
+				simulation.PreviewPlacement(FurnitureKind.Desk, garage.EntranceX, garage.EntranceZ, 0),
+				Is.EqualTo(PlacementIssue.Occupied)
+			);
+		}
+
+		[Test]
+		public void OfficeGridRejectsInvalidDefinitionsAndRotations()
+		{
+			Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeGridDefinition(0, 6, new GridCell(0, 0)));
+			Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeGridDefinition(9, 6, new GridCell(-1, 0)));
+			Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeGridDefinition(9, 6, new GridCell(0, 0), 4));
+
+			OfficeGridDefinition grid = new(9, 6, new GridCell(2, 1));
+			for (int rotation = 0; rotation < 4; rotation++)
+			{
+				(int width, int depth) = OfficeGrid.Size(FurnitureKind.QaStand, rotation);
+				Assert.That((width, depth), Is.EqualTo(rotation % 2 == 0 ? (1, 2) : (2, 1)));
+				FurnitureState item = new() { Kind = FurnitureKind.QaStand, X = 4, Z = 2, Rotation = rotation };
+				(int x, int z) = OfficeGrid.Approach(item);
+				Assert.That((x, z), Is.EqualTo(rotation switch
+				{
+					0 => (4, 1),
+					1 => (3, 2),
+					2 => (4, 4),
+					_ => (6, 2)
+				}));
+			}
+
+			FurnitureState invalidRotation = new() { Kind = FurnitureKind.Desk, X = 0, Z = 0, Rotation = 4 };
+			Assert.That(OfficeGrid.Validate(new[] { invalidRotation }, grid), Is.EqualTo(PlacementIssue.Outside));
 		}
 
 		[Test]
@@ -94,11 +322,60 @@ namespace RD.Corporation.Tests
 		{
 			ContentRegistry registry = ContentDefinitionsAsset.LoadRegistry();
 			IList<FurnitureContentDefinition> furniture = (IList<FurnitureContentDefinition>)registry.Furniture;
+			IList<EmployeeNameContentDefinition> employeeNames = (IList<EmployeeNameContentDefinition>)registry.EmployeeNames;
 
 			Assert.Throws<NotSupportedException>(() => furniture[0] = furniture[1]);
+			Assert.Throws<NotSupportedException>(() => employeeNames[0] = employeeNames[1]);
 			Assert.That(typeof(FurnitureContentDefinition).GetProperties().All(property => property.SetMethod == null), Is.True);
+			Assert.That(typeof(EmployeeNameContentDefinition).GetProperties().All(property => property.SetMethod == null), Is.True);
 			Assert.That(registry.TryGetFurniture("desk", out _), Is.True);
 			Assert.That(registry.TryGetFurniture("Desk", out _), Is.False);
+			Assert.That(registry.EmployeeNames.Count, Is.GreaterThan(0));
+		}
+
+		[Test]
+		public void EmployeeNameCsvImportsTheSeededNamePoolAndRejectsUnknownKinds()
+		{
+			string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+			string sourcePath = Path.Combine(projectRoot, "GameData", "employee_names.csv");
+			string[] lines = File.ReadAllLines(sourcePath);
+			EmployeeNameContentData[] names = ContentDefinitionsImporter.ParseEmployeeNames(string.Join("\n", lines));
+
+			Assert.That(names.Length, Is.EqualTo(lines.Length - 1));
+			Assert.That(names.Any(item => item.NameKind == "given"), Is.True);
+			Assert.That(names.Any(item => item.NameKind == "family"), Is.True);
+
+			string invalidKind = string.Join("\n", new[] { lines[0], lines[1].Replace(",given", ",nickname") }
+				.Concat(lines.Skip(2)));
+			ContentValidationException exception = Assert.Throws<ContentValidationException>(() =>
+				ContentDefinitionsImporter.ParseEmployeeNames(invalidKind, "employee_names.fixture.csv"));
+			Assert.That(exception.Message, Does.Contain("employee_names.fixture.csv:2: unknown name_kind value 'nickname'"));
+		}
+
+		[Test]
+		public void SeededEmployeesAndCandidatesUseImportedNamesAndAvatarIds()
+		{
+			ContentRegistry registry = ContentDefinitionsAsset.LoadRegistry();
+			CompanyBalance balance = new(registry);
+			CompanyState first = CompanySimulation.Create(100, 42, balance);
+			CompanyState second = CompanySimulation.Create(100, 42, balance);
+			HashSet<string> givenNames = new(registry.EmployeeNames.Where(item => item.NameKind == "given")
+				.Select(item => item.Name), StringComparer.Ordinal);
+			HashSet<string> familyNames = new(registry.EmployeeNames.Where(item => item.NameKind == "family")
+				.Select(item => item.Name), StringComparer.Ordinal);
+
+			foreach ((string Name, string AvatarId) person in first.Employees.Select(item => (item.Name, item.AvatarId))
+				.Concat(first.Candidates.Select(item => (item.Name, item.AvatarId))))
+			{
+				string[] parts = person.Name.Split(' ');
+				Assert.That(parts.Length, Is.GreaterThanOrEqualTo(2));
+				Assert.That(givenNames.Contains(parts[0]), Is.True);
+				Assert.That(familyNames.Contains(parts[1]), Is.True);
+				Assert.That(person.AvatarId, Does.StartWith("avatar_"));
+			}
+
+			Assert.That(first.Candidates.Select(item => (item.Id, item.Name, item.AvatarId, item.DefinitionId, item.Skill, item.Salary)),
+				Is.EqualTo(second.Candidates.Select(item => (item.Id, item.Name, item.AvatarId, item.DefinitionId, item.Skill, item.Salary))));
 		}
 
 		[Test]
@@ -118,6 +395,12 @@ namespace RD.Corporation.Tests
 			ContentValidationException enumException = Assert.Throws<ContentValidationException>(() =>
 				ContentDefinitionsImporter.ParseFurnitureCsv(invalidEnum, "furniture.fixture.csv"));
 			Assert.That(enumException.Message, Does.Contain("furniture.fixture.csv:2: unknown approach_side value 'east'"));
+
+			string invalidCategory = string.Join("\n", new[] { lines[0] }.Concat(lines.Skip(1)
+				.Select(line => line.Replace(",work", ",unlisted"))));
+			ContentValidationException categoryException = Assert.Throws<ContentValidationException>(() =>
+				ContentDefinitionsImporter.ParseFurnitureCsv(invalidCategory, "furniture.fixture.csv"));
+			Assert.That(categoryException.Message, Does.Contain("furniture.fixture.csv:2: unknown category value 'unlisted'"));
 		}
 
 		[Test]
@@ -142,12 +425,18 @@ namespace RD.Corporation.Tests
 		}
 
 		[Test]
-		public void CompanySavePayloadDoesNotContainPresentationPrefabReferences()
+		public void CompanySavePayloadPersistsFurnitureIdsWithoutPresentationPrefabReferences()
 		{
-			CompanyState state = CompanySimulation.Create(100, 42);
+			ContentRegistry registry = ContentDefinitionsAsset.LoadRegistry();
+			CompanyBalance balance = new(registry);
+			CompanyState state = CompanySimulation.Create(100, 42, balance);
 			string json = JsonUtility.ToJson(CompanyStateDto.FromState(state));
+			CompanyStateDto restoredDto = JsonUtility.FromJson<CompanyStateDto>(json);
+			CompanyState restored = restoredDto.ToState();
 
 			Assert.That(json.ToLowerInvariant(), Does.Not.Contain("prefab"));
+			Assert.That(restored.Furniture.Select(item => item.DefinitionId),
+				Is.EqualTo(state.Furniture.Select(item => item.DefinitionId)));
 		}
 
 		private static ContentDefinitionsAsset CreateValidationAsset(OfficeContentData[] offices)
@@ -160,7 +449,12 @@ namespace RD.Corporation.Tests
 				new[] { new StartingFurnitureContentData { InstanceId = 1 } },
 				new[] { new StartingEmployeeContentData { InstanceId = 1 } },
 				new[] { new WorkPackageContentData { Id = "design" } },
-				new[] { new BalanceContentData { Id = "start_cash" } }
+				new[] { new BalanceContentData { Id = "start_cash" } },
+				new[]
+				{
+					new EmployeeNameContentData { Id = "given_001", Name = "Alex", NameKind = "given" },
+					new EmployeeNameContentData { Id = "family_001", Name = "Chen", NameKind = "family" }
+				}
 			);
 
 			return asset;

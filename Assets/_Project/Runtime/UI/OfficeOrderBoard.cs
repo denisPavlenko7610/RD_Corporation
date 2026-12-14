@@ -377,7 +377,7 @@ namespace RD.Corporation
 			card.Destination = reason switch
 			{
 				BlockReason.QaStand => "build",
-				BlockReason.NoWorker => "team",
+				BlockReason.NoWorker or BlockReason.NoDesk => "team",
 				_ => null
 			};
 			card.NextAction.style.display = card.Destination == null ? DisplayStyle.None : DisplayStyle.Flex;

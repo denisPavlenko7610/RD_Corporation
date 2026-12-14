@@ -18,7 +18,10 @@ namespace RD.Corporation
 		Training,
 		Expansion,
 		EventReward,
-		Community
+		Community,
+		FurnitureUndo,
+		OfficeMove,
+		DismissalCompensation
 	}
 
 	[Serializable]

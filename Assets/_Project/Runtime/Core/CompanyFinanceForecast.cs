@@ -113,7 +113,7 @@ namespace RD.Corporation
 				if (employee == null || !EmployeeCatalog.IsKnown(employee.DefinitionId))
 					throw new InvalidOperationException("The employee roster is invalid for a finance forecast.");
 
-				monthlyPayroll = checked(monthlyPayroll + simulation.MonthlySalary(employee.DefinitionId));
+				monthlyPayroll = checked(monthlyPayroll + simulation.MonthlySalary(employee));
 			}
 
 			List<long> monthlyReceipts = new();

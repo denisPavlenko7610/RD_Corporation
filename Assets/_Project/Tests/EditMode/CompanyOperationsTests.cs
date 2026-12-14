@@ -47,6 +47,125 @@ namespace RD.Corporation.Tests
 		}
 
 		[Test]
+		public void CandidateHireChargesTheFeeOnceAndUsesAFreeDesk()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(state);
+			state.Chapter = CampaignChapter.ProductStudio;
+			Assert.That(simulation.Build(FurnitureKind.Desk, 5, 4, 0), Is.True);
+			EmployeeCandidateState candidate = state.Candidates[0];
+			long cashBeforeHire = state.Finance.Cash;
+
+			CommandResult hire = simulation.ExecuteCommand(new HireCandidateCommand(candidate.Id));
+
+			Assert.That(hire.Succeeded, Is.True);
+			EmployeeState employee = state.Employees.Single(item => item.Name == candidate.Name);
+			Assert.That(state.Employees.Where(item => item.Id != employee.Id).All(item => item.DeskId != employee.DeskId),
+				Is.True);
+			Assert.That(state.Finance.Cash, Is.EqualTo(cashBeforeHire - candidate.Fee));
+			Assert.That(state.Finance.Transactions.Count(item => item.Reason == CashReason.Hire), Is.EqualTo(1));
+			Assert.That(state.Finance.Transactions.Single(item => item.Reason == CashReason.Hire).Amount,
+				Is.EqualTo(-candidate.Fee));
+			Assert.That(state.Candidates.Any(item => item.Id == candidate.Id), Is.False);
+
+			CommandResult duplicateHire = simulation.ExecuteCommand(new HireCandidateCommand(candidate.Id));
+			Assert.That(duplicateHire.Succeeded, Is.False);
+			Assert.That(state.Finance.Cash, Is.EqualTo(cashBeforeHire - candidate.Fee));
+			Assert.That(state.Finance.Transactions.Count(item => item.Reason == CashReason.Hire), Is.EqualTo(1));
+
+			EmployeeCandidateState nextCandidate = state.Candidates.First();
+			CommandResult noFreeDesk = simulation.ExecuteCommand(new HireCandidateCommand(nextCandidate.Id));
+			Assert.That(noFreeDesk.Succeeded, Is.False);
+			Assert.That(noFreeDesk.ErrorCode, Is.EqualTo("office.no_free_desk"));
+			Assert.That(state.Finance.Cash, Is.EqualTo(cashBeforeHire - candidate.Fee));
+			simulation.Advance(CompanySimulation.PeriodSeconds);
+			Assert.That(state.Finance.Transactions.Single(item => item.Reason == CashReason.Payroll).Amount,
+				Is.EqualTo(-(state.Employees.Sum(item => simulation.MonthlySalary(item)))));
+		}
+
+		[Test]
+		public void DeskAssignmentRejectsMissingAndOccupiedDesksWithoutMutation()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(state);
+			EmployeeState worker = state.Employees[0];
+			EmployeeState otherWorker = state.Employees[1];
+			int originalDeskId = worker.DeskId;
+			FurnitureState occupiedDesk = state.Furniture.Single(item => item.Id == otherWorker.DeskId);
+
+			CommandResult missingDesk = simulation.ExecuteCommand(new ChangeEmployeeDeskCommand(worker.Id, 999));
+			CommandResult occupiedDeskAssignment = simulation.ExecuteCommand(
+				new ChangeEmployeeDeskCommand(worker.Id, otherWorker.DeskId));
+			FurnitureKind originalKind = occupiedDesk.Kind;
+			occupiedDesk.Kind = FurnitureKind.Partition;
+			CommandResult nonDeskFurniture = simulation.ExecuteCommand(new ChangeEmployeeDeskCommand(worker.Id, occupiedDesk.Id));
+			occupiedDesk.Kind = originalKind;
+
+			Assert.That(missingDesk.Succeeded, Is.False);
+			Assert.That(missingDesk.ErrorCode, Is.EqualTo("office.desk_not_found"));
+			Assert.That(occupiedDeskAssignment.Succeeded, Is.False);
+			Assert.That(occupiedDeskAssignment.ErrorCode, Is.EqualTo("office.desk_occupied"));
+			Assert.That(nonDeskFurniture.Succeeded, Is.False);
+			Assert.That(nonDeskFurniture.ErrorCode, Is.EqualTo("office.desk_not_found"));
+			Assert.That(worker.DeskId, Is.EqualTo(originalDeskId));
+			Assert.That(otherWorker.DeskId, Is.Not.EqualTo(worker.DeskId));
+		}
+
+		[Test]
+		public void DismissalPaysOneMonthlySalaryAndReleasesWorkAndDesk()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(state);
+			EmployeeState dismissed = state.Employees[0];
+			EmployeeState retained = state.Employees[1];
+			OrderState order = state.Orders.Single(item => item.Id == 1);
+			Assert.That(simulation.ExecuteCommand(new AcceptOrderCommand(order.Id)).Succeeded, Is.True);
+			Assert.That(simulation.ExecuteCommand(new AssignEmployeeCommand(dismissed.Id, order.Id)).Succeeded, Is.True);
+			long compensation = simulation.MonthlySalary(dismissed);
+			long cashBeforeDismissal = state.Finance.Cash;
+			int remainingWork = order.RemainingWork;
+
+			CommandResult dismissal = simulation.ExecuteCommand(new DismissEmployeeCommand(dismissed.Id));
+
+			Assert.That(dismissal.Succeeded, Is.True);
+			Assert.That(state.Employees.Any(item => item.Id == dismissed.Id), Is.False);
+			Assert.That(state.Finance.Cash, Is.EqualTo(cashBeforeDismissal - compensation));
+			FinanceTransaction compensationEntry = state.Finance.Transactions.Single(item =>
+				item.Reason == CashReason.DismissalCompensation);
+			Assert.That(compensationEntry.Amount, Is.EqualTo(-compensation));
+			Assert.That(order.Active, Is.True);
+			Assert.That(order.RemainingWork, Is.EqualTo(remainingWork));
+			Assert.That(simulation.ExecuteCommand(new AssignEmployeeCommand(retained.Id, order.Id)).Succeeded, Is.True);
+			Assert.That(simulation.ExecuteCommand(new ChangeEmployeeDeskCommand(retained.Id, dismissed.DeskId)).Succeeded, Is.True);
+
+			Assert.That(simulation.ExecuteCommand(new DismissEmployeeCommand(dismissed.Id)).Succeeded, Is.False);
+			Assert.That(state.Finance.Transactions.Last().Amount, Is.EqualTo(-compensation));
+			simulation.Advance(CompanySimulation.PeriodSeconds);
+			Assert.That(state.Finance.Transactions.Single(item => item.Reason == CashReason.Payroll).Amount,
+				Is.EqualTo(-simulation.MonthlySalary(retained)));
+			Assert.That(FinanceSystem.IsValid(state.Finance), Is.True);
+		}
+
+		[Test]
+		public void UnfundedDismissalCompensationUsesDebtWithoutNegativeCash()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			FinanceSystem.Initialize(state.Finance, 100);
+			CompanySimulation simulation = new(state);
+			EmployeeState dismissed = state.Employees[0];
+			long compensation = simulation.MonthlySalary(dismissed);
+
+			CommandResult dismissal = simulation.ExecuteCommand(new DismissEmployeeCommand(dismissed.Id));
+
+			Assert.That(dismissal.Succeeded, Is.True);
+			Assert.That(state.Finance.Cash, Is.Zero);
+			Assert.That(state.Finance.Debt, Is.EqualTo(compensation - 100));
+			Assert.That(state.Finance.Transactions.Single(item => item.Reason == CashReason.DismissalCompensation).Amount,
+				Is.EqualTo(-100));
+			Assert.That(FinanceSystem.IsValid(state.Finance), Is.True);
+		}
+
+		[Test]
 		public void AnnexRequiresMoneyAndReputationAndUsesTheDoorway()
 		{
 			CompanyState state = CompanySimulation.Create(1000, 42);

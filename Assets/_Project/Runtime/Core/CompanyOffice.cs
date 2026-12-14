@@ -12,7 +12,12 @@ namespace RD.Corporation
 		public static void Upgrade(CompanyState state, RescueRules rescueRules)
 			=> Upgrade(state, rescueRules, null);
 
-		public static void Upgrade(CompanyState state, RescueRules rescueRules, CompanyBalance balance)
+		public static void Upgrade(
+			CompanyState state,
+			RescueRules rescueRules,
+			CompanyBalance balance,
+			OfficeGridDefinition officeGrid = null
+		)
 		{
 			if (state == null)
 				throw new ArgumentNullException(nameof(state));
@@ -24,14 +29,18 @@ namespace RD.Corporation
 			if (state.Schema == FinanceSchema)
 			{
 				FinanceSystem.RebucketPeriods(state.Finance, balance?.SettlementPeriodSeconds ?? PeriodSeconds);
-				new CompanySimulation(state, rescueRules, balance).UpgradeRescueState();
+				state.RandomCursors ??= new List<RandomStreamCursor>();
+				EmployeeCatalog.UpgradePeople(state, balance);
+				new CompanySimulation(state, rescueRules, balance, officeGrid).UpgradeRescueState();
 				state.Schema = Schema;
 				return;
 			}
 
 			if (state.Schema == Schema - 1)
 			{
-				new CompanySimulation(state, rescueRules, balance).UpgradeRescueState();
+				state.RandomCursors ??= new List<RandomStreamCursor>();
+				EmployeeCatalog.UpgradePeople(state, balance);
+				new CompanySimulation(state, rescueRules, balance, officeGrid).UpgradeRescueState();
 				state.Schema = Schema;
 				return;
 			}
@@ -41,19 +50,22 @@ namespace RD.Corporation
 			{
 				state.RandomCursors ??= new List<RandomStreamCursor>();
 				UpgradeEmployeeIds(state);
-				new CompanySimulation(state, rescueRules, balance).UpgradeRescueState();
+				EmployeeCatalog.UpgradePeople(state, balance);
+				new CompanySimulation(state, rescueRules, balance, officeGrid).UpgradeRescueState();
 				state.Schema = Schema;
 				return;
 			}
 
 			if (state.Schema is not (1 or 2 or 3))
 			{
-				new CompanySimulation(state, rescueRules, balance).UpgradeRescueState();
+				state.RandomCursors ??= new List<RandomStreamCursor>();
+				EmployeeCatalog.UpgradePeople(state, balance);
+				new CompanySimulation(state, rescueRules, balance, officeGrid).UpgradeRescueState();
 				state.Schema = Schema;
 				return;
 			}
 
-			CompanySimulation simulation = new(state, rescueRules, balance);
+			CompanySimulation simulation = new(state, rescueRules, balance, officeGrid);
 			if (state.Schema == 1)
 			{
 				simulation.InitializeOffice(state.HasQaStand);
@@ -80,6 +92,7 @@ namespace RD.Corporation
 
 			state.RandomCursors ??= new List<RandomStreamCursor>();
 			UpgradeEmployeeIds(state);
+			EmployeeCatalog.UpgradePeople(state, balance);
 			simulation.UpgradeCampaign();
 			simulation.UpgradeRescueState();
 
@@ -130,10 +143,11 @@ namespace RD.Corporation
 		{
 			_state.NextFurnitureId = 3;
 			_state.NextEmployeeId = 3;
+			_state.StoredFurniture = new List<FurnitureState>();
 			_state.Furniture = new List<FurnitureState>
 			{
-				new() { Id = 1, Kind = FurnitureKind.Desk, X = 1, Z = 4 },
-				new() { Id = 2, Kind = FurnitureKind.Desk, X = 3, Z = 4 }
+				new() { Id = 1, Kind = FurnitureKind.Desk, DefinitionId = _balance?.FurnitureId(FurnitureKind.Desk), X = 1, Z = 4 },
+				new() { Id = 2, Kind = FurnitureKind.Desk, DefinitionId = _balance?.FurnitureId(FurnitureKind.Desk), X = 3, Z = 4 }
 			};
 			_state.Employees = new List<EmployeeState>
 			{
@@ -145,7 +159,8 @@ namespace RD.Corporation
 				_state.Furniture.Add(
 					new FurnitureState
 					{
-						Id = _state.NextFurnitureId++, Kind = FurnitureKind.QaStand, X = 7, Z = 2,
+						Id = _state.NextFurnitureId++, Kind = FurnitureKind.QaStand,
+						DefinitionId = _balance?.FurnitureId(FurnitureKind.QaStand), X = 7, Z = 2,
 						PaidPrice = QaStandCost
 					}
 				);
@@ -156,35 +171,367 @@ namespace RD.Corporation
 			if (!Enum.IsDefined(typeof(FurnitureKind), kind))
 				return PlacementIssue.Outside;
 
-			if (moveId == 0 && !DistrictUnlocked(OfficeGrid.FurnitureDistrict(kind), _state.Chapter))
-				return PlacementIssue.Locked;
-
-			if (moveId != 0 && !_state.Furniture.Any(item => item.Id == moveId && item.Kind == kind))
+			FurnitureState item = moveId == 0
+				? new FurnitureState { Kind = kind, DefinitionId = _balance?.FurnitureId(kind) }
+				: _state.Furniture.Find(value => value.Id == moveId && value.Kind == kind);
+			if (item == null)
 				return PlacementIssue.MissingItem;
 
-			List<FurnitureState> plan = _state.Furniture.Where(item => item.Id != moveId).ToList();
-			plan.Add(new FurnitureState { Id = moveId, Kind = kind, X = x, Z = z, Rotation = rotation });
-			PlacementIssue issue = OfficeGrid.Validate(plan, _state.Expanded);
-			return issue == PlacementIssue.Valid && moveId == 0 && !FinanceSystem.CanSpend(_state.Finance, FurniturePrice(kind))
+			return PreviewPlacement(item, x, z, rotation, moveId == 0, moveId, checkCost: moveId == 0);
+		}
+
+		public OfficeRelocationDraft CreateOfficeRelocationDraft(string targetOfficeId, long expectedRevision = 0)
+		{
+			if (_balance == null || _officeGrid.IsLegacyAndroid)
+				throw new InvalidOperationException("Office relocation requires a catalog-backed office.");
+
+			IEnumerable<OfficeRelocationFurniture> furniture = _state.Furniture
+				.Select(item => new OfficeRelocationFurniture(item.Id, true, item.X, item.Z, item.Rotation))
+				.Concat(_state.StoredFurniture.Select(item =>
+					new OfficeRelocationFurniture(item.Id, false, item.X, item.Z, item.Rotation)));
+			return new OfficeRelocationDraft(targetOfficeId, expectedRevision, furniture);
+		}
+
+		public OfficeRelocationPreview PreviewOfficeRelocation(OfficeRelocationDraft draft)
+		{
+			if (_balance == null || _officeGrid.IsLegacyAndroid)
+				return RelocationPreview(false, "office.relocation_unavailable");
+
+			if (draft == null || string.IsNullOrWhiteSpace(draft.TargetOfficeId) ||
+				!_balance.Content.TryGetOffice(draft.TargetOfficeId, out OfficeContentDefinition target))
+				return RelocationPreview(false, "office.unknown", draft: draft);
+
+			if (string.Equals(_state.OfficeId, target.Id, StringComparison.Ordinal))
+				return RelocationPreview(false, "office.already_selected", target, draft: draft);
+
+			if (!IsOfficeUnlocked(target))
+				return RelocationPreview(false, "office.locked", target, draft: draft);
+
+			if (!TryBuildRelocationFurniture(draft, out List<FurnitureState> placed, out _, out PlacementIssue issue))
+				return RelocationPreview(false, "office.relocation_layout_invalid", target, issue, draft, placed);
+
+			if (_state.Employees.Count > target.Capacity)
+				return RelocationPreview(false, "office.capacity_exceeded", target, draft: draft, placed: placed);
+
+			OfficeGridDefinition targetGrid = new(target);
+			if (!HasPowerCapacity(placed, targetGrid))
+				return RelocationPreview(false, "office.insufficient_power", target,
+					PlacementIssue.InsufficientPower, draft, placed);
+
+			if (!FinanceSystem.CanSpend(_state.Finance, target.MoveCost))
+				return RelocationPreview(false, "company.insufficient_funds", target,
+					PlacementIssue.Unaffordable, draft, placed);
+
+			return RelocationPreview(true, null, target, draft: draft, placed: placed);
+		}
+
+		internal CommandResult RelocateOfficeForCommand(OfficeRelocationDraft draft)
+		{
+			OfficeRelocationPreview preview = PreviewOfficeRelocation(draft);
+			if (!preview.IsValid)
+				return CommandResult.Rejected(preview.ErrorCode);
+
+			_balance.Content.TryGetOffice(draft.TargetOfficeId, out OfficeContentDefinition target);
+			if (!TryBuildRelocationFurniture(draft, out List<FurnitureState> placed,
+				out List<FurnitureState> stored, out _))
+				return CommandResult.Rejected("office.relocation_layout_invalid");
+
+			Spend(target.MoveCost, CashReason.OfficeMove);
+			_state.OfficeId = target.Id;
+			_state.Furniture = placed;
+			_state.StoredFurniture = stored;
+			_state.HasQaStand = placed.Any(item => item.Kind == FurnitureKind.QaStand);
+			_state.FurnitureUndo = null;
+			_officeGrid = new OfficeGridDefinition(target);
+			RefreshRescueOffer();
+			return CommandResult.Success();
+		}
+
+		private bool IsOfficeUnlocked(OfficeContentDefinition office) =>
+			_state.Reputation >= office.MinimumReputation && IsMinimumEraUnlocked(office.MinimumEraId);
+
+		private bool IsMinimumEraUnlocked(string minimumEraId) => minimumEraId switch
+			{
+				"indie" => true,
+				"professional" => _state.Chapter >= CampaignChapter.ProductStudio,
+				"ai" => _state.Chapter >= CampaignChapter.DistrictPlatform,
+				"hybrid" => _state.Chapter >= CampaignChapter.Complete,
+				_ => false
+			};
+
+		private bool TryBuildRelocationFurniture(
+			OfficeRelocationDraft draft,
+			out List<FurnitureState> placed,
+			out List<FurnitureState> stored,
+			out PlacementIssue issue
+		)
+		{
+			placed = new List<FurnitureState>();
+			stored = new List<FurnitureState>();
+			issue = PlacementIssue.UnknownDefinition;
+			Dictionary<int, FurnitureState> property = new();
+			foreach (FurnitureState item in _state.Furniture.Concat(_state.StoredFurniture))
+				if (item == null || item.Id <= 0 || !property.TryAdd(item.Id, item))
+					return false;
+
+			if (draft.Items.Count != property.Count)
+				return false;
+
+			HashSet<int> seen = new();
+			foreach (OfficeRelocationFurniture item in draft.Items)
+			{
+				if (item == null || !seen.Add(item.FurnitureId) || !property.TryGetValue(item.FurnitureId, out FurnitureState source))
+					return false;
+
+				FurnitureState copy = CopyFurniture(source);
+				if (item.IsPlaced)
+				{
+					copy.X = item.X;
+					copy.Z = item.Z;
+					copy.Rotation = item.Rotation;
+					placed.Add(copy);
+				}
+				else
+					stored.Add(copy);
+			}
+
+			if (seen.Count != property.Count)
+				return false;
+
+			issue = OfficeGrid.Validate(placed, new OfficeGridDefinition(_balance.GetOffice(draft.TargetOfficeId)), _balance.Content);
+			return issue == PlacementIssue.Valid;
+		}
+
+		private OfficeRelocationPreview RelocationPreview(
+			bool isValid,
+			string errorCode,
+			OfficeContentDefinition target = null,
+			PlacementIssue issue = PlacementIssue.Valid,
+			OfficeRelocationDraft draft = null,
+			IReadOnlyList<FurnitureState> placed = null
+		)
+		{
+			IReadOnlyList<FurnitureState> placement = placed ?? _state.Furniture;
+			int placedCount = draft == null ? placement.Count : draft.Items.Count(item => item.IsPlaced);
+			int inventoryCount = draft == null ? _state.StoredFurniture.Count : draft.Items.Count(item => !item.IsPlaced);
+			int[] employeesWithoutDesk = _state.Employees
+				.Where(worker => !placement.Any(item => item.Id == worker.DeskId && OfficeGrid.IsWorkplace(item.Kind)))
+				.Select(worker => worker.Id)
+				.ToArray();
+			long powerDraw = _balance == null ? 0 : GetFurniturePowerDraw(placement);
+			string actionTarget = RelocationActionTarget(errorCode);
+			if (actionTarget == null && employeesWithoutDesk.Length > 0)
+				actionTarget = "team";
+
+			return new OfficeRelocationPreview(
+				isValid,
+				errorCode,
+				target?.MoveCost ?? 0,
+				MonthlyRentCost,
+				target?.MonthlyCost ?? 0,
+				_state.Employees.Count,
+				target?.Capacity ?? 0,
+				issue,
+				OfficeCapacity,
+				OfficePowerCapacity,
+				placedCount,
+				inventoryCount,
+				powerDraw,
+				target?.PowerCapacity ?? 0,
+				actionTarget,
+				_state.OfficeId,
+				target?.Id ?? draft?.TargetOfficeId,
+				employeesWithoutDesk
+			);
+		}
+
+		private long GetFurniturePowerDraw(IReadOnlyList<FurnitureState> layout)
+		{
+			long powerDraw = 0;
+			foreach (FurnitureState item in layout)
+			{
+				if (!_balance.Content.TryGetFurniture(item.DefinitionId, out FurnitureContentDefinition definition))
+					return -1;
+
+				powerDraw = checked(powerDraw + definition.PowerDraw);
+			}
+
+			return powerDraw;
+		}
+
+		private static string RelocationActionTarget(string errorCode) => errorCode switch
+		{
+			"office.unknown" or "office.already_selected" or "office.relocation_unavailable" => "office",
+			"office.locked" => "office",
+			"office.capacity_exceeded" => "team",
+			"company.insufficient_funds" => "finance",
+			"office.relocation_layout_invalid" or "office.insufficient_power" => "build",
+			_ => null
+		};
+
+		private bool HasInstalledDesk(EmployeeState worker) => worker != null &&
+			_state.Furniture.Any(item => item.Id == worker.DeskId && OfficeGrid.IsWorkplace(item.Kind));
+
+		public PlacementIssue PreviewStoredPlacement(int id, int x, int z, int rotation)
+		{
+			FurnitureState item = _state.StoredFurniture.Find(value => value.Id == id);
+			return item == null
+				? PlacementIssue.MissingItem
+				: PreviewPlacement(item, x, z, rotation, false, 0, checkCost: false);
+		}
+
+		private PlacementIssue PreviewPlacement(
+			FurnitureState item,
+			int x,
+			int z,
+			int rotation,
+			bool checkUnlock,
+			int moveId,
+			bool checkCost
+		)
+		{
+			if (!UsesFurnitureDefinitions && !OfficeGrid.IsLegacyKind(item.Kind))
+				return PlacementIssue.UnknownDefinition;
+
+			if (checkUnlock)
+			{
+				if (_officeGrid.IsLegacyAndroid && !DistrictUnlocked(OfficeGrid.FurnitureDistrict(item.Kind), _state.Chapter))
+					return PlacementIssue.Locked;
+
+				if (!_officeGrid.IsLegacyAndroid && _balance != null)
+				{
+					if (!_balance.TryGetFurniture(item.Kind, out FurnitureContentDefinition definition))
+						return PlacementIssue.UnknownDefinition;
+
+					if (!IsFurnitureEraUnlocked(definition))
+						return PlacementIssue.Locked;
+				}
+			}
+
+			List<FurnitureState> plan = _state.Furniture.Where(value => value.Id != moveId).ToList();
+			FurnitureState candidate = CopyFurniture(item);
+			candidate.X = x;
+			candidate.Z = z;
+			candidate.Rotation = rotation;
+			plan.Add(candidate);
+			PlacementIssue issue = _officeGrid.IsLegacyAndroid
+				? OfficeGrid.Validate(plan, _state.Expanded)
+				: _balance == null
+					? OfficeGrid.Validate(plan, _officeGrid)
+					: OfficeGrid.Validate(plan, _officeGrid, _balance.Content);
+
+			if (issue != PlacementIssue.Valid)
+				return issue;
+
+			if (!_officeGrid.IsLegacyAndroid && _balance != null && !HasPowerCapacity(plan))
+				return PlacementIssue.InsufficientPower;
+
+			return checkCost && !FinanceSystem.CanSpend(_state.Finance, FurniturePrice(item.Kind))
 				? PlacementIssue.Unaffordable
-				: issue;
+				: PlacementIssue.Valid;
+		}
+
+		public bool UsesFurnitureDefinitions => _balance != null && !_officeGrid.IsLegacyAndroid;
+
+		// The definition that placement validation uses for this kind, or null on the catalog-less legacy path.
+		public FurnitureContentDefinition FurnitureDefinition(FurnitureKind kind) =>
+			UsesFurnitureDefinitions && _balance.TryGetFurniture(kind, out FurnitureContentDefinition definition)
+				? definition
+				: null;
+
+		public IReadOnlyList<FurnitureEffectContentDefinition> FurnitureEffects(FurnitureKind kind)
+		{
+			FurnitureContentDefinition definition = FurnitureDefinition(kind);
+			if (definition == null)
+				return Array.Empty<FurnitureEffectContentDefinition>();
+
+			return _balance.Content.FurnitureEffects.Where(effect => effect.FurnitureId == definition.Id).ToArray();
+		}
+
+		// Mirrors the unlock check of PreviewPlacement so the catalog never offers an item the command rejects as locked.
+		public bool FurnitureAvailable(FurnitureKind kind)
+		{
+			if (!UsesFurnitureDefinitions)
+				return OfficeGrid.IsLegacyKind(kind) && DistrictUnlocked(OfficeGrid.FurnitureDistrict(kind), _state.Chapter);
+
+			FurnitureContentDefinition definition = FurnitureDefinition(kind);
+			return definition != null && IsFurnitureEraUnlocked(definition);
+		}
+
+		public (int Width, int Depth, GridCell? Approach) FurnitureFootprint(FurnitureState item) =>
+			OfficeGrid.Footprint(item, item == null ? null : FurnitureDefinition(item.Kind));
+
+		private bool IsFurnitureEraUnlocked(FurnitureContentDefinition definition) =>
+			IsMinimumEraUnlocked(definition.MinimumEraId);
+
+		private bool HasPowerCapacity(IReadOnlyList<FurnitureState> layout)
+			=> HasPowerCapacity(layout, _officeGrid);
+
+		private bool HasPowerCapacity(IReadOnlyList<FurnitureState> layout, OfficeGridDefinition officeGrid)
+		{
+			long powerDraw = 0;
+			foreach (FurnitureState placed in layout)
+			{
+				if (!_balance.Content.TryGetFurniture(placed.DefinitionId, out FurnitureContentDefinition definition))
+					return false;
+
+				powerDraw += definition.PowerDraw;
+				if (powerDraw > officeGrid.PowerCapacity)
+					return false;
+			}
+
+			return true;
 		}
 
 		public bool Build(FurnitureKind kind, int x, int z, int rotation)
 		{
-			if (PreviewPlacement(kind, x, z, rotation) != PlacementIssue.Valid)
+			if (PreviewPlacement(kind, x, z, rotation) != PlacementIssue.Valid ||
+				_state.NextFurnitureId <= 0 || _state.Furniture.Concat(_state.StoredFurniture).Any(item => item.Id >= _state.NextFurnitureId))
 				return false;
 
+			int id = _state.NextFurnitureId;
+			int nextId;
+			try
+			{
+				nextId = checked(id + 1);
+			}
+			catch (OverflowException)
+			{
+				return false;
+			}
+
 			int price = FurniturePrice(kind);
+			FurnitureState placed = new()
+			{
+				Id = id,
+				Kind = kind,
+				DefinitionId = _balance?.FurnitureId(kind),
+				X = x,
+				Z = z,
+				Rotation = rotation,
+				PaidPrice = price
+			};
+
 			Spend(price, CashReason.Equipment);
-			_state.Furniture.Add(
-				new FurnitureState
-				{
-					Id = _state.NextFurnitureId++, Kind = kind, X = x, Z = z, Rotation = rotation, PaidPrice = price
-				}
-			);
+			_state.FurnitureUndo = null;
+			_state.Furniture.Add(placed);
+			_state.NextFurnitureId = nextId;
 			_state.HasQaStand |= kind == FurnitureKind.QaStand;
 			RefreshRescueOffer();
+			return true;
+		}
+
+		internal bool BuildForCommand(FurnitureKind kind, int x, int z, int rotation)
+		{
+			if (!Build(kind, x, z, rotation))
+				return false;
+
+			FurnitureState placed = _state.Furniture[^1];
+			_state.FurnitureUndo = new FurnitureUndoState
+			{
+				Kind = FurnitureUndoKind.Build,
+				After = CopyFurniture(placed)
+			};
 			return true;
 		}
 
@@ -194,23 +541,208 @@ namespace RD.Corporation
 			if (item == null || PreviewPlacement(item.Kind, x, z, rotation, id) != PlacementIssue.Valid)
 				return false;
 
+			_state.FurnitureUndo = null;
 			item.X = x;
 			item.Z = z;
 			item.Rotation = rotation;
 			return true;
 		}
 
-		public bool SellFurniture(int id)
+		internal bool MoveFurnitureForCommand(int id, int x, int z, int rotation)
 		{
 			FurnitureState item = _state.Furniture.Find(value => value.Id == id);
-			if (item == null || _state.Employees.Any(worker => worker.DeskId == id))
+			if (item == null)
 				return false;
 
+			FurnitureState before = CopyFurniture(item);
+			if (!MoveFurniture(id, x, z, rotation))
+				return false;
+
+			_state.FurnitureUndo = new FurnitureUndoState
+			{
+				Kind = FurnitureUndoKind.Move,
+				HasBefore = true,
+				Before = before,
+				After = CopyFurniture(item)
+			};
+			return true;
+		}
+
+		public PlacementIssue StoreFurniture(int id, bool confirmActiveResourceShutdown = false)
+		{
+			FurnitureState item = _state.Furniture.Find(value => value.Id == id);
+			if (item == null)
+				return PlacementIssue.MissingItem;
+
+			PlacementIssue removalIssue = FurnitureRemovalIssue(item, confirmActiveResourceShutdown);
+			if (removalIssue != PlacementIssue.Valid)
+				return removalIssue;
+
+			FurnitureState before = CopyFurniture(item);
+			_state.FurnitureUndo = null;
+			_state.Furniture.Remove(item);
+			_state.StoredFurniture.Add(item);
+			_state.HasQaStand = _state.Furniture.Any(value => value.Kind == FurnitureKind.QaStand);
+			_state.FurnitureUndo = new FurnitureUndoState
+			{
+				Kind = FurnitureUndoKind.Store,
+				HasBefore = true,
+				Before = before,
+				After = CopyFurniture(item)
+			};
+			return PlacementIssue.Valid;
+		}
+
+		public bool PlaceStoredFurniture(int id, int x, int z, int rotation)
+		{
+			FurnitureState item = _state.StoredFurniture.Find(value => value.Id == id);
+			if (item == null || PreviewStoredPlacement(id, x, z, rotation) != PlacementIssue.Valid)
+				return false;
+
+			_state.FurnitureUndo = null;
+			_state.StoredFurniture.Remove(item);
+			item.X = x;
+			item.Z = z;
+			item.Rotation = rotation;
+			_state.Furniture.Add(item);
+			_state.HasQaStand |= item.Kind == FurnitureKind.QaStand;
+			return true;
+		}
+
+		internal bool PlaceStoredFurnitureForCommand(int id, int x, int z, int rotation)
+		{
+			FurnitureState item = _state.StoredFurniture.Find(value => value.Id == id);
+			if (item == null)
+				return false;
+
+			FurnitureState before = CopyFurniture(item);
+			if (!PlaceStoredFurniture(id, x, z, rotation))
+				return false;
+
+			FurnitureState placed = _state.Furniture.Find(value => value.Id == id);
+			_state.FurnitureUndo = new FurnitureUndoState
+			{
+				Kind = FurnitureUndoKind.Place,
+				HasBefore = true,
+				Before = before,
+				After = CopyFurniture(placed)
+			};
+			return true;
+		}
+
+		public bool SellFurniture(int id, bool confirmActiveResourceShutdown = false)
+		{
+			FurnitureState item = _state.Furniture.Find(value => value.Id == id);
+			if (item == null || FurnitureRemovalIssue(item, confirmActiveResourceShutdown) != PlacementIssue.Valid)
+				return false;
+
+			int saleValue = FurnitureSaleValue(item.PaidPrice);
+			if (!FinanceSystem.CanReceive(_state.Finance, saleValue, CashReason.FurnitureSale, 0, _state.GameSeconds,
+				SettlementPeriodSeconds, DebtRepaymentBasisPoints))
+				return false;
+
+			Receive(saleValue, CashReason.FurnitureSale, 0);
+			_state.FurnitureUndo = null;
 			_state.Furniture.Remove(item);
 			_state.HasQaStand = _state.Furniture.Any(value => value.Kind == FurnitureKind.QaStand);
-			Receive(FurnitureSaleValue(item.PaidPrice), CashReason.FurnitureSale, 0);
 			RefreshRescueOffer();
 			return true;
+		}
+
+		internal bool UndoFurniture()
+		{
+			FurnitureUndoState undo = _state.FurnitureUndo;
+			if (undo == null || !Enum.IsDefined(typeof(FurnitureUndoKind), undo.Kind) || undo.After == null)
+				return false;
+
+			FurnitureState current = undo.Kind == FurnitureUndoKind.Store
+				? _state.StoredFurniture.Find(value => value.Id == undo.After.Id)
+				: _state.Furniture.Find(value => value.Id == undo.After.Id);
+			if (current == null || !SameFurniture(current, undo.After))
+				return false;
+
+			switch (undo.Kind)
+			{
+				case FurnitureUndoKind.Build:
+					int refund = current.PaidPrice;
+					if (!FinanceSystem.CanReceive(_state.Finance, refund, CashReason.FurnitureUndo, 0, _state.GameSeconds,
+						SettlementPeriodSeconds, debtRepaymentBasisPoints: 0))
+						return false;
+
+					FinanceSystem.Receive(_state.Finance, refund, CashReason.FurnitureUndo, 0, _state.GameSeconds,
+						SettlementPeriodSeconds, debtRepaymentBasisPoints: 0);
+					_state.Furniture.Remove(current);
+					_state.HasQaStand = _state.Furniture.Any(value => value.Kind == FurnitureKind.QaStand);
+					break;
+				case FurnitureUndoKind.Move:
+					if (undo.Before == null || PreviewPlacement(undo.Before.Kind, undo.Before.X, undo.Before.Z,
+						undo.Before.Rotation, undo.Before.Id) != PlacementIssue.Valid)
+						return false;
+
+					RestoreFurniture(current, undo.Before);
+					break;
+				case FurnitureUndoKind.Store:
+					if (undo.Before == null || PreviewStoredPlacement(current.Id, undo.Before.X, undo.Before.Z,
+						undo.Before.Rotation) != PlacementIssue.Valid)
+						return false;
+
+					_state.StoredFurniture.Remove(current);
+					RestoreFurniture(current, undo.Before);
+					_state.Furniture.Add(current);
+					_state.HasQaStand |= current.Kind == FurnitureKind.QaStand;
+					break;
+				case FurnitureUndoKind.Place:
+					if (FurnitureRemovalIssue(current) != PlacementIssue.Valid)
+						return false;
+
+					_state.Furniture.Remove(current);
+					RestoreFurniture(current, undo.Before);
+					_state.StoredFurniture.Add(current);
+					_state.HasQaStand = _state.Furniture.Any(value => value.Kind == FurnitureKind.QaStand);
+					break;
+				default:
+					return false;
+			}
+
+			_state.FurnitureUndo = null;
+			return true;
+		}
+
+		private PlacementIssue FurnitureRemovalIssue(FurnitureState item, bool confirmActiveResourceShutdown = false)
+		{
+			if (_state.Employees.Any(worker => worker.DeskId == item.Id))
+				return PlacementIssue.AssignedDesk;
+
+			if (item.Kind == FurnitureKind.QaStand && _state.Furniture.Count(value => value.Kind == FurnitureKind.QaStand) == 1 &&
+				_state.Orders.Any(order => order.Active && order.Stage == OrderStage.Verification) && !confirmActiveResourceShutdown)
+				return PlacementIssue.InUse;
+
+			return PlacementIssue.Valid;
+		}
+
+		private static FurnitureState CopyFurniture(FurnitureState item) => new()
+		{
+			Id = item.Id,
+			Kind = item.Kind,
+			DefinitionId = item.DefinitionId,
+			X = item.X,
+			Z = item.Z,
+			Rotation = item.Rotation,
+			PaidPrice = item.PaidPrice
+		};
+
+		private static bool SameFurniture(FurnitureState left, FurnitureState right) => left.Id == right.Id &&
+			left.Kind == right.Kind && left.DefinitionId == right.DefinitionId && left.X == right.X && left.Z == right.Z &&
+			left.Rotation == right.Rotation && left.PaidPrice == right.PaidPrice;
+
+		private static void RestoreFurniture(FurnitureState target, FurnitureState source)
+		{
+			target.Kind = source.Kind;
+			target.DefinitionId = source.DefinitionId;
+			target.X = source.X;
+			target.Z = source.Z;
+			target.Rotation = source.Rotation;
+			target.PaidPrice = source.PaidPrice;
 		}
 
 		public bool Hire(int employeeId)
@@ -220,7 +752,7 @@ namespace RD.Corporation
 
 			EmployeeDefinition candidate = EmployeeCatalog.Get(employeeId);
 			FurnitureState desk = _state.Furniture.Find(item =>
-				item.Kind == FurnitureKind.Desk && !_state.Employees.Any(worker => worker.DeskId == item.Id)
+				OfficeGrid.IsWorkplace(item.Kind) && !_state.Employees.Any(worker => worker.DeskId == item.Id)
 			);
 			int nextEmployeeId;
 			try
@@ -241,23 +773,71 @@ namespace RD.Corporation
 			_state.Employees.Add(new EmployeeState
 			{
 				Id = _state.NextEmployeeId, DefinitionId = employeeId, DeskId = desk.Id,
+				Name = "Employee " + _state.NextEmployeeId,
+				AvatarId = "avatar_" + (_state.NextEmployeeId % 6 + 1),
+				Role = candidate.Role,
+				Skill = candidate.Skill,
+				Salary = candidate.Salary,
 				SupportDuty = candidate.Role == EmployeeRole.SupportSpecialist
 			});
 			_state.NextEmployeeId = nextEmployeeId;
 			return true;
 		}
 
+		public bool HireCandidate(int candidateId)
+		{
+			EmployeeCandidateState candidate = _state.Candidates.Find(item => item.Id == candidateId);
+			FurnitureState desk = _state.Furniture.Find(item =>
+				OfficeGrid.IsWorkplace(item.Kind) && !_state.Employees.Any(worker => worker.DeskId == item.Id)
+			);
+			if (candidate == null || desk == null || !EmployeeCatalog.CanRecruit(candidate.Role, _state.Chapter) ||
+				!FinanceSystem.CanSpend(_state.Finance, candidate.Fee) || _state.NextEmployeeId <= 0 ||
+				_state.Employees.Any(worker => worker.Id >= _state.NextEmployeeId))
+				return false;
+
+			int nextEmployeeId;
+			try
+			{
+				nextEmployeeId = checked(_state.NextEmployeeId + 1);
+			}
+			catch (OverflowException)
+			{
+				return false;
+			}
+
+			Spend(candidate.Fee, CashReason.Hire);
+			_state.Employees.Add(new EmployeeState
+			{
+				Id = _state.NextEmployeeId,
+				DefinitionId = candidate.DefinitionId,
+				DeskId = desk.Id,
+				Name = candidate.Name,
+				AvatarId = candidate.AvatarId,
+				Role = candidate.Role,
+				Skill = candidate.Skill,
+				Salary = candidate.Salary,
+				SupportDuty = candidate.Role == EmployeeRole.SupportSpecialist
+			});
+			_state.NextEmployeeId = nextEmployeeId;
+			_state.Candidates.Remove(candidate);
+			return true;
+		}
+
 		public bool Dismiss(int employeeId)
 		{
 			EmployeeState worker = FindEmployee(employeeId);
-			return worker != null && _state.Employees.Remove(worker);
+			if (worker == null)
+				return false;
+
+			Charge(MonthlySalary(worker), CashReason.DismissalCompensation);
+			return _state.Employees.Remove(worker);
 		}
 
 		public bool Assign(int employeeId, int orderId)
 		{
 			EmployeeState worker = FindEmployee(employeeId);
 			OrderState order = Find(orderId);
-			if (worker == null || (orderId != 0 && (order == null || !order.Active || EmployeeCatalog.Get(worker.DefinitionId).Role == EmployeeRole.SupportSpecialist)))
+			if (worker == null || (orderId != 0 && (order == null || !order.Active || EmployeeCatalog.RoleOf(worker) == EmployeeRole.SupportSpecialist)))
 				return false;
 
 			worker.OrderId = orderId;
@@ -276,7 +856,7 @@ namespace RD.Corporation
 				return false;
 
 			FurnitureState desk = _state.Furniture.Find(item => item.Id == worker.DeskId);
-			Dictionary<(int, int), int> nearby = OfficeGrid.Nearby(desk, _state.Furniture, 2, _state.Expanded);
+			Dictionary<(int, int), int> nearby = Nearby(desk, _state.Furniture, 2);
 			bool mentor = _state.Employees.Any(item =>
 				item.Id != employeeId &&
 				item.TrainingEndsAt == 0 &&
@@ -292,7 +872,7 @@ namespace RD.Corporation
 		{
 			EmployeeState worker = FindEmployee(employeeId);
 			if (worker == null ||
-				!_state.Furniture.Any(item => item.Id == deskId && item.Kind == FurnitureKind.Desk) ||
+				!_state.Furniture.Any(item => item.Id == deskId && OfficeGrid.IsWorkplace(item.Kind)) ||
 				_state.Employees.Any(item => item.Id != employeeId && item.DeskId == deskId))
 				return false;
 
@@ -396,19 +976,19 @@ namespace RD.Corporation
 
 		private IEnumerable<EmployeeState> EligibleWorkers(OrderState order) => _state.Employees.Where(worker =>
 			worker.TrainingEndsAt == 0 && !worker.SupportDuty &&
+			HasInstalledDesk(worker) &&
 			(worker.OrderId == 0 || worker.OrderId == order.Id) &&
-			EmployeeCatalog.RolePercent(EmployeeCatalog.Get(worker.DefinitionId).Role, order.Stage) > 0
+				EmployeeCatalog.RolePercent(EmployeeCatalog.RoleOf(worker), order.Stage, _balance?.Content) > 0
 		);
 
 		private int Rate(EmployeeState worker, OrderStage stage, FurnitureState stand)
 		{
-			EmployeeDefinition definition = EmployeeCatalog.Get(worker.DefinitionId);
 			int baseRate = stage == OrderStage.Development
 				? checked((int)((long)BaseWorkPerWeek * 12500 / 10000))
 				: BaseWorkPerWeek;
 			return baseRate *
 				(75 + 25 * EmployeeCatalog.SkillOf(worker)) *
-				EmployeeCatalog.RolePercent(definition.Role, stage) *
+				EmployeeCatalog.RolePercent(EmployeeCatalog.RoleOf(worker), stage, _balance?.Content) *
 				(100 + WorkplaceBonus(worker, stage, stand, _state.Furniture)) /
 				10000;
 		}
@@ -421,7 +1001,7 @@ namespace RD.Corporation
 			foreach (EmployeeState worker in _state.Employees)
 				for (OrderStage stage = OrderStage.Research; stage <= OrderStage.Verification; stage++)
 				{
-					if (EmployeeCatalog.RolePercent(EmployeeCatalog.Get(worker.DefinitionId).Role, stage) == 0)
+					if (EmployeeCatalog.RolePercent(EmployeeCatalog.RoleOf(worker), stage, _balance?.Content) == 0)
 						continue;
 
 					int delta = BestWorkplaceBonus(worker, stage, layout) -
@@ -438,7 +1018,7 @@ namespace RD.Corporation
 			if (stage != OrderStage.Verification)
 				return WorkplaceBonus(worker, stage, null, layout);
 
-			return layout.Where(item => item.Kind == FurnitureKind.QaStand)
+			return layout.Where(item => item.Kind == FurnitureKind.QaStand && QaSlotCount(item) > 0)
 				.Select(item => WorkplaceBonus(worker, stage, item, layout)).DefaultIfEmpty(0).Max();
 		}
 
@@ -449,24 +1029,47 @@ namespace RD.Corporation
 			List<FurnitureState> layout
 		)
 		{
+			if (_balance != null && !_officeGrid.IsLegacyAndroid)
+			{
+				if (stage != OrderStage.Verification || stand == null || QaSlotCount(stand) == 0)
+					return 0;
+
+				int bonusBasisPoints = 0;
+				foreach (FurnitureEffectContentDefinition effect in _balance.Content.FurnitureEffects)
+					if (effect.FurnitureId == stand.DefinitionId && effect.Kind == FurnitureEffectKind.AdjacencySpeed &&
+						effect.TargetId == "qa_near_dev" && HasNearbyDeveloper(stand, effect.RadiusCells, layout))
+						bonusBasisPoints = Math.Max(bonusBasisPoints, effect.AmountBasisPoints);
+
+				return Math.Min(2500, Math.Max(0, bonusBasisPoints)) / 100;
+			}
+
+			return LegacyWorkplaceBonus(worker, stage, stand, layout);
+		}
+
+		private int LegacyWorkplaceBonus(
+			EmployeeState worker,
+			OrderStage stage,
+			FurnitureState stand,
+			List<FurnitureState> layout
+		)
+		{
 			EmployeeDefinition definition = EmployeeCatalog.Get(worker.DefinitionId);
 			FurnitureState desk = layout.Find(item => item.Id == worker.DeskId);
-			Dictionary<(int, int), int> nearby = OfficeGrid.Nearby(desk, layout, 3, _state.Expanded);
+			Dictionary<(int, int), int> nearby = Nearby(desk, layout, 3);
 			int bonus = layout.Any(item =>
-				(item.Kind is FurnitureKind.Kitchen or FurnitureKind.CoffeeCart) && nearby.ContainsKey(OfficeGrid.Approach(item))
+				(item.Kind is FurnitureKind.Kitchen or FurnitureKind.CoffeeCart) && IsNearby(nearby, item, out _)
 			)
 				? 5
 				: 0;
 			if (stage == OrderStage.Research &&
 				layout.Any(item =>
-					item.Kind == FurnitureKind.MeetingTable && nearby.ContainsKey(OfficeGrid.Approach(item))
+					item.Kind == FurnitureKind.MeetingTable && IsNearby(nearby, item, out _)
 				))
 				bonus += 15;
 
 			if (stand != null &&
-				_state.Employees.Any(item => EmployeeCatalog.Get(item.DefinitionId).Role == EmployeeRole.Developer &&
-					OfficeGrid.Nearby(layout.Find(value => value.Id == item.DeskId), layout, 2, _state.Expanded)
-						.ContainsKey(OfficeGrid.Approach(stand))
+				_state.Employees.Any(item => EmployeeCatalog.RoleOf(item) == EmployeeRole.Programmer &&
+					IsNearby(Nearby(layout.Find(value => value.Id == item.DeskId), layout, 2), stand, out _)
 				))
 				bonus += 10;
 
@@ -476,7 +1079,7 @@ namespace RD.Corporation
 				))
 				bonus += 10;
 
-			if (layout.Any(item => nearby.TryGetValue(OfficeGrid.Approach(item), out int distance) && distance <= 2 &&
+			if (layout.Any(item => IsNearby(nearby, item, out int distance) && distance <= 2 &&
 				((stage == OrderStage.Research && item.Kind == FurnitureKind.PlanningBoard)
 				|| (stage == OrderStage.Development && item.Kind == FurnitureKind.AutomationRack)
 				|| (stage == OrderStage.Verification && item.Kind == FurnitureKind.Archive)
@@ -484,6 +1087,84 @@ namespace RD.Corporation
 				bonus += 8;
 
 			return Math.Min(25, bonus);
+		}
+
+		private bool HasNearbyDeveloper(FurnitureState stand, int radius, List<FurnitureState> layout)
+		{
+			foreach (EmployeeState worker in _state.Employees)
+			{
+				if (EmployeeCatalog.RoleOf(worker) != EmployeeRole.Programmer)
+					continue;
+
+				FurnitureState desk = layout.Find(item => item.Id == worker.DeskId);
+				if (desk == null)
+					continue;
+
+				Dictionary<(int, int), int> nearby = Nearby(desk, layout, radius);
+				if (IsNearby(nearby, stand, out int distance) && distance <= radius)
+					return true;
+			}
+
+			return false;
+		}
+
+		private int QaSlotCount(FurnitureState item)
+		{
+			if (item == null || item.Kind != FurnitureKind.QaStand)
+				return 0;
+
+			if (_balance == null || _officeGrid.IsLegacyAndroid)
+				return 1;
+
+			return _balance.TryGetFurniture(item.Kind, out FurnitureContentDefinition definition)
+				? definition.QaSlots
+				: 0;
+		}
+
+		private int QaCapacity(IReadOnlyList<FurnitureState> layout)
+		{
+			int capacity = 0;
+			foreach (FurnitureState item in layout)
+				capacity = checked(capacity + QaSlotCount(item));
+
+			return capacity;
+		}
+
+		private List<FurnitureState> QaSlotFurniture(IReadOnlyList<FurnitureState> layout)
+		{
+			List<FurnitureState> slots = new();
+			foreach (FurnitureState item in layout)
+				for (int slot = 0; slot < QaSlotCount(item); slot++)
+					slots.Add(item);
+
+			return slots;
+		}
+
+		private Dictionary<(int, int), int> Nearby(FurnitureState origin, IReadOnlyList<FurnitureState> layout, int distance)
+		{
+			if (_officeGrid.IsLegacyAndroid)
+				return OfficeGrid.Nearby(origin, layout, distance, _state.Expanded);
+
+			return _balance == null
+				? OfficeGrid.Nearby(origin, layout, distance, _officeGrid)
+				: OfficeGrid.Nearby(origin, layout, distance, _officeGrid, _balance.Content);
+		}
+
+		private bool IsNearby(Dictionary<(int, int), int> nearby, FurnitureState item, out int distance)
+		{
+			if (_balance != null && !_officeGrid.IsLegacyAndroid &&
+				!string.IsNullOrWhiteSpace(item.DefinitionId) &&
+				_balance.Content.TryGetFurniture(item.DefinitionId, out FurnitureContentDefinition definition))
+			{
+				GridCell? approach = OfficeGrid.ApproachCell(item, definition);
+				if (approach.HasValue)
+					return nearby.TryGetValue((approach.Value.X, approach.Value.Z), out distance);
+
+				distance = 0;
+				return false;
+			}
+
+			return nearby.TryGetValue(OfficeGrid.Approach(item), out distance);
 		}
 	}
 }

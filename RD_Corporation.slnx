@@ -22,6 +22,7 @@
   <Project Path="Assets/UnityTemplates/Modules/Core/SceneFlow/Runtime/RD.SceneFlow.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Modules/Core/Settings/Runtime/RD.Settings.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Modules/Core/Startup/Runtime/RD.Startup.gen.csproj" />
+  <Project Path="Assets/UnityTemplates/Modules/Framework/Addressables/Runtime/RD.Addressables.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Modules/Framework/Attributes/Editor/RD.Attributes.Editor.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Modules/Framework/Attributes/Runtime/RD.Attributes.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Modules/Framework/Localization/Runtime/RD.Localization.gen.csproj" />

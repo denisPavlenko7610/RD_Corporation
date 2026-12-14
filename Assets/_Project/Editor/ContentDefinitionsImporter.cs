@@ -24,7 +24,7 @@ namespace RD.Corporation.Editor
 		{
 			"id", "name_key", "min_era_id", "demo", "cost", "width", "depth", "desk_slots", "qa_slots",
 			"compute_capacity", "charge_slots", "power_draw", "equipment_rate_bp", "training_slots", "support_slots",
-			"prefab_id", "approach_side", "blocks_walk"
+			"prefab_id", "approach_side", "blocks_walk", "category"
 		};
 
 		private static readonly string[] FurnitureEffectColumns =
@@ -52,6 +52,17 @@ namespace RD.Corporation.Editor
 			"id", "value", "unit", "source"
 		};
 
+		private static readonly string[] EmployeeNameColumns =
+		{
+			"id", "name", "name_kind"
+		};
+
+		private static readonly string[] RoleColumns =
+		{
+			"id", "name_key", "min_era_id", "demo", "base_salary", "hire_cost", "design_bp", "programming_bp",
+			"art_bp", "qa_bp", "support_bp", "marketing_bp", "build_bp", "research_bp"
+		};
+
 		[MenuItem("Tools/RD Corporation/Import Content Definitions from GameData")]
 		public static void ImportGameData()
 		{
@@ -59,7 +70,8 @@ namespace RD.Corporation.Editor
 			string dataDirectory = Path.Combine(projectRoot, "GameData");
 			ContentRegistry registry = ImportFromDirectory(dataDirectory, AssetPath);
 			Debug.Log($"Imported content definitions: {registry.Offices.Count} offices, {registry.Furniture.Count} furniture items, " +
-				$"{registry.FurnitureEffects.Count} effects, {registry.Balance.Count} balance values.");
+				$"{registry.FurnitureEffects.Count} effects, {registry.Balance.Count} balance values, {registry.EmployeeNames.Count} employee names " +
+				$"and {registry.Roles.Count} roles.");
 		}
 
 		[MenuItem("Tools/RD Corporation/Validate Content Definitions")]
@@ -89,9 +101,11 @@ namespace RD.Corporation.Editor
 			StartingEmployeeContentData[] startingEmployees = ParseStartingEmployees(ReadFile(dataDirectory, "starting_employees.csv"));
 			WorkPackageContentData[] workPackages = ParseWorkPackages(ReadFile(dataDirectory, "work_packages.csv"));
 			BalanceContentData[] balance = ParseBalance(ReadFile(dataDirectory, "balance.csv"));
+			EmployeeNameContentData[] employeeNames = ParseEmployeeNames(ReadFile(dataDirectory, "employee_names.csv"));
+			RoleContentData[] roles = ParseRoles(ReadFile(dataDirectory, "roles.csv"));
 
 			ContentRegistry importedRegistry = CreateRegistry(offices, furniture, effects, startingFurniture, startingEmployees,
-				workPackages, balance);
+				workPackages, balance, employeeNames, roles);
 			EnsureAssetFolder(assetPath);
 			ContentDefinitionsAsset asset = AssetDatabase.LoadAssetAtPath<ContentDefinitionsAsset>(assetPath);
 			if (asset == null)
@@ -105,7 +119,8 @@ namespace RD.Corporation.Editor
 				AssetDatabase.CreateAsset(asset, assetPath);
 			}
 
-			asset.ReplaceContents(offices, furniture, effects, startingFurniture, startingEmployees, workPackages, balance);
+			asset.ReplaceContents(offices, furniture, effects, startingFurniture, startingEmployees, workPackages, balance, employeeNames,
+				roles);
 			asset.Validate();
 			EditorUtility.SetDirty(asset);
 			AssetDatabase.SaveAssets();
@@ -122,6 +137,7 @@ namespace RD.Corporation.Editor
 				NameKey = RequiredString(table, row, "name_key"),
 				MinimumEraId = RequiredString(table, row, "min_era_id"),
 				Demo = Boolean01(table, row, "demo"),
+				Category = Category(table, row, "category"),
 				Cost = Integer(table, row, "cost"),
 				Width = Integer(table, row, "width"),
 				Depth = Integer(table, row, "depth"),
@@ -252,6 +268,48 @@ namespace RD.Corporation.Editor
 			return rows;
 		}
 
+		private static RoleContentData[] ParseRoles(string csv)
+		{
+			CsvTable table = ReadTable(csv, "roles.csv", RoleColumns);
+			RoleContentData[] rows = table.Rows.Select(row => new RoleContentData
+			{
+				Id = RequiredString(table, row, "id"),
+				NameKey = RequiredString(table, row, "name_key"),
+				MinimumEraId = RequiredString(table, row, "min_era_id"),
+				Demo = Boolean01(table, row, "demo"),
+				BaseSalary = Integer(table, row, "base_salary"),
+				HireCost = Integer(table, row, "hire_cost"),
+				DesignBasisPoints = Integer(table, row, "design_bp"),
+				ProgrammingBasisPoints = Integer(table, row, "programming_bp"),
+				ArtBasisPoints = Integer(table, row, "art_bp"),
+				QaBasisPoints = Integer(table, row, "qa_bp"),
+				SupportBasisPoints = Integer(table, row, "support_bp"),
+				MarketingBasisPoints = Integer(table, row, "marketing_bp"),
+				BuildBasisPoints = Integer(table, row, "build_bp"),
+				ResearchBasisPoints = Integer(table, row, "research_bp")
+			}).ToArray();
+
+			EnsureUnique(rows, "roles.csv", item => item.Id, table.Rows);
+			return rows;
+		}
+
+		public static EmployeeNameContentData[] ParseEmployeeNames(string csv, string sourceName = "employee_names.csv")
+		{
+			CsvTable table = ReadTable(csv, sourceName, EmployeeNameColumns);
+			EmployeeNameContentData[] rows = table.Rows.Select(row => new EmployeeNameContentData
+			{
+				Id = RequiredString(table, row, "id"),
+				Name = RequiredString(table, row, "name"),
+				NameKind = NameKind(table, row, "name_kind")
+			}).ToArray();
+
+			EnsureUnique(rows, sourceName, item => item.Id, table.Rows);
+			if (!rows.Any(item => item.NameKind == "given") || !rows.Any(item => item.NameKind == "family"))
+				throw new ContentValidationException($"{sourceName}: the table must contain given and family names.");
+
+			return rows;
+		}
+
 		private static ContentRegistry CreateRegistry(
 			IEnumerable<OfficeContentData> offices,
 			IEnumerable<FurnitureContentData> furniture,
@@ -259,7 +317,9 @@ namespace RD.Corporation.Editor
 			IEnumerable<StartingFurnitureContentData> startingFurniture,
 			IEnumerable<StartingEmployeeContentData> startingEmployees,
 			IEnumerable<WorkPackageContentData> workPackages,
-			IEnumerable<BalanceContentData> balance
+			IEnumerable<BalanceContentData> balance,
+			IEnumerable<EmployeeNameContentData> employeeNames,
+			IEnumerable<RoleContentData> roles
 		)
 		{
 			return new ContentRegistry(
@@ -269,7 +329,9 @@ namespace RD.Corporation.Editor
 				startingFurniture.Select(item => item.ToDefinition()),
 				startingEmployees.Select(item => item.ToDefinition()),
 				workPackages.Select(item => item.ToDefinition()),
-				balance.Select(item => item.ToDefinition())
+				balance.Select(item => item.ToDefinition()),
+				employeeNames.Select(item => item.ToDefinition()),
+				roles.Select(item => item.ToDefinition())
 			);
 		}
 
@@ -400,6 +462,26 @@ namespace RD.Corporation.Editor
 			{
 				"none" => FurnitureApproachSide.None,
 				"south" => FurnitureApproachSide.South,
+				string value => throw Error(table.SourceName, row.Line, $"unknown {column} value '{value}'")
+			};
+
+		private static FurnitureCategory Category(CsvTable table, CsvRecord row, string column) =>
+			RequiredString(table, row, column) switch
+			{
+				"work" => FurnitureCategory.Work,
+				"qa" => FurnitureCategory.QualityAssurance,
+				"comfort" => FurnitureCategory.Comfort,
+				"training" => FurnitureCategory.Training,
+				"infrastructure" => FurnitureCategory.Infrastructure,
+				"decor" => FurnitureCategory.Decor,
+				string value => throw Error(table.SourceName, row.Line, $"unknown {column} value '{value}'")
+			};
+
+		private static string NameKind(CsvTable table, CsvRecord row, string column) =>
+			RequiredString(table, row, column) switch
+			{
+				"given" => "given",
+				"family" => "family",
 				string value => throw Error(table.SourceName, row.Line, $"unknown {column} value '{value}'")
 			};
 

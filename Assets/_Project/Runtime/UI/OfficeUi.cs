@@ -58,6 +58,40 @@ namespace RD.Corporation
 				root.Q<Button>(button)?.Insert(0, Icon(icon, "btn-icon"));
 		}
 
+		public static string FurnitureIcon(FurnitureKind kind) => kind switch
+		{
+			FurnitureKind.Desk => "furn-desk",
+			FurnitureKind.QaStand => "furn-qa",
+			FurnitureKind.MeetingTable => "furn-meeting",
+			FurnitureKind.Kitchen => "furn-kitchen",
+			FurnitureKind.SupportDesk => "furn-support",
+			FurnitureKind.Partition => "furn-partition",
+			FurnitureKind.PlanningBoard => "furn-board",
+			FurnitureKind.QuietBooth => "furn-booth",
+			FurnitureKind.AutomationRack => "furn-rack",
+			FurnitureKind.Archive => "furn-archive",
+			FurnitureKind.CoffeeCart => "furn-coffee",
+			FurnitureKind.ClientCounter => "furn-counter",
+			FurnitureKind.DevWorkstation => "furn-workstation",
+			FurnitureKind.Sofa => "furn-sofa",
+			FurnitureKind.Plant => "furn-plant",
+			FurnitureKind.TrainingStation => "furn-training",
+			_ => throw new ArgumentOutOfRangeException(nameof(kind))
+		};
+
+		// Rounded colour plate with the furniture glyph; the colour follows the kind so the catalog, grid and draft agree.
+		public static VisualElement FurnitureBadge(FurnitureKind kind, string sizeClass = null)
+		{
+			VisualElement badge = new() { pickingMode = PickingMode.Ignore };
+			badge.AddToClassList("furn-badge");
+			badge.AddToClassList("furn-" + kind);
+			if (sizeClass != null)
+				badge.AddToClassList(sizeClass);
+
+			badge.Add(Icon(FurnitureIcon(kind), "furn-glyph"));
+			return badge;
+		}
+
 		public static VisualElement Row(string className)
 		{
 			VisualElement row = new();
@@ -193,6 +227,7 @@ namespace RD.Corporation
 		{
 			BlockReason.QaStand => "noQa",
 			BlockReason.NoWorker => "noWorker",
+			BlockReason.NoDesk => "noDesk",
 			BlockReason.Rework => "rework",
 			_ => "waiting"
 		};

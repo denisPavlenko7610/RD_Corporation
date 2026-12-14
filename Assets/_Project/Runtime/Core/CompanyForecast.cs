@@ -72,7 +72,8 @@ namespace RD.Corporation
 			bool reuse,
 			long horizonSeconds,
 			RescueRules rescueRules,
-			CompanyBalance balance = null
+			CompanyBalance balance = null,
+			OfficeGridDefinition officeGrid = null
 		)
 		{
 			if (state == null)
@@ -84,8 +85,8 @@ namespace RD.Corporation
 
 			CompanyForecastScenario[] scenarios =
 			{
-				EstimateScenario(state, orderId, reuse, horizonSeconds, DefaultPriority, rescueRules, balance),
-				EstimateScenario(state, orderId, reuse, horizonSeconds, HighPriority, rescueRules, balance)
+				EstimateScenario(state, orderId, reuse, horizonSeconds, DefaultPriority, rescueRules, balance, officeGrid),
+				EstimateScenario(state, orderId, reuse, horizonSeconds, HighPriority, rescueRules, balance, officeGrid)
 			};
 			return new CompanyForecast(horizonSeconds, scenarios);
 		}
@@ -97,12 +98,13 @@ namespace RD.Corporation
 			long horizonSeconds,
 			int priority,
 			RescueRules rescueRules,
-			CompanyBalance balance
+			CompanyBalance balance,
+			OfficeGridDefinition officeGrid
 		)
 		{
 			CompanyState state = CompanyStateCloner.DeepCopy(source);
 			long startSeconds = state.GameSeconds;
-			CompanySimulation simulation = new(state, rescueRules, balance);
+			CompanySimulation simulation = new(state, rescueRules, balance, officeGrid);
 			CommandResult accepted = simulation.ExecuteCommand(new AcceptOrderCommand(orderId, reuse: reuse));
 			if (!accepted.Succeeded)
 				return new CompanyForecastScenario(priority, null, BlockReason.None, false, accepted.ErrorCode);
@@ -171,10 +173,12 @@ namespace RD.Corporation
 				}),
 				NextFurnitureId = state.NextFurnitureId,
 				NextEmployeeId = state.NextEmployeeId,
+				NextCandidateId = state.NextCandidateId,
 				Furniture = CloneList(state.Furniture, item => new FurnitureState
 				{
 					Id = item.Id,
 					Kind = item.Kind,
+					DefinitionId = item.DefinitionId,
 					X = item.X,
 					Z = item.Z,
 					Rotation = item.Rotation,
@@ -187,8 +191,23 @@ namespace RD.Corporation
 					DeskId = item.DeskId,
 					OrderId = item.OrderId,
 					Skill = item.Skill,
+					Name = item.Name,
+					AvatarId = item.AvatarId,
+					Role = item.Role,
+					Salary = item.Salary,
 					TrainingEndsAt = item.TrainingEndsAt,
 					SupportDuty = item.SupportDuty
+				}),
+				Candidates = CloneList(state.Candidates, item => new EmployeeCandidateState
+				{
+					Id = item.Id,
+					DefinitionId = item.DefinitionId,
+					Name = item.Name,
+					AvatarId = item.AvatarId,
+					Role = item.Role,
+					Skill = item.Skill,
+					Salary = item.Salary,
+					Fee = item.Fee
 				}),
 				Modules = CloneList(state.Modules, item => new ModuleState
 				{

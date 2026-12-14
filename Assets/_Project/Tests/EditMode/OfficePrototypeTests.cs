@@ -41,6 +41,59 @@ namespace RD.Corporation.Tests
 		}
 
 		[Test]
+		public void FurnitureSaleDoesNotRemoveItemWhenRefundCannotBeRecorded()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(state);
+			Assert.That(simulation.Build(FurnitureKind.Partition, 5, 0, 0), Is.True);
+			FurnitureState partition = state.Furniture.Single(item => item.Kind == FurnitureKind.Partition);
+			FinanceSystem.Initialize(state.Finance, long.MaxValue);
+
+			Assert.That(FinanceSystem.IsValid(state.Finance), Is.True);
+			Assert.That(simulation.SellFurniture(partition.Id), Is.False);
+			Assert.That(state.Furniture, Does.Contain(partition));
+			Assert.That(state.Finance.Cash, Is.EqualTo(long.MaxValue));
+			Assert.That(FinanceSystem.IsValid(state.Finance), Is.True);
+		}
+
+		[Test]
+		public void ActiveQaStandRequiresConfirmationBeforeSaleOrStorage()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(state);
+			Assert.That(simulation.Build(FurnitureKind.QaStand, 5, 0, 1), Is.True);
+			FurnitureState stand = state.Furniture.Single(item => item.Kind == FurnitureKind.QaStand);
+			OrderState order = state.Orders.First();
+			order.Stage = OrderStage.Verification;
+			order.RemainingWork = 10;
+
+			Assert.That(simulation.StoreFurniture(stand.Id), Is.EqualTo(PlacementIssue.InUse));
+			Assert.That(simulation.SellFurniture(stand.Id), Is.False);
+			Assert.That(state.Furniture.Any(item => item.Id == stand.Id), Is.True);
+			Assert.That(simulation.ExecuteCommand(new SellFurnitureCommand(stand.Id)).Succeeded, Is.False);
+			Assert.That(simulation.StoreFurniture(stand.Id, confirmActiveResourceShutdown: true), Is.EqualTo(PlacementIssue.Valid));
+			Assert.That(state.StoredFurniture.Single().Id, Is.EqualTo(stand.Id));
+			Assert.That(state.HasQaStand, Is.False);
+			Assert.That(simulation.PlaceStoredFurniture(stand.Id, 5, 0, 1), Is.True);
+			Assert.That(simulation.ExecuteCommand(new SellFurnitureCommand(stand.Id, confirmed: true)).Succeeded, Is.True);
+			Assert.That(state.Finance.Cash, Is.EqualTo(5775));
+			Assert.That(state.HasQaStand, Is.False);
+		}
+
+		[Test]
+		public void FurnitureSaleCannotBeUndone()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(state);
+			Assert.That(simulation.ExecuteCommand(new BuildFurnitureCommand(FurnitureKind.Partition, 5, 0, 0)).Succeeded, Is.True);
+			FurnitureState partition = state.Furniture.Single(item => item.Kind == FurnitureKind.Partition);
+
+			Assert.That(simulation.ExecuteCommand(new SellFurnitureCommand(partition.Id, confirmed: true)).Succeeded, Is.True);
+			Assert.That(state.Furniture.Any(item => item.Id == partition.Id), Is.False);
+			Assert.That(simulation.ExecuteCommand(new UndoFurnitureCommand()).Succeeded, Is.False);
+		}
+
+		[Test]
 		public void FurniturePurchaseAtZeroCashIsRejectedWithoutChangingTheOffice()
 		{
 			CompanyState state = CompanySimulation.Create(1000, 42);
@@ -57,6 +110,94 @@ namespace RD.Corporation.Tests
 			Assert.That(state.Finance.Cash, Is.Zero);
 			Assert.That(state.Finance.Transactions, Is.Empty);
 			Assert.That(FinanceSystem.IsValid(state.Finance), Is.True);
+		}
+
+		[Test]
+		public void BuildUndoRefundsThroughACompensatingTransactionAndExpiresAfterATick()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(state);
+			long cashBefore = state.Finance.Cash;
+
+			Assert.That(simulation.ExecuteCommand(new BuildFurnitureCommand(FurnitureKind.Partition, 5, 0, 0)).Succeeded, Is.True);
+			FurnitureState built = state.Furniture.Single(item => item.Kind == FurnitureKind.Partition);
+			Assert.That(simulation.ExecuteCommand(new UndoFurnitureCommand()).Succeeded, Is.True);
+			Assert.That(state.Furniture.Any(item => item.Id == built.Id), Is.False);
+			Assert.That(state.Finance.Cash, Is.EqualTo(cashBefore));
+			Assert.That(state.NextFurnitureId, Is.EqualTo(built.Id + 1));
+			Assert.That(state.Finance.Transactions.Select(item => item.Reason), Does.Contain(CashReason.FurnitureUndo));
+			Assert.That(FinanceSystem.IsValid(state.Finance), Is.True);
+
+			Assert.That(simulation.ExecuteCommand(new UndoFurnitureCommand()).Succeeded, Is.False);
+			Assert.That(simulation.ExecuteCommand(new BuildFurnitureCommand(FurnitureKind.Partition, 5, 0, 0)).Succeeded, Is.True);
+			simulation.Advance(1);
+			Assert.That(simulation.ExecuteCommand(new UndoFurnitureCommand()).Succeeded, Is.False);
+		}
+
+		[Test]
+		public void StoreAndPlacePreserveFurnitureIdentityAndPaidPrice()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(state);
+			Assert.That(simulation.ExecuteCommand(new BuildFurnitureCommand(FurnitureKind.Partition, 5, 0, 0)).Succeeded, Is.True);
+			FurnitureState built = state.Furniture.Single(item => item.Kind == FurnitureKind.Partition);
+			int nextId = state.NextFurnitureId;
+
+			Assert.That(simulation.ExecuteCommand(new StoreFurnitureCommand(built.Id)).Succeeded, Is.True);
+			Assert.That(state.Furniture.Any(item => item.Id == built.Id), Is.False);
+			Assert.That(state.StoredFurniture.Single(), Is.EqualTo(built));
+			CompanyStateDto savedState = CompanyStateDto.FromState(state);
+			CompanyState restoredState = savedState.ToState();
+			Assert.That(restoredState.StoredFurniture.Single().Id, Is.EqualTo(built.Id));
+			Assert.That(restoredState.StoredFurniture.Single().PaidPrice, Is.EqualTo(built.PaidPrice));
+
+			Assert.That(simulation.ExecuteCommand(new PlaceStoredFurnitureCommand(built.Id, 6, 0, 0)).Succeeded, Is.True);
+			FurnitureState placed = state.Furniture.Single(item => item.Id == built.Id);
+			Assert.That(placed.PaidPrice, Is.EqualTo(built.PaidPrice));
+			Assert.That(placed.X, Is.EqualTo(6));
+			Assert.That(state.StoredFurniture, Is.Empty);
+			Assert.That(state.NextFurnitureId, Is.EqualTo(nextId));
+			Assert.That(simulation.ExecuteCommand(new UndoFurnitureCommand()).Succeeded, Is.True);
+			Assert.That(state.StoredFurniture.Single().Id, Is.EqualTo(built.Id));
+		}
+
+		[Test]
+		public void MoveUndoRestoresTheSameAssignedDeskWithoutChangingItsPrice()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(state);
+			FurnitureState desk = state.Furniture.Single(item => item.Id == 1);
+			int originalX = desk.X;
+			int originalZ = desk.Z;
+			int originalPrice = desk.PaidPrice;
+
+			Assert.That(simulation.ExecuteCommand(new MoveFurnitureCommand(desk.Id, 5, 4, 0)).Succeeded, Is.True);
+			Assert.That(desk.X, Is.EqualTo(5));
+			Assert.That(simulation.ExecuteCommand(new UndoFurnitureCommand()).Succeeded, Is.True);
+			Assert.That(desk.X, Is.EqualTo(originalX));
+			Assert.That(desk.Z, Is.EqualTo(originalZ));
+			Assert.That(desk.PaidPrice, Is.EqualTo(originalPrice));
+			Assert.That(state.Employees.Single(worker => worker.Id == 1).DeskId, Is.EqualTo(desk.Id));
+		}
+
+		[Test]
+		public void AssignedFurnitureCannotBeStoredAndOnlyAcceptedCommandsReplaceUndo()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(state);
+			Assert.That(simulation.ExecuteCommand(new StoreFurnitureCommand(1)).Succeeded, Is.False);
+			Assert.That(state.Furniture.Any(item => item.Id == 1), Is.True);
+
+			Assert.That(simulation.ExecuteCommand(new BuildFurnitureCommand(FurnitureKind.Partition, 5, 0, 0)).Succeeded, Is.True);
+			Assert.That(simulation.ExecuteCommand(new SellFurnitureCommand(999)).Succeeded, Is.False);
+			Assert.That(simulation.ExecuteCommand(new UndoFurnitureCommand()).Succeeded, Is.True);
+			Assert.That(state.Furniture.Any(item => item.Kind == FurnitureKind.Partition), Is.False);
+
+			Assert.That(simulation.ExecuteCommand(new BuildFurnitureCommand(FurnitureKind.Partition, 5, 0, 0)).Succeeded, Is.True);
+			Assert.That(simulation.ExecuteCommand(new MoveFurnitureCommand(1, 5, 4, 0)).Succeeded, Is.True);
+			Assert.That(simulation.ExecuteCommand(new UndoFurnitureCommand()).Succeeded, Is.True);
+			Assert.That(state.Furniture.Any(item => item.Kind == FurnitureKind.Partition), Is.True);
+			Assert.That(state.Furniture.Single(item => item.Id == 1).X, Is.EqualTo(1));
 		}
 
 		[Test]

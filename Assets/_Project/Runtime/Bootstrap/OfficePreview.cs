@@ -87,7 +87,13 @@ namespace RD.Corporation
 				Func<long> utcNow = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 				CompanySave save = new(Path.Combine(Application.persistentDataPath, _profileFolder));
 				SimulationTimeConfig timeConfig = SimulationTimeConfig.Load();
-				_session = new CompanySession(save, utcNow, timeConfig.Balance, useSimulationRunner: false);
+				_session = new CompanySession(
+					save,
+					utcNow,
+					timeConfig.Balance,
+					useSimulationRunner: false,
+					OfficeGridDefinition.LegacyAndroid
+				);
 			}
 
 			_session.SnapshotChanged += RenderSnapshot;
@@ -525,6 +531,7 @@ namespace RD.Corporation
 				!snapshot.HasQaStand && snapshot.QaStandPlacement == PlacementIssue.Valid
 			);
 			_layout.Render(snapshot, report);
+			ApplyBackdrop(_layout.Backdrop);
 			_employeeMarkers?.Render(snapshot, report);
 			_panels.Render(snapshot, report);
 			UpdateReportDestination(snapshot, report);
@@ -634,14 +641,15 @@ namespace RD.Corporation
 			if (_returnReport == null)
 				return;
 
-			OrderBlock blocker = report.Blocked.Where(item => item.Reason is BlockReason.QaStand or BlockReason.NoWorker or BlockReason.Rework)
+			OrderBlock blocker = report.Blocked.Where(item =>
+					item.Reason is BlockReason.QaStand or BlockReason.NoWorker or BlockReason.NoDesk or BlockReason.Rework)
 				.OrderByDescending(item => state.Orders.First(order => order.Id == item.OrderId).Priority)
 				.ThenBy(item => state.Orders.First(order => order.Id == item.OrderId).DueAt)
 				.ThenBy(item => item.OrderId).FirstOrDefault();
 			(string tab, string caption) = blocker.Reason switch
 			{
 				BlockReason.QaStand => ("build", _text.Get("openBuild")),
-				BlockReason.NoWorker => ("team", _text.Get("openTeam")),
+				BlockReason.NoWorker or BlockReason.NoDesk => ("team", _text.Get("openTeam")),
 				BlockReason.Rework => ("orders", _text.Get("reportOpenOrder")),
 				_ when hasOperations => ("operations", inboxAction.text),
 				_ => (null, string.Empty)
@@ -749,6 +757,21 @@ namespace RD.Corporation
 			float scale = Mathf.Clamp(requestedScale, 1f, 1.5f);
 			if (!Mathf.Approximately(_panelSettings.scale, scale))
 				_panelSettings.scale = scale;
+		}
+
+		// Each office brings its own backdrop; the camera and the panel gutters share it so the scene reads as one picture.
+		private void ApplyBackdrop(Color? backdrop)
+		{
+			StyleColor colour = backdrop.HasValue ? new StyleColor(backdrop.Value) : new StyleColor(StyleKeyword.Null);
+			foreach (string name in new[] { "deskColumn", "dockBar" })
+			{
+				VisualElement gutter = _root.Q(name);
+				if (gutter != null && gutter.style.backgroundColor != colour)
+					gutter.style.backgroundColor = colour;
+			}
+
+			if (backdrop.HasValue && Camera.main != null)
+				Camera.main.backgroundColor = backdrop.Value;
 		}
 
 		private void ApplyMotionPreference(bool reduced)

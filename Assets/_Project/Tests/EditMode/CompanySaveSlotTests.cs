@@ -46,6 +46,27 @@ namespace RD.Corporation.Tests
 		[UnityTest]
 		public IEnumerator DemoAndFullEditionsKeepSlotDataIndependent() => WaitFor(VerifyEditionIsolation());
 
+		[UnityTest]
+		public IEnumerator SlotValidationUsesTheSelectedOfficeGrid() => WaitFor(VerifyOfficeGridValidation());
+
+		private async Task VerifyOfficeGridValidation()
+		{
+			OfficeGridDefinition grid = new(9, 6, new GridCell(2, 1));
+			CompanyState state = CompanySimulation.Create(1000, 42, null, grid);
+			CompanySimulation simulation = new(state, RescueRules.Disabled, null, grid);
+			Assert.That(simulation.PreviewPlacement(FurnitureKind.Desk, 4, 0, 2), Is.EqualTo(PlacementIssue.Valid));
+			Assert.That(simulation.Build(FurnitureKind.Desk, 4, 0, 2), Is.True);
+
+			CompanySaveSlots slots = new(_directory, grid);
+			CompanySaveSlot slot = await slots.CreateSlotAsync("Grid Studio", state, 1000);
+			CompanySaveSlot listed = (await slots.ListAsync()).Single(item => item.Id == slot.Id);
+			Assert.That(listed.Status, Is.EqualTo(CompanySaveSlotStatus.Ready));
+
+			CompanySave save = await slots.OpenSlotAsync(slot.Id, 1100, confirmBackupRecovery: false);
+			CompanyState loaded = (await save.LoadAsync()).State;
+			Assert.That(loaded.Furniture.Any(item => item.X == 4 && item.Z == 0), Is.True);
+		}
+
 		private async Task VerifyIndependentSlots()
 		{
 			CompanySaveSlots slots = new(_directory);

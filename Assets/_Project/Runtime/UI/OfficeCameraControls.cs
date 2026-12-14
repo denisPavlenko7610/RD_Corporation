@@ -38,7 +38,7 @@ namespace RD.Corporation
 			_rig.Move(Vector2.zero, new Vector2(viewAngles.y, viewAngles.x - _rig.Pitch), 0);
 			_initialSize = camera.orthographicSize;
 			_viewport = root.Q("officeViewport");
-			_camera.backgroundColor = new Color32(228, 207, 178, 255);
+			_camera.backgroundColor = new Color32(211, 226, 238, 255);
 			_root.RegisterCallback<GeometryChangedEvent>(_ => UpdateLayout());
 			_viewport.RegisterCallback<GeometryChangedEvent>(_ => UpdateViewport());
 			_root.schedule.Execute(UpdateLayout);
@@ -92,7 +92,17 @@ namespace RD.Corporation
 			SetOfficeOrientation(portrait);
 			_root.Q("officeDock").EnableInClassList("dock-portrait", portrait);
 			_root.Q("officeShell").EnableInClassList("compact", bounds.width < 1020 || bounds.height < 560);
+			MatchBackdrop();
 			UpdateViewport();
+		}
+
+		// The camera clears to the theme backdrop (--backdrop, painted by the dock bar) so the office and panels share one background.
+		private void MatchBackdrop()
+		{
+			VisualElement dockBar = _root.Q("dockBar");
+			Color backdrop = dockBar?.resolvedStyle.backgroundColor ?? Color.clear;
+			if (backdrop.a > 0.99f)
+				_camera.backgroundColor = backdrop;
 		}
 
 		private void SetOfficeOrientation(bool portrait)

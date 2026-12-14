@@ -25,7 +25,7 @@ namespace RD.Corporation
 		public bool SetSupportDuty(int employeeId, bool enabled)
 		{
 			EmployeeState worker = FindEmployee(employeeId);
-			if (worker == null || (enabled && !EmployeeCatalog.CanSupport(EmployeeCatalog.Get(worker.DefinitionId).Role)))
+			if (worker == null || (enabled && !CanSupport(EmployeeCatalog.RoleOf(worker))))
 				return false;
 
 			worker.SupportDuty = enabled;
@@ -144,7 +144,7 @@ namespace RD.Corporation
 				return work;
 
 			HashSet<int> busy = new(orders.Select(item => item.EmployeeId));
-			int qa = _state.Furniture.Count(item => item.Kind == FurnitureKind.QaStand)
+			int qa = QaCapacity(_state.Furniture)
 				- orders.Count(item => item.Order.Stage == OrderStage.Verification);
 			int stands = _state.Furniture.Count(item => OfficeGrid.SupportsClients(item.Kind));
 			foreach (OrderState client in Clients().Where(item => item.SupportBacklog > 0)
@@ -154,7 +154,8 @@ namespace RD.Corporation
 					break;
 
 				EmployeeState worker = _state.Employees.Where(item => item.SupportDuty && item.TrainingEndsAt == 0
-					&& !busy.Contains(item.Id)).OrderByDescending(EmployeeCatalog.SkillOf).ThenBy(item => item.Id).FirstOrDefault();
+					&& HasInstalledDesk(item) && !busy.Contains(item.Id))
+					.OrderByDescending(EmployeeCatalog.SkillOf).ThenBy(item => item.Id).FirstOrDefault();
 				if (worker == null)
 					break;
 
@@ -170,7 +171,8 @@ namespace RD.Corporation
 
 				OrderStage stage = job.InQa ? OrderStage.Verification : OrderStage.Development;
 				EmployeeState worker = _state.Employees.Where(item => !item.SupportDuty && item.OrderId == 0 && item.TrainingEndsAt == 0
-					&& !busy.Contains(item.Id) && EmployeeCatalog.RolePercent(EmployeeCatalog.Get(item.DefinitionId).Role, stage) > 0)
+					&& HasInstalledDesk(item) && !busy.Contains(item.Id) &&
+					EmployeeCatalog.RolePercent(EmployeeCatalog.RoleOf(item), stage, _balance?.Content) > 0)
 					.OrderByDescending(item => Rate(item, stage, null)).ThenBy(item => item.Id).FirstOrDefault();
 				if (worker == null)
 					continue;

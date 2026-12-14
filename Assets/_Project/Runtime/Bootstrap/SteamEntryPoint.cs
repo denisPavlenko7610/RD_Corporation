@@ -71,7 +71,13 @@ namespace RD.Corporation
 		{
 			Profile = SteamBuildProfile.Active;
 			_settings = new SettingsService(new PlayerPrefsKeyValueStore(Profile.SettingsPrefix));
-			_saveSlots = new CompanySaveSlots(Profile.GetSaveDirectory(Application.persistentDataPath));
+			SimulationTimeConfig timeConfig = SimulationTimeConfig.Load();
+			OfficeGridDefinition officeGrid = new(timeConfig.Balance.GetOffice("garage"));
+			_saveSlots = new CompanySaveSlots(
+				Profile.GetSaveDirectory(Application.persistentDataPath),
+				officeGrid,
+				timeConfig.Balance.Content
+			);
 
 			TextAsset english = Resources.Load<TextAsset>("SteamMenu.en");
 			TextAsset russian = Resources.Load<TextAsset>("SteamMenu.ru");

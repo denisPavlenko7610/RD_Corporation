@@ -66,63 +66,67 @@
                     <ui:Button name="reportAction" class="action rd-button rd-button--primary inbox-action"/>
                 </ui:ScrollView>
             </ui:VisualElement>
-            <ui:VisualElement name="deskPanel" class="desk-panel">
-                <ui:VisualElement class="panel-heading">
-                    <ui:VisualElement class="panel-title-block">
-                        <ui:VisualElement name="panelIcon" class="panel-icon">
-                            <ui:VisualElement name="panelGlyph" class="panel-glyph icon-orders"/>
+            <ui:VisualElement name="deskColumn" class="desk-column">
+                <ui:VisualElement name="deskPanel" class="desk-panel">
+                    <ui:VisualElement class="panel-heading">
+                        <ui:VisualElement class="panel-tools">
+                            <ui:Button name="settings" class="action rd-button ghost locale-button"/>
+                            <ui:Button name="language" class="action rd-button ghost locale-button"
+                                       icon-image="/Assets/_Project/UI/Icons/globe.png"/>
                         </ui:VisualElement>
-                        <ui:Label name="panelTitle" class="panel-title"/>
-                        <ui:Label name="settingsTitle" class="panel-title settings-title"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="panel-tools">
-                        <ui:Button name="settings" class="action rd-button ghost locale-button"/>
-                        <ui:Button name="language" class="action rd-button ghost locale-button"
-                                   icon-image="/Assets/_Project/UI/Icons/globe.png"/>
-                    </ui:VisualElement>
-                </ui:VisualElement>
-                <ui:VisualElement class="desk-workspace">
-                    <ui:ScrollView name="settingsPanel" class="settings-panel" horizontal-scroller-visibility="Hidden">
-                        <ui:Toggle name="reduceMotion"/>
-                        <ui:SliderInt name="officeVolume" low-value="0" high-value="100" show-input-field="true"/>
-                        <ui:VisualElement class="actions">
-                            <ui:Button name="saveNow" class="action rd-button rd-button--primary"/>
-                            <ui:Button name="askResetSave" class="action rd-button ghost"/>
-                        </ui:VisualElement>
-                        <ui:Label name="saveSettingsStatus" class="report-summary" style="display: none;"/>
-                        <ui:VisualElement name="resetSaveConfirm" class="reset-confirmation">
-                            <ui:Label name="resetSaveWarning" class="report-summary"/>
-                            <ui:VisualElement class="actions">
-                                <ui:Button name="cancelResetSave" class="action rd-button ghost"/>
-                                <ui:Button name="confirmResetSave" class="action rd-button rd-button--destructive"/>
+                        <ui:VisualElement class="panel-title-block">
+                            <ui:VisualElement name="panelIcon" class="panel-icon">
+                                <ui:VisualElement name="panelGlyph" class="panel-glyph icon-orders"/>
                             </ui:VisualElement>
+                            <ui:Label name="panelTitle" class="panel-title"/>
+                            <ui:Label name="settingsTitle" class="panel-title settings-title"/>
                         </ui:VisualElement>
-                    </ui:ScrollView>
-                    <ui:VisualElement name="deskContent" class="desk-workspace">
-                        <ui:ScrollView name="ordersPane" class="pane" horizontal-scroller-visibility="Hidden">
-                            <ui:Button name="qa" class="action rd-button rd-button--primary qa-button"/>
-                            <ui:Button name="districtBadge" class="district-button"
-                                       icon-image="/Assets/_Project/UI/Icons/pin.png"/>
-                            <ui:VisualElement name="orders" class="orders"/>
-                            <ui:Label name="activity" class="section"/>
-                            <ui:VisualElement name="ledger" class="ledger-list"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="desk-workspace">
+                        <ui:ScrollView name="settingsPanel" class="settings-panel" horizontal-scroller-visibility="Hidden">
+                            <ui:Toggle name="reduceMotion"/>
+                            <ui:SliderInt name="officeVolume" low-value="0" high-value="100" show-input-field="true"/>
+                            <ui:VisualElement class="actions">
+                                <ui:Button name="saveNow" class="action rd-button rd-button--primary"/>
+                                <ui:Button name="askResetSave" class="action rd-button ghost"/>
+                            </ui:VisualElement>
+                            <ui:Label name="saveSettingsStatus" class="report-summary" style="display: none;"/>
+                            <ui:VisualElement name="resetSaveConfirm" class="reset-confirmation">
+                                <ui:Label name="resetSaveWarning" class="report-summary"/>
+                                <ui:VisualElement class="actions">
+                                    <ui:Button name="cancelResetSave" class="action rd-button ghost"/>
+                                    <ui:Button name="confirmResetSave" class="action rd-button rd-button--destructive"/>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
                         </ui:ScrollView>
-                        <ui:ScrollView name="team" class="pane" horizontal-scroller-visibility="Hidden"/>
-                        <ui:ScrollView name="build" class="pane" horizontal-scroller-visibility="Hidden"/>
-                        <ui:ScrollView name="platform" class="pane" horizontal-scroller-visibility="Hidden"/>
-                        <ui:ScrollView name="operations" class="pane" horizontal-scroller-visibility="Hidden"/>
-                        <ui:ScrollView name="city" class="pane" horizontal-scroller-visibility="Hidden"/>
+                        <ui:VisualElement name="deskContent" class="desk-workspace">
+                            <ui:ScrollView name="ordersPane" class="pane" horizontal-scroller-visibility="Hidden">
+                                <ui:Button name="qa" class="action rd-button rd-button--primary qa-button"/>
+                                <ui:Button name="districtBadge" class="district-button"
+                                           icon-image="/Assets/_Project/UI/Icons/pin.png"/>
+                                <ui:VisualElement name="orders" class="orders"/>
+                                <ui:Label name="activity" class="section"/>
+                                <ui:VisualElement name="ledger" class="ledger-list"/>
+                            </ui:ScrollView>
+                            <ui:ScrollView name="team" class="pane" horizontal-scroller-visibility="Hidden"/>
+                            <ui:ScrollView name="build" class="pane" horizontal-scroller-visibility="Hidden"/>
+                            <ui:ScrollView name="platform" class="pane" horizontal-scroller-visibility="Hidden"/>
+                            <ui:ScrollView name="operations" class="pane" horizontal-scroller-visibility="Hidden"/>
+                            <ui:ScrollView name="city" class="pane" horizontal-scroller-visibility="Hidden"/>
+                        </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="officeDock" class="tabs">
-            <ui:Button name="tab-orders" class="tab" icon-image="/Assets/_Project/UI/Icons/orders.png"/>
-            <ui:Button name="tab-team" class="tab" icon-image="/Assets/_Project/UI/Icons/team.png"/>
-            <ui:Button name="tab-build" class="tab" icon-image="/Assets/_Project/UI/Icons/build.png"/>
-            <ui:Button name="tab-platform" class="tab" icon-image="/Assets/_Project/UI/Icons/platform.png"/>
-            <ui:Button name="tab-operations" class="tab" icon-image="/Assets/_Project/UI/Icons/operations.png"/>
-            <ui:Button name="tab-city" class="tab" icon-image="/Assets/_Project/UI/Icons/city.png"/>
+        <ui:VisualElement name="dockBar" class="dock-bar">
+            <ui:VisualElement name="officeDock" class="tabs">
+                <ui:Button name="tab-orders" class="tab" icon-image="/Assets/_Project/UI/Icons/orders.png"/>
+                <ui:Button name="tab-team" class="tab" icon-image="/Assets/_Project/UI/Icons/team.png"/>
+                <ui:Button name="tab-build" class="tab" icon-image="/Assets/_Project/UI/Icons/build.png"/>
+                <ui:Button name="tab-platform" class="tab" icon-image="/Assets/_Project/UI/Icons/platform.png"/>
+                <ui:Button name="tab-operations" class="tab" icon-image="/Assets/_Project/UI/Icons/operations.png"/>
+                <ui:Button name="tab-city" class="tab" icon-image="/Assets/_Project/UI/Icons/city.png"/>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

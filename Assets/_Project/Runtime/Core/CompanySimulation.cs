@@ -53,7 +53,7 @@ namespace RD.Corporation
 	public sealed partial class CompanySimulation
 	{
 		public const int FinanceSchema = 7;
-		public const int Schema = 9;
+		public const int Schema = 10;
 		public const int SecondsPerWeek = 20;
 		public const int WeeksPerMonth = 4;
 		public const int PeriodSeconds = SecondsPerWeek * WeeksPerMonth;
@@ -72,6 +72,7 @@ namespace RD.Corporation
 		private readonly CompanyState _state;
 		private readonly RescueRules _rescueRules;
 		private readonly CompanyBalance _balance;
+		private OfficeGridDefinition _officeGrid;
 
 		public CompanySimulation(CompanyState state)
 			: this(state, RescueRules.Disabled, null)
@@ -84,14 +85,54 @@ namespace RD.Corporation
 		}
 
 		public CompanySimulation(CompanyState state, RescueRules rescueRules, CompanyBalance balance)
+			: this(state, rescueRules, balance, null)
+		{
+		}
+
+		public CompanySimulation(
+			CompanyState state,
+			RescueRules rescueRules,
+			CompanyBalance balance,
+			OfficeGridDefinition officeGrid
+		)
 		{
 			_state = state ?? throw new ArgumentNullException(nameof(state));
 			_rescueRules = rescueRules ?? throw new ArgumentNullException(nameof(rescueRules));
 			_balance = balance;
+			if (balance == null)
+				_officeGrid = officeGrid ?? OfficeGridDefinition.LegacyAndroid;
+			else
+			{
+				_state.OfficeId = string.IsNullOrWhiteSpace(_state.OfficeId) ? "garage" : _state.OfficeId;
+				if (!balance.Content.TryGetOffice(_state.OfficeId, out OfficeContentDefinition office))
+					throw new ContentValidationException($"The company references unknown office '{_state.OfficeId}'.");
+
+				_officeGrid = officeGrid ?? new OfficeGridDefinition(office);
+			}
+			_state.Furniture ??= new List<FurnitureState>();
+			_state.StoredFurniture ??= new List<FurnitureState>();
+			_state.Candidates ??= new List<EmployeeCandidateState>();
+			if (_balance != null)
+				foreach (FurnitureState furniture in _state.Furniture.Concat(_state.StoredFurniture))
+					if (furniture != null && string.IsNullOrWhiteSpace(furniture.DefinitionId) &&
+						_balance.TryGetFurniture(furniture.Kind, out FurnitureContentDefinition definition))
+						furniture.DefinitionId = definition.Id;
 		}
 
 		public int SettlementPeriodSeconds => _balance?.SettlementPeriodSeconds ?? PeriodSeconds;
-		public int MonthlyRentCost => _balance?.MonthlyRent ?? MonthlyRent;
+		public int MonthlyRentCost => _balance != null && !_officeGrid.IsLegacyAndroid
+			? _balance.GetOffice(_state.OfficeId).MonthlyCost
+			: _balance?.MonthlyRent ?? MonthlyRent;
+		public string OfficeId => _state.OfficeId;
+		public int OfficeCapacity => _balance != null && !_officeGrid.IsLegacyAndroid
+			? _balance.GetOffice(_state.OfficeId).Capacity
+			: int.MaxValue;
+		public int OfficePowerCapacity => _officeGrid.PowerCapacity;
+		public int OfficeWidth => _officeGrid.Width;
+		public int OfficeDepth => _officeGrid.Depth;
+		public int OfficeColumns => _officeGrid.IsLegacyAndroid ? OfficeGrid.Columns(_state.Expanded) : _officeGrid.Width;
+		public GridCell OfficeEntrance => _officeGrid.Entrance;
+		public bool ShowsLegacyAnnex => _officeGrid.IsLegacyAndroid && _state.Expanded;
 		public int QaStandCost => FurniturePrice(FurnitureKind.QaStand);
 		public int ExpansionCost => _balance?.ExpansionCost ?? ExpansionPrice;
 		public int ExpansionReputationRequired => _balance?.ExpansionReputationRequired ?? ExpansionReputation;
@@ -107,14 +148,17 @@ namespace RD.Corporation
 			? _balance.StartingEmployeeSalary
 			: EmployeeCatalog.Get(definitionId).Salary;
 
+		public long MonthlySalary(EmployeeState employee) => employee.Salary > 0
+			? employee.Salary
+			: MonthlySalary(employee.DefinitionId);
+
 		public int SupportWorkRate(EmployeeState worker)
 		{
-			EmployeeDefinition definition = EmployeeCatalog.Get(worker.DefinitionId);
-			int roleRate = definition.Role == EmployeeRole.SupportSpecialist
-				? BaseWorkPerWeek
-				: BaseWorkPerWeek * 75 / 100;
-			return roleRate * (75 + 25 * EmployeeCatalog.SkillOf(worker));
+			int roleRate = EmployeeCatalog.WorkRatePercent(EmployeeCatalog.RoleOf(worker), "support", _balance?.Content);
+			return BaseWorkPerWeek * (75 + 25 * EmployeeCatalog.SkillOf(worker)) * roleRate / 100;
 		}
+
+		public bool CanSupport(EmployeeRole role) => EmployeeCatalog.CanSupport(role, _balance?.Content);
 
 		public int ContractAdvanceAmount(int templateId)
 		{
@@ -128,9 +172,13 @@ namespace RD.Corporation
 			? checked(90L * 10000 / (10000 + MentorTrainingSpeedBasisPoints))
 			: 90;
 
-		public int FurniturePrice(FurnitureKind kind) => _balance != null && _balance.TryGetFurniturePrice(kind, out int cost)
-			? cost
-			: OfficeGrid.Price(kind);
+		public int FurniturePrice(FurnitureKind kind)
+		{
+			if (_balance != null && _balance.TryGetFurniture(kind, out FurnitureContentDefinition definition))
+				return OfficeGrid.Price(definition);
+
+			return OfficeGrid.LegacyPrice(kind);
+		}
 
 		public CommandResult ExecuteCommand(CompanyCommand command)
 		{
@@ -138,8 +186,16 @@ namespace RD.Corporation
 				throw new ArgumentNullException(nameof(command));
 			if (_state.IsBankrupt && command is not CloseCompanyCommand)
 				return CommandResult.Rejected("company.closed");
+			bool clearsFurnitureUndo = command is not UndoFurnitureCommand;
+			FurnitureUndoState previousFurnitureUndo = _state.FurnitureUndo;
+			if (clearsFurnitureUndo)
+				_state.FurnitureUndo = null;
 
-			return command.Execute(this, _state);
+			CommandResult result = command.Execute(this, _state);
+			if (clearsFurnitureUndo && !result.Succeeded && _state.FurnitureUndo == null)
+				_state.FurnitureUndo = previousFurnitureUndo;
+
+			return result;
 		}
 
 		public bool IsBankrupt => _state.IsBankrupt;
@@ -179,17 +235,25 @@ namespace RD.Corporation
 		}
 
 		public static CompanyState Create(long utcSeconds, int seed)
-			=> Create(utcSeconds, seed, null);
+			=> Create(utcSeconds, seed, null, null);
 
-		public static CompanyState Create(long utcSeconds, int seed, CompanyBalance balance)
+		public static CompanyState Create(
+			long utcSeconds,
+			int seed,
+			CompanyBalance balance,
+			OfficeGridDefinition officeGrid = null
+		)
 		{
 			CompanyState state = new()
 			{
-				Schema = Schema, UtcSeconds = utcSeconds, Seed = seed, NextOrderId = 1
+				Schema = Schema, UtcSeconds = utcSeconds, Seed = seed, NextOrderId = 1,
+				OfficeId = balance == null ? null : "garage",
+				NextCandidateId = 1
 			};
 			FinanceSystem.Initialize(state.Finance, balance?.StartingCash ?? StartingCash);
-			CompanySimulation simulation = new(state, RescueRules.Disabled, balance);
+			CompanySimulation simulation = new(state, RescueRules.Disabled, balance, officeGrid);
 			simulation.InitializeOffice(false);
+			EmployeeCatalog.InitializePeople(state, balance);
 			simulation.Offer(0);
 			return state;
 		}
@@ -312,6 +376,8 @@ namespace RD.Corporation
 				throw new ArgumentOutOfRangeException(nameof(seconds));
 			if (_state.IsBankrupt)
 				return ClosedReport();
+			if (seconds > 0)
+				_state.FurnitureUndo = null;
 
 			long end = checked(_state.GameSeconds + seconds);
 			long receipts = _state.Finance.Receipts;
@@ -385,7 +451,7 @@ namespace RD.Corporation
 		{
 			List<WorkAssignment> assignments = new();
 			HashSet<int> occupiedWorkers = new();
-			List<FurnitureState> stands = _state.Furniture.Where(item => item.Kind == FurnitureKind.QaStand).ToList();
+			List<FurnitureState> stands = QaSlotFurniture(_state.Furniture);
 			foreach (OrderState order in _state.Orders.Where(order => order.Active)
 				.OrderByDescending(order => order.Priority).ThenBy(order => order.Id))
 			{
@@ -425,7 +491,15 @@ namespace RD.Corporation
 			if (active.Any(assignment => assignment.Order == order))
 				return BlockReason.None;
 
-			return EligibleWorkers(order).Any() ? BlockReason.Queue : BlockReason.NoWorker;
+			if (EligibleWorkers(order).Any())
+				return BlockReason.Queue;
+
+			if (_state.Employees.Any(worker => !HasInstalledDesk(worker) && worker.TrainingEndsAt == 0 &&
+				!worker.SupportDuty && (worker.OrderId == 0 || worker.OrderId == order.Id) &&
+				EmployeeCatalog.RolePercent(EmployeeCatalog.RoleOf(worker), order.Stage, _balance?.Content) > 0))
+				return BlockReason.NoDesk;
+
+			return BlockReason.NoWorker;
 		}
 
 		private void RunAdvancePipeline(
@@ -575,7 +649,7 @@ namespace RD.Corporation
 
 		private void SettleExpenses(long recurringIncome)
 		{
-			long payroll = _state.Employees.Aggregate(0L, (total, item) => checked(total + MonthlySalary(item.DefinitionId)));
+			long payroll = _state.Employees.Aggregate(0L, (total, item) => checked(total + MonthlySalary(item)));
 			Charge(payroll, CashReason.Payroll);
 			Charge(MonthlyRentCost, CashReason.Rent);
 			_state.LastOperatingProfit = checked((int)(recurringIncome - payroll - MonthlyRentCost));

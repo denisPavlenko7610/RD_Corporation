@@ -506,6 +506,128 @@ namespace RD.Corporation.Tests
 			}
 		}
 
+		// Captures the definition-backed build catalog of a Steam save; the legacy OfficePreview scene has no definitions.
+		[UnityTest]
+		[Timeout(300000)]
+		public IEnumerator CapturesTheSteamBuildCatalog()
+		{
+			string output = Environment.GetEnvironmentVariable(DirectoryVariable);
+			if (string.IsNullOrEmpty(output))
+				Assert.Ignore($"Set {DirectoryVariable} to capture interface snapshots.");
+
+			Directory.CreateDirectory(output);
+			string id = Guid.NewGuid().ToString("N");
+			string directory = Path.Combine(Application.persistentDataPath, "SteamCatalogSnapshot-" + id);
+			string settingsPrefix = "rd.corporation.catalog-snapshot-" + id + ".";
+			SteamSessionConsumer consumer = null;
+			RenderTexture sceneTarget = null;
+			RenderTexture uiTarget = null;
+			Camera camera = null;
+			PanelSettings settings = null;
+			try
+			{
+				System.Threading.Tasks.Task<SteamSessionConsumer> start = OpenSteamSlotAsync(directory, settingsPrefix);
+				while (!start.IsCompleted)
+					yield return null;
+
+				if (start.IsFaulted)
+					throw start.Exception;
+
+				consumer = start.Result;
+				yield return WaitUntil(() =>
+				{
+					UIDocument candidate = UnityEngine.Object.FindAnyObjectByType<UIDocument>();
+					Label budget = candidate == null ? null : candidate.rootVisualElement.Q<Label>("budget");
+					return budget != null && budget.text.Length > 0 && candidate.rootVisualElement.Q<Button>("tab-build") != null;
+				});
+
+				UIDocument document = UnityEngine.Object.FindAnyObjectByType<UIDocument>();
+				VisualElement root = document.rootVisualElement;
+				settings = document.panelSettings;
+				camera = Camera.main;
+				settings.clearColor = true;
+				settings.colorClearValue = Color.clear;
+				foreach (Vector2Int size in new[] { new Vector2Int(1280, 720), new Vector2Int(1920, 1080), new Vector2Int(400, 720) })
+				{
+					UnityEngine.Object.Destroy(sceneTarget);
+					UnityEngine.Object.Destroy(uiTarget);
+					sceneTarget = new RenderTexture(size.x, size.y, 24);
+					uiTarget = new RenderTexture(size.x, size.y, 24);
+					camera.targetTexture = sceneTarget;
+					settings.targetTexture = uiTarget;
+					yield return WaitUntil(() => Mathf.Abs(root.worldBound.width - size.x) < 2f);
+					yield return new WaitForSecondsRealtime(0.4f);
+					string prefix = $"steam-{size.x}x{size.y}";
+					foreach (string locale in size.x == 1280 ? new[] { "en", "ru" } : new[] { "en" })
+					{
+						yield return SelectLocale(root, locale);
+						Submit(root.Q<Button>("tab-build"));
+						Submit(root.Q<Button>("build-filter-all"));
+						yield return new WaitForSecondsRealtime(0.6f);
+						yield return Capture(Path.Combine(output, $"{prefix}-{locale}-catalog.png"), sceneTarget, uiTarget);
+					}
+
+					yield return SelectLocale(root, "en");
+					Submit(root.Q<Button>("build-filter-Comfort"));
+					yield return new WaitForSecondsRealtime(0.6f);
+					yield return Capture(Path.Combine(output, $"{prefix}-en-comfort.png"), sceneTarget, uiTarget);
+					Submit(root.Q<Button>("build-filter-all"));
+					Submit(root.Q<Button>("build-QaStand"));
+					Submit(root.Q<Button>("cell-5-2"));
+					yield return new WaitForSecondsRealtime(0.6f);
+					yield return Capture(Path.Combine(output, $"{prefix}-en-draft.png"), sceneTarget, uiTarget);
+					GameObject ghost = GameObject.Find("Placement ghost");
+					Assert.That(ghost, Is.Not.Null, "The draft did not show its prefab ghost.");
+					Assert.That(ghost.GetComponentsInChildren<Collider>(true).Where(collider => collider.enabled), Is.Empty,
+						"The placement ghost must not block picking of its own cells.");
+					Submit(root.Q<Button>("cancel-build"));
+					foreach ((string kind, string cell) in new[] { ("Plant", "cell-6-3"), ("Sofa", "cell-4-2") })
+					{
+						Submit(root.Q<Button>($"build-{kind}"));
+						Submit(root.Q<Button>(cell));
+						yield return new WaitForSecondsRealtime(0.4f);
+						Submit(root.Q<Button>("confirm-build"));
+						yield return new WaitForSecondsRealtime(0.4f);
+					}
+
+					yield return Capture(Path.Combine(output, $"{prefix}-en-placed.png"), sceneTarget, uiTarget);
+				}
+			}
+			finally
+			{
+				if (camera != null)
+					camera.targetTexture = null;
+				if (settings != null)
+					settings.targetTexture = null;
+
+				UnityEngine.Object.Destroy(sceneTarget);
+				UnityEngine.Object.Destroy(uiTarget);
+				if (consumer != null)
+					UnityEngine.Object.DestroyImmediate(consumer.gameObject);
+
+				foreach (string key in new[] { "language", "reduceMotion", "officeVolume" })
+					PlayerPrefs.DeleteKey(settingsPrefix + key);
+
+				if (Directory.Exists(directory))
+					Directory.Delete(directory, recursive: true);
+			}
+		}
+
+		private static async System.Threading.Tasks.Task<SteamSessionConsumer> OpenSteamSlotAsync(string directory, string settingsPrefix)
+		{
+			long utcSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+			CompanyState state = CompanySimulation.Create(utcSeconds, 42);
+			state.Finance.OpeningCash = 600;
+			state.Finance.Cash = 600;
+			CompanySaveSlots slots = new(directory);
+			CompanySaveSlot slot = await slots.CreateSlotAsync("Catalog Studio", state, utcSeconds);
+			CompanySave save = await slots.OpenSlotAsync(slot.Id, utcSeconds, confirmBackupRecovery: false);
+			SteamSessionConsumer consumer = SteamSessionConsumer.Create(null, SteamBuildProfile.Demo, settingsPrefix);
+			bool started = await consumer.StartSessionAsync(slot, save);
+			Assert.That(started, Is.True);
+			return consumer;
+		}
+
 		private static IEnumerator SelectLocale(VisualElement root, string locale)
 		{
 			Button build = root.Q<Button>("tab-build");
@@ -799,7 +921,7 @@ namespace RD.Corporation.Tests
 			OfficeKpi actual = root.Q<OfficeKpi>("kpi-zero");
 			OfficeKpi unknown = root.Q<OfficeKpi>("kpi-unknown");
 			OfficeStatusChip status = root.Q<OfficeStatusChip>("status-qa");
-			Assert.That(actual.Q<Label>("kpi-value").text, Is.EqualTo("0"));
+			Assert.That(actual.Q<Label>("theme-kpi-value").text, Is.EqualTo("0"));
 			Assert.That(actual.Q<Label>("kpi-unit").text, Is.EqualTo("cr"));
 			Assert.That(actual.Q<Label>("kpi-delta").text, Is.EqualTo("+25 cr"));
 			Assert.That(actual.Q<Label>("kpi-period").text, Is.EqualTo("vs prior month"));

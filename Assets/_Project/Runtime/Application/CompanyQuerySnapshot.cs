@@ -8,12 +8,14 @@ namespace RD.Corporation
 	{
 		private readonly IReadOnlyList<CompanyOrderSnapshot> _orders;
 		private readonly IReadOnlyList<CompanyFurnitureSnapshot> _furniture;
+		private readonly IReadOnlyList<CompanyFurnitureSnapshot> _storedFurniture;
 		private readonly IReadOnlyList<CompanyEmployeeSnapshot> _employees;
+		private readonly IReadOnlyList<CompanyCandidateSnapshot> _candidates;
 		private readonly IReadOnlyList<CompanyModuleSnapshot> _modules;
 		private readonly IReadOnlyList<CompanyOperationSnapshot> _operations;
 		private readonly IReadOnlyList<CompanyEventSnapshot> _notices;
 		private readonly IReadOnlyList<CompanyLedgerSnapshot> _ledger;
-		private readonly int[] _furniturePrices;
+		private readonly IReadOnlyList<CompanyCatalogItemSnapshot> _catalog;
 
 		private CompanyQuerySnapshot(
 			long revision,
@@ -32,7 +34,15 @@ namespace RD.Corporation
 			Payments = state.Finance.Payments;
 			Reputation = state.Reputation;
 			HasQaStand = state.HasQaStand;
+			CanUndoFurniture = state.FurnitureUndo != null;
 			Expanded = state.Expanded;
+			OfficeId = simulation.OfficeId;
+			OfficeWidth = simulation.OfficeWidth;
+			OfficeDepth = simulation.OfficeDepth;
+			OfficeColumns = simulation.OfficeColumns;
+			OfficeEntrance = simulation.OfficeEntrance;
+			ShowsLegacyAnnex = simulation.ShowsLegacyAnnex;
+			OfficeCapacity = simulation.OfficeCapacity;
 			Chapter = state.Chapter;
 			SelectedDistrict = state.SelectedDistrict;
 			PositivePeriods = state.PositivePeriods;
@@ -45,8 +55,11 @@ namespace RD.Corporation
 			CanDeclineRescue = simulation.CanDeclineRescue;
 			Notice = state.Notice == null ? null : new CompanyEventSnapshot(state.Notice);
 			_orders = Array.AsReadOnly(state.Orders.Select(order => new CompanyOrderSnapshot(order, simulation, state.SelectedDistrict)).ToArray());
-			_furniture = Array.AsReadOnly(state.Furniture.Select(item => new CompanyFurnitureSnapshot(item)).ToArray());
-			_employees = Array.AsReadOnly(state.Employees.Select(worker => new CompanyEmployeeSnapshot(worker)).ToArray());
+			_furniture = Array.AsReadOnly(state.Furniture.Select(item => new CompanyFurnitureSnapshot(item, simulation)).ToArray());
+			_storedFurniture = Array.AsReadOnly(state.StoredFurniture.Select(item => new CompanyFurnitureSnapshot(item, simulation)).ToArray());
+			_employees = Array.AsReadOnly(state.Employees.Select(worker => new CompanyEmployeeSnapshot(worker,
+				simulation.CanSupport(EmployeeCatalog.RoleOf(worker)))).ToArray());
+			_candidates = Array.AsReadOnly(state.Candidates.Select(candidate => new CompanyCandidateSnapshot(candidate)).ToArray());
 			_modules = Array.AsReadOnly(state.Modules.Select(module =>
 				new CompanyModuleSnapshot(module, simulation.LatestModule(module.Capability)?.Version ?? 0)
 			).ToArray());
@@ -63,9 +76,12 @@ namespace RD.Corporation
 			ExpansionCost = simulation.ExpansionCost;
 			ExpansionReputationRequired = simulation.ExpansionReputationRequired;
 			FurnitureResaleBasisPoints = simulation.FurnitureResaleBasisPoints;
-			_furniturePrices = Enum.GetValues(typeof(FurnitureKind)).Cast<FurnitureKind>()
-				.Select(simulation.FurniturePrice)
-				.ToArray();
+			_catalog = Array.AsReadOnly(Enum.GetValues(typeof(FurnitureKind)).Cast<FurnitureKind>()
+				.Where(kind => simulation.UsesFurnitureDefinitions
+					? simulation.FurnitureDefinition(kind) != null
+					: OfficeGrid.IsLegacyKind(kind))
+				.Select(kind => new CompanyCatalogItemSnapshot(kind, simulation))
+				.ToArray());
 		}
 
 		public long Revision { get; }
@@ -78,7 +94,15 @@ namespace RD.Corporation
 		public long Payments { get; }
 		public int Reputation { get; }
 		public bool HasQaStand { get; }
+		public bool CanUndoFurniture { get; }
 		public bool Expanded { get; }
+		public string OfficeId { get; }
+		public int OfficeWidth { get; }
+		public int OfficeDepth { get; }
+		public int OfficeColumns { get; }
+		public GridCell OfficeEntrance { get; }
+		public bool ShowsLegacyAnnex { get; }
+		public int OfficeCapacity { get; }
 		public CampaignChapter Chapter { get; }
 		public District SelectedDistrict { get; }
 		public int PositivePeriods { get; }
@@ -92,7 +116,10 @@ namespace RD.Corporation
 		public CompanyEventSnapshot Notice { get; }
 		public IReadOnlyList<CompanyOrderSnapshot> Orders => _orders;
 		public IReadOnlyList<CompanyFurnitureSnapshot> Furniture => _furniture;
+		public IReadOnlyList<CompanyFurnitureSnapshot> StoredFurniture => _storedFurniture;
+		public IReadOnlyList<CompanyCatalogItemSnapshot> Catalog => _catalog;
 		public IReadOnlyList<CompanyEmployeeSnapshot> Employees => _employees;
+		public IReadOnlyList<CompanyCandidateSnapshot> Candidates => _candidates;
 		public IReadOnlyList<CompanyModuleSnapshot> Modules => _modules;
 		public IReadOnlyList<CompanyOperationSnapshot> Operations => _operations;
 		public IReadOnlyList<CompanyEventSnapshot> Notices => _notices;
@@ -108,9 +135,8 @@ namespace RD.Corporation
 		public int ExpansionReputationRequired { get; }
 		public int FurnitureResaleBasisPoints { get; }
 
-		public int FurniturePrice(FurnitureKind kind) => Enum.IsDefined(typeof(FurnitureKind), kind)
-			? _furniturePrices[(int)kind]
-			: throw new ArgumentOutOfRangeException(nameof(kind));
+		public int FurniturePrice(FurnitureKind kind) =>
+			CatalogItem(kind)?.Price ?? throw new ArgumentOutOfRangeException(nameof(kind), kind, "The office does not offer this furniture.");
 
 		public int FurnitureSaleValue(int paidPrice) =>
 			checked((int)((long)paidPrice * FurnitureResaleBasisPoints / 10000));
@@ -122,8 +148,18 @@ namespace RD.Corporation
 
 		public bool DistrictUnlocked(District district) => CompanySimulation.DistrictUnlocked(district, Chapter);
 
-		public bool FurnitureUnlocked(FurnitureKind kind) =>
-			DistrictUnlocked(OfficeGrid.FurnitureDistrict(kind));
+		public bool FurnitureUnlocked(FurnitureKind kind) => CatalogItem(kind)?.Unlocked ?? false;
+
+		public CompanyCatalogItemSnapshot CatalogItem(FurnitureKind kind) => _catalog.FirstOrDefault(item => item.Kind == kind);
+
+		// Cells and approach of a ghost at the given position, using the same footprint rules as the placement command.
+		public CompanyFootprintSnapshot Footprint(FurnitureKind kind, int x, int z, int rotation)
+		{
+			FurnitureState item = new() { Kind = kind, X = x, Z = z, Rotation = rotation };
+			FurnitureContentDefinition definition = CatalogItem(kind)?.Definition;
+			(int width, int depth, GridCell? approach) = OfficeGrid.Footprint(item, definition);
+			return new CompanyFootprintSnapshot(x, z, width, depth, approach, definition?.PrefabId);
+		}
 
 		public static CompanyQuerySnapshot Create(
 			long revision,
@@ -222,49 +258,170 @@ namespace RD.Corporation
 	{
 		public readonly int Id;
 		public readonly FurnitureKind Kind;
+		public readonly string DefinitionId;
 		public readonly int X;
 		public readonly int Z;
 		public readonly int Rotation;
 		public readonly int PaidPrice;
+		public readonly int Width;
+		public readonly int Depth;
+		public readonly GridCell? Approach;
+		public readonly string PrefabId;
 
-		internal CompanyFurnitureSnapshot(FurnitureState item)
+		internal CompanyFurnitureSnapshot(FurnitureState item, CompanySimulation simulation)
 		{
+			PrefabId = simulation.FurnitureDefinition(item.Kind)?.PrefabId;
 			Id = item.Id;
 			Kind = item.Kind;
+			DefinitionId = item.DefinitionId;
 			X = item.X;
 			Z = item.Z;
 			Rotation = item.Rotation;
 			PaidPrice = item.PaidPrice;
+			(Width, Depth, Approach) = simulation.FurnitureFootprint(item);
 		}
 
-		public bool Covers(int x, int z)
+		public bool Covers(int x, int z) => Id != 0 && x >= X && z >= Z && x - X < Width && z - Z < Depth;
+	}
+
+	public readonly struct CompanyFootprintSnapshot
+	{
+		public readonly int X;
+		public readonly int Z;
+		public readonly int Width;
+		public readonly int Depth;
+		public readonly GridCell? Approach;
+		public readonly string PrefabId;
+
+		internal CompanyFootprintSnapshot(int x, int z, int width, int depth, GridCell? approach, string prefabId = null)
 		{
-			(int width, int depth) = OfficeGrid.Size(Kind, Rotation);
-			return x >= X && z >= Z && x - X < width && z - Z < depth;
+			PrefabId = prefabId;
+			X = x;
+			Z = z;
+			Width = width;
+			Depth = depth;
+			Approach = approach;
 		}
+
+		public bool Covers(int x, int z) => x >= X && z >= Z && x - X < Width && z - Z < Depth;
+	}
+
+	public readonly struct CompanyCatalogEffectSnapshot
+	{
+		public readonly FurnitureEffectKind Kind;
+		public readonly string TargetId;
+		public readonly int RadiusCells;
+		public readonly int AmountBasisPoints;
+
+		internal CompanyCatalogEffectSnapshot(FurnitureEffectContentDefinition effect)
+		{
+			Kind = effect.Kind;
+			TargetId = effect.TargetId;
+			RadiusCells = effect.RadiusCells;
+			AmountBasisPoints = effect.AmountBasisPoints;
+		}
+	}
+
+	// One buildable furniture kind as the build catalog shows it. Values come from the furniture definition when the office
+	// uses GameData; the legacy path has no definition and exposes only price, footprint and district lock.
+	public sealed class CompanyCatalogItemSnapshot
+	{
+		internal CompanyCatalogItemSnapshot(FurnitureKind kind, CompanySimulation simulation)
+		{
+			Kind = kind;
+			Definition = simulation.FurnitureDefinition(kind);
+			Price = simulation.FurniturePrice(kind);
+			Unlocked = simulation.FurnitureAvailable(kind);
+			(Width, Depth, GridCell? approach) = OfficeGrid.Footprint(new FurnitureState { Kind = kind }, Definition);
+			HasApproach = approach.HasValue;
+			Effects = Array.AsReadOnly(simulation.FurnitureEffects(kind).Select(effect => new CompanyCatalogEffectSnapshot(effect)).ToArray());
+			if (!Unlocked)
+			{
+				if (Definition == null)
+					LockDistrict = OfficeGrid.FurnitureDistrict(kind);
+				else
+					UnlockEraId = Definition.UnlockEraId;
+			}
+		}
+
+		public FurnitureKind Kind { get; }
+		internal FurnitureContentDefinition Definition { get; }
+		public string DefinitionId => Definition?.Id;
+		public string PrefabId => Definition?.PrefabId;
+		public FurnitureCategory? Category => Definition?.Category;
+		public int Price { get; }
+		public int Width { get; }
+		public int Depth { get; }
+		public bool HasApproach { get; }
+		public int DeskSlots => Definition?.DeskSlots ?? 0;
+		public int QaSlots => Definition?.QaSlots ?? 0;
+		public int TrainingSlots => Definition?.TrainingSlots ?? 0;
+		public int SupportSlots => Definition?.SupportSlots ?? 0;
+		public int ComputeCapacity => Definition?.ComputeCapacity ?? 0;
+		public int ChargeSlots => Definition?.ChargeSlots ?? 0;
+		public int PowerDraw => Definition?.PowerDraw ?? 0;
+		public int EquipmentRateBasisPoints => Definition?.EquipmentRateBasisPoints ?? 10000;
+		public bool Unlocked { get; }
+		public District? LockDistrict { get; }
+		public string UnlockEraId { get; }
+		public IReadOnlyList<CompanyCatalogEffectSnapshot> Effects { get; }
 	}
 
 	public readonly struct CompanyEmployeeSnapshot
 	{
 		public readonly int Id;
 		public readonly int DefinitionId;
+		public readonly string Name;
+		public readonly string AvatarId;
+		public readonly EmployeeRole Role;
 		public readonly int DeskId;
 		public readonly int OrderId;
 		public readonly int Skill;
+		public readonly int Salary;
 		public readonly long TrainingEndsAt;
 		public readonly bool SupportDuty;
+		public readonly bool CanSupport;
 		public readonly int TrainingPrice;
 
-		internal CompanyEmployeeSnapshot(EmployeeState worker)
+		internal CompanyEmployeeSnapshot(EmployeeState worker, bool canSupport)
 		{
 			Id = worker.Id;
 			DefinitionId = worker.DefinitionId;
+			Name = worker.Name;
+			AvatarId = worker.AvatarId;
+			Role = EmployeeCatalog.RoleOf(worker);
 			DeskId = worker.DeskId;
 			OrderId = worker.OrderId;
 			Skill = EmployeeCatalog.SkillOf(worker);
+			Salary = worker.Salary;
 			TrainingEndsAt = worker.TrainingEndsAt;
 			SupportDuty = worker.SupportDuty;
+			CanSupport = canSupport;
 			TrainingPrice = EmployeeCatalog.TrainingPrice(worker);
+		}
+	}
+
+	public readonly struct CompanyCandidateSnapshot
+	{
+		public readonly int Id;
+		public readonly int DefinitionId;
+		public readonly string Name;
+		public readonly string AvatarId;
+		public readonly EmployeeRole Role;
+		public readonly int Skill;
+		public readonly int Salary;
+		public readonly int Fee;
+
+		internal CompanyCandidateSnapshot(EmployeeCandidateState candidate)
+		{
+			Id = candidate.Id;
+			DefinitionId = candidate.DefinitionId;
+			Name = candidate.Name;
+			AvatarId = candidate.AvatarId;
+			Role = candidate.Role;
+			Skill = candidate.Skill;
+			Salary = candidate.Salary;
+			Fee = candidate.Fee;
 		}
 	}
 
@@ -401,17 +558,20 @@ namespace RD.Corporation
 	public sealed class FurniturePlacementPreview
 	{
 		internal FurniturePlacementPreview(
+			long revision,
 			PlacementIssue issue,
 			IReadOnlyList<(int X, int Z)> route,
 			IReadOnlyList<CompanyLayoutEffectSnapshot> effects
 		)
 		{
+			Revision = revision;
 			Issue = issue;
 			Route = Array.AsReadOnly(route.ToArray());
 			Effects = Array.AsReadOnly(effects.ToArray());
 		}
 
 		public PlacementIssue Issue { get; }
+		public long Revision { get; }
 		public IReadOnlyList<(int X, int Z)> Route { get; }
 		public IReadOnlyList<CompanyLayoutEffectSnapshot> Effects { get; }
 	}

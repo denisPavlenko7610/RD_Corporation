@@ -68,15 +68,23 @@ namespace RD.Corporation
 		private static readonly string[] SlotIds = { "slot-1", "slot-2", "slot-3" };
 
 		private readonly string _slotsDirectory;
+		private readonly OfficeGridDefinition _officeGrid;
+		private readonly ContentRegistry _content;
 		private readonly AsyncGate _operationGate = new();
 		private readonly UnityJsonSaveSerializer _serializer = new();
 
-		public CompanySaveSlots(string profileDirectory)
+		public CompanySaveSlots(
+			string profileDirectory,
+			OfficeGridDefinition officeGrid = null,
+			ContentRegistry content = null
+		)
 		{
 			if (string.IsNullOrWhiteSpace(profileDirectory))
 				throw new ArgumentException("A save profile directory is required.", nameof(profileDirectory));
 
 			_slotsDirectory = Path.Combine(Path.GetFullPath(profileDirectory), "Slots");
+			_officeGrid = officeGrid ?? OfficeGridDefinition.LegacyAndroid;
+			_content = content;
 		}
 
 		public async Awaitable<IReadOnlyList<CompanySaveSlot>> ListAsync(CancellationToken token = default)
@@ -110,7 +118,7 @@ namespace RD.Corporation
 						throw new CompanySaveSlotsFullException();
 
 					string directory = GetSlotDirectory(empty.Id);
-					CompanySave save = new(directory);
+					CompanySave save = new(directory, _officeGrid, _content);
 					await save.WriteAsync(state, 1, token);
 
 					SlotMetadata metadata = new()
@@ -146,7 +154,7 @@ namespace RD.Corporation
 					if (metadata == null)
 						throw new FileNotFoundException($"Save slot '{slotId}' is empty.");
 
-					CompanySave save = new(directory);
+					CompanySave save = new(directory, _officeGrid, _content);
 					(CompanyState state, bool recovered) = await save.LoadAsync(token);
 					if (state == null)
 						throw new FileNotFoundException($"Save slot '{slotId}' has no valid company snapshot.");
@@ -243,7 +251,7 @@ namespace RD.Corporation
 			{
 				try
 				{
-					(CompanyState orphaned, _) = await new CompanySave(directory).LoadAsync(token);
+					(CompanyState orphaned, _) = await new CompanySave(directory, _officeGrid, _content).LoadAsync(token);
 					return orphaned == null
 						? new CompanySaveSlot(slotId, slotIndex + 1, null, 0, 0, CompanySaveSlotStatus.Empty)
 						: new CompanySaveSlot(slotId, slotIndex + 1, null, 0, 0, CompanySaveSlotStatus.MetadataMissing);
@@ -260,7 +268,7 @@ namespace RD.Corporation
 
 			try
 			{
-				(CompanyState state, bool recovered) = await new CompanySave(directory).LoadAsync(token);
+				(CompanyState state, bool recovered) = await new CompanySave(directory, _officeGrid, _content).LoadAsync(token);
 				CompanySaveSlotStatus status = state == null
 					? CompanySaveSlotStatus.Missing
 					: recovered ? CompanySaveSlotStatus.RecoveryAvailable : CompanySaveSlotStatus.Ready;

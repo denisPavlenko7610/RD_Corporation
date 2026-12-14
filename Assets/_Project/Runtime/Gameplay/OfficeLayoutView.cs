@@ -10,6 +10,10 @@ namespace RD.Corporation
 		private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 		private readonly Transform _root;
 		private readonly Dictionary<FurnitureKind, GameObject> _templates;
+		private readonly FurnitureViewRegistry _views = FurnitureViewRegistry.Load();
+		private readonly OfficeSurroundingsRegistry _surroundings = OfficeSurroundingsRegistry.Load();
+		private GameObject _scenery;
+		private string _sceneryOfficeId;
 		private readonly Dictionary<int, GameObject> _placed = new();
 		private readonly Dictionary<int, GameObject> _workers = new();
 		private readonly Material _accent;
@@ -18,7 +22,9 @@ namespace RD.Corporation
 		private readonly MaterialPropertyBlock _tint = new();
 		private string _placement;
 		private int _columns = OfficeGrid.Width;
+		private int _depth = OfficeGrid.Depth;
 		private GameObject _annex;
+		private GameObject _ghost;
 
 		public OfficeLayoutView(GameObject qaStand)
 		{
@@ -92,12 +98,17 @@ namespace RD.Corporation
 			plant.gameObject.SetActive(true);
 		}
 
+		// Backdrop colour of the current office's surroundings, or null when the office has none.
+		public Color? Backdrop { get; private set; }
+
 		public void Render(CompanyQuerySnapshot state, CompanyAdvanceSnapshot report)
 		{
-			_columns = OfficeGrid.Columns(state.Expanded);
-			if (state.Expanded && _annex == null)
+			_columns = state.OfficeColumns;
+			_depth = state.OfficeDepth;
+			RenderSurroundings(state.OfficeId);
+			if (state.ShowsLegacyAnnex && _annex == null)
 				RenderAnnex();
-			else if (!state.Expanded && _annex != null)
+			else if (!state.ShowsLegacyAnnex && _annex != null)
 			{
 				_annex.SetActive(false);
 				OwnedObjects.Destroy(_annex);
@@ -109,12 +120,12 @@ namespace RD.Corporation
 			{
 				if (!_placed.TryGetValue(item.Id, out GameObject model))
 				{
-					model = CreateModel(item.Kind);
+					(int baseWidth, int baseDepth) = item.Rotation % 2 == 0 ? (item.Width, item.Depth) : (item.Depth, item.Width);
+					model = CreateModel(item.Kind, item.PrefabId, baseWidth, baseDepth);
 					_placed.Add(item.Id, model);
 				}
 
-				(int width, int depth) = OfficeGrid.Size(item.Kind, item.Rotation);
-				model.transform.localPosition = Cell(item.X + (width - 1) / 2f, item.Z + (depth - 1) / 2f);
+				model.transform.localPosition = Cell(item.X + (item.Width - 1) / 2f, item.Z + (item.Depth - 1) / 2f);
 				model.transform.localRotation = Quaternion.Euler(0, item.Rotation * 90, 0);
 			}
 
@@ -127,11 +138,13 @@ namespace RD.Corporation
 					_workers.Add(worker.Id, figure);
 				}
 
-				CompanyFurnitureSnapshot desk = state.Furniture.First(item => item.Id == worker.DeskId);
+				CompanyFurnitureSnapshot desk = state.Furniture.FirstOrDefault(item => item.Id == worker.DeskId);
 				bool active = report.Workers.Any(item => item.EmployeeId == worker.Id);
 				Vector3 offset = active ? new Vector3(0, 0, -0.27f) : new Vector3(0.31f, 0, -0.37f);
-				figure.transform.localPosition = Cell(desk.X, desk.Z) + Quaternion.Euler(0, desk.Rotation * 90, 0) * offset;
-				float facing = active ? desk.Rotation * 90 : 144f + (worker.Id % 3 - 1) * 18f;
+				figure.transform.localPosition = desk.Id == 0
+					? Cell(state.OfficeEntrance.X, state.OfficeEntrance.Z) + new Vector3((worker.Id % 3 - 1) * 0.22f, 0, -0.36f)
+					: Cell(desk.X, desk.Z) + Quaternion.Euler(0, desk.Rotation * 90, 0) * offset;
+				float facing = desk.Id == 0 ? 180f : active ? desk.Rotation * 90 : 144f + (worker.Id % 3 - 1) * 18f;
 				figure.transform.localRotation = Quaternion.Euler(0, facing, 0);
 				Transform character = figure.transform.Find("Character model");
 				_employeePoses.TryGetValue(worker.Id, out (AnimationClip Idle, AnimationClip Sitting) poses);
@@ -156,9 +169,27 @@ namespace RD.Corporation
 
 		public void ShowPlacement(FurnitureState item, PlacementIssue issue, IReadOnlyList<(int X, int Z)> route)
 		{
+			if (item == null)
+			{
+				ShowPlacement(null, null, issue, route);
+				return;
+			}
+
+			(int width, int depth, GridCell? approach) = OfficeGrid.Footprint(item, null);
+			ShowPlacement(item, new CompanyFootprintSnapshot(item.X, item.Z, width, depth, approach), issue, route);
+		}
+
+		// Draws the ghost cells, route and approach from the footprint the session reported for this office.
+		public void ShowPlacement(
+			FurnitureState item,
+			CompanyFootprintSnapshot? footprint,
+			PlacementIssue issue,
+			IReadOnlyList<(int X, int Z)> route
+		)
+		{
 			string key = item == null
 				? null
-				: $"{item.Kind}:{item.X}:{item.Z}:{item.Rotation}:{issue}/{string.Join(",", route)}";
+				: $"{item.Kind}:{footprint?.PrefabId}:{item.X}:{item.Z}:{item.Rotation}:{issue}/{string.Join(",", route)}";
 			if (_placement == key)
 				return;
 
@@ -167,29 +198,91 @@ namespace RD.Corporation
 				OwnedObjects.Destroy(marker);
 
 			_markers.Clear();
+			OwnedObjects.Destroy(_ghost);
+			_ghost = null;
 			if (item == null)
 				return;
 
 			Color color = issue == PlacementIssue.Valid
 				? new Color(0.31f, 0.71f, 0.56f)
 				: new Color(0.90f, 0.30f, 0.20f);
-			(int width, int depth) = OfficeGrid.Size(item.Kind, item.Rotation);
-			for (int x = item.X; x < item.X + width; x++)
-			for (int z = item.Z; z < item.Z + depth; z++)
-				if (x >= 0 && x < _columns && z >= 0 && z < OfficeGrid.Depth)
+			CompanyFootprintSnapshot cells = footprint ?? default;
+			for (int x = cells.X; x < cells.X + cells.Width; x++)
+			for (int z = cells.Z; z < cells.Z + cells.Depth; z++)
+				if (x >= 0 && x < _columns && z >= 0 && z < _depth)
 					Mark(x, z, color, 0.92f);
 
-			(int approachX, int approachZ) = OfficeGrid.Approach(item);
+			int approachX = cells.Approach?.X ?? -1;
+			int approachZ = cells.Approach?.Z ?? -1;
 			foreach ((int x, int z) in route)
 				if ((x, z) != (approachX, approachZ))
 					Mark(x, z, new Color(0.86f, 0.72f, 0.36f), 0.15f);
 
-			if (item.Kind != FurnitureKind.Partition &&
+			if (cells.Approach.HasValue &&
 				approachX >= 0 &&
 				approachX < _columns &&
 				approachZ >= 0 &&
-				approachZ < OfficeGrid.Depth)
+				approachZ < _depth)
 				Mark(approachX, approachZ, color, 0.28f);
+
+			ShowGhost(cells, item.Rotation, color);
+		}
+
+		// A tinted copy of the definition prefab. It has no colliders, so it can never intercept picking of its own cells.
+		private void ShowGhost(CompanyFootprintSnapshot cells, int rotation, Color color)
+		{
+			if (_views == null || cells.PrefabId == null || !_views.TryGetPrefab(cells.PrefabId, out GameObject prefab))
+				return;
+
+			_ghost = Object.Instantiate(prefab, _root, false);
+			_ghost.name = "Placement ghost";
+			foreach (Collider collider in _ghost.GetComponentsInChildren<Collider>(true))
+			{
+				collider.enabled = false;
+				OwnedObjects.Destroy(collider);
+			}
+
+			foreach (Transform part in _ghost.GetComponentsInChildren<Transform>(true))
+				part.gameObject.layer = 2;
+
+			foreach (Renderer renderer in _ghost.GetComponentsInChildren<Renderer>())
+			{
+				Material[] materials = renderer.sharedMaterials;
+				for (int index = 0; index < materials.Length; index++)
+				{
+					Color source = materials[index] != null && materials[index].HasProperty(BaseColor)
+						? materials[index].GetColor(BaseColor)
+						: Color.white;
+					_tint.SetColor(BaseColor, Color.Lerp(source, color, 0.55f));
+					renderer.SetPropertyBlock(_tint, index);
+				}
+
+				renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			}
+
+			_tint.Clear();
+			_ghost.transform.localPosition = Cell(cells.X + (cells.Width - 1) / 2f, cells.Z + (cells.Depth - 1) / 2f) + Vector3.up * 0.02f;
+			_ghost.transform.localRotation = Quaternion.Euler(0, rotation * 90, 0);
+		}
+
+		private void RenderSurroundings(string officeId)
+		{
+			if (_sceneryOfficeId == officeId && (_scenery != null || officeId == null))
+				return;
+
+			_sceneryOfficeId = officeId;
+			OwnedObjects.Destroy(_scenery);
+			_scenery = null;
+			Backdrop = null;
+			OfficeSurroundingsEntry entry = officeId == null ? null : _surroundings?.Find(officeId);
+			if (entry?.Prefab == null)
+				return;
+
+			_scenery = Object.Instantiate(entry.Prefab, _root, false);
+			_scenery.name = "Office surroundings";
+			// Grid space starts at the outer corner of cell (0, 0).
+			_scenery.transform.localPosition = Cell(-0.5f, -0.5f);
+			Backdrop = entry.Backdrop;
 		}
 
 		private void RenderAnnex()
@@ -205,7 +298,7 @@ namespace RD.Corporation
 				new Color(0.15f, 0.28f, 0.30f)
 			);
 			for (int x = OfficeGrid.Width; x < _columns; x++)
-			for (int z = 0; z < OfficeGrid.Depth; z++)
+			for (int z = 0; z < _depth; z++)
 			{
 				Color tile = (x + z) % 3 == 0 ? new Color(0.55f, 0.50f, 0.36f) : new Color(0.72f, 0.64f, 0.45f);
 				Primitive(
@@ -223,9 +316,18 @@ namespace RD.Corporation
 			Primitive(PrimitiveType.Cube, room, new Vector3(4.5f, 0.38f, 2), new Vector3(0.12f, 0.76f, 2), wall);
 		}
 
-		private GameObject CreateModel(FurnitureKind kind)
+		private GameObject CreateModel(FurnitureKind kind, string prefabId, int width, int depth)
 		{
-			GameObject anchor = new(kind == FurnitureKind.QaStand ? "QA stand" : kind.ToString());
+			string name = kind == FurnitureKind.QaStand ? "QA stand" : kind.ToString();
+			if (_views != null && prefabId != null && _views.TryGetPrefab(prefabId, out GameObject prefab))
+			{
+				// Definition prefabs are authored to the footprint with the pivot at its centre, so no fitting is needed.
+				GameObject view = Object.Instantiate(prefab, _root, false);
+				view.name = name;
+				return view;
+			}
+
+			GameObject anchor = new(name);
 			anchor.transform.SetParent(_root, false);
 			if (!_templates.TryGetValue(kind, out GameObject template))
 			{
@@ -241,7 +343,6 @@ namespace RD.Corporation
 			foreach (Renderer renderer in renderers)
 				bounds.Encapsulate(renderer.bounds);
 
-			(int width, int depth) = OfficeGrid.Size(kind, 0);
 			float scale = Mathf.Min(0.91f * width / bounds.size.x, 0.91f * depth / bounds.size.z);
 			model.transform.localScale *= scale;
 			Vector3 offset =
@@ -327,12 +428,12 @@ namespace RD.Corporation
 			if (TryCreateCharacter(worker.Id, worker.DefinitionId, figure.transform))
 				return figure;
 
-			Color shirt = EmployeeCatalog.Get(worker.DefinitionId).Role switch
+			Color shirt = worker.Role switch
 			{
-				EmployeeRole.Tester => new Color(0.43f, 0.75f, 0.89f),
-				EmployeeRole.Analyst => new Color(0.75f, 0.61f, 0.88f),
+				EmployeeRole.QA => new Color(0.43f, 0.75f, 0.89f),
+				EmployeeRole.Designer => new Color(0.75f, 0.61f, 0.88f),
 				EmployeeRole.SupportSpecialist => new Color(0.90f, 0.77f, 0.44f),
-				EmployeeRole.Developer => new Color(0.85f, 0.50f, 0.31f),
+				EmployeeRole.Programmer => new Color(0.85f, 0.50f, 0.31f),
 				_ => new Color(0.35f, 0.67f, 0.55f)
 			};
 			Primitive(

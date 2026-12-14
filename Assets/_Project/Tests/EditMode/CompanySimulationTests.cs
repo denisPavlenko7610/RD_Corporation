@@ -34,6 +34,20 @@ namespace RD.Corporation.Tests
 		}
 
 		[Test]
+		public void CandidateMarketIsSeededAndUsesIndependentCandidateIds()
+		{
+			CompanyState first = CompanySimulation.Create(1000, 42);
+			CompanyState second = CompanySimulation.Create(1000, 42);
+
+			Assert.That(first.Candidates.Count, Is.EqualTo(EmployeeCatalog.CandidateMarketSize));
+			Assert.That(first.Candidates.Select(item => item.Id).Distinct().Count(), Is.EqualTo(first.Candidates.Count));
+			Assert.That(first.Candidates.All(item => item.Id > 0 && item.Id < first.NextCandidateId), Is.True);
+			Assert.That(first.Candidates.Select(item => (item.Id, item.DefinitionId, item.Name, item.AvatarId, item.Role, item.Skill, item.Salary, item.Fee)),
+				Is.EqualTo(second.Candidates.Select(item => (item.Id, item.DefinitionId, item.Name, item.AvatarId, item.Role, item.Skill, item.Salary, item.Fee))));
+			Assert.That(first.RandomCursors.Single(item => item.Stream == RandomStream.People).Cursor, Is.GreaterThan(0));
+		}
+
+		[Test]
 		public void UnpaidMonthlyExpensesRemainVisibleAsDebtWithoutNegativeCash()
 		{
 			CompanyState state = CompanySimulation.Create(1000, 42);

@@ -51,6 +51,25 @@ namespace RD.Corporation
 
 	public sealed class CompanyBalance
 	{
+		private static readonly IReadOnlyDictionary<FurnitureKind, string> FurnitureDefinitionIds =
+			new ReadOnlyDictionary<FurnitureKind, string>(new Dictionary<FurnitureKind, string>
+			{
+				[FurnitureKind.Desk] = "desk",
+				[FurnitureKind.QaStand] = "qa_stand",
+				[FurnitureKind.MeetingTable] = "meeting_table",
+				[FurnitureKind.Kitchen] = "kitchen",
+				[FurnitureKind.SupportDesk] = "support",
+				[FurnitureKind.Partition] = "partition",
+				[FurnitureKind.PlanningBoard] = "planning_board",
+				[FurnitureKind.QuietBooth] = "quiet_booth",
+				[FurnitureKind.AutomationRack] = "rack",
+				[FurnitureKind.Archive] = "shelf",
+				[FurnitureKind.ClientCounter] = "reception",
+				[FurnitureKind.DevWorkstation] = "dev_workstation",
+				[FurnitureKind.Sofa] = "sofa",
+				[FurnitureKind.Plant] = "plant",
+				[FurnitureKind.TrainingStation] = "training"
+			});
 		private readonly ContentRegistry _content;
 		private readonly BalanceCatalog _balance;
 
@@ -79,6 +98,7 @@ namespace RD.Corporation
 		public int ExpansionCost => PositiveInt("office_expansion_cost", "credits");
 		public int ExpansionReputationRequired => NonNegativeInt("office_expansion_reputation", "points");
 		public int MonthlyRent => GetOffice("garage").MonthlyCost;
+		public ContentRegistry Content => _content;
 		public RescueRules RescueRules => new(
 			PositiveInt("restructure_duration", "weeks"),
 			NonNegativeInt("rescue_cash_threshold", "credits"),
@@ -96,30 +116,18 @@ namespace RD.Corporation
 			return definition;
 		}
 
-		public bool TryGetFurniturePrice(FurnitureKind kind, out int cost)
+		public bool TryGetFurniture(FurnitureKind kind, out FurnitureContentDefinition definition)
 		{
-			string id = kind switch
-			{
-				FurnitureKind.Desk => "desk",
-				FurnitureKind.QaStand => "qa_stand",
-				FurnitureKind.MeetingTable => "meeting_table",
-				FurnitureKind.Kitchen => "kitchen",
-				FurnitureKind.SupportDesk => "support",
-				FurnitureKind.Partition => "partition",
-				FurnitureKind.PlanningBoard => "planning_board",
-				FurnitureKind.QuietBooth => "quiet_booth",
-				_ => null
-			};
-
-			if (id == null || !_content.TryGetFurniture(id, out FurnitureContentDefinition definition))
-			{
-				cost = 0;
-				return false;
-			}
-
-			cost = definition.Cost;
-			return true;
+			definition = null;
+			return TryGetFurnitureDefinitionId(kind, out string id) && _content.TryGetFurniture(id, out definition);
 		}
+
+		public static bool TryGetFurnitureDefinitionId(FurnitureKind kind, out string id) =>
+			FurnitureDefinitionIds.TryGetValue(kind, out id);
+
+		public string FurnitureId(FurnitureKind kind) => TryGetFurniture(kind, out FurnitureContentDefinition definition)
+			? definition.Id
+			: null;
 
 		public OfficeContentDefinition GetOffice(string id)
 		{

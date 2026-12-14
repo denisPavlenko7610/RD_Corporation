@@ -61,6 +61,21 @@ namespace RD.Corporation.Tests
 		public IEnumerator QueryProjectionIsImmutableAndChangesRevisionAfterCommands() => WaitFor(VerifyQueryProjection());
 
 		[UnityTest]
+		public IEnumerator FurniturePlacementRejectsAStalePreview() => WaitFor(VerifyStaleFurniturePlacement());
+
+		[UnityTest]
+		public IEnumerator OfficeRelocationPersistsOfficeGridAndRentAcrossReload() => WaitFor(VerifyOfficeRelocationReload());
+
+		[UnityTest]
+		public IEnumerator CandidateMarketAndDuplicateArchetypesSurviveSaveReload() => WaitFor(VerifyCandidateMarketSaveLoad());
+
+		[UnityTest]
+		public IEnumerator FailedRelocationSaveKeepsTheOldSnapshotAndCanRetry() => WaitFor(VerifyRelocationSaveFailure());
+
+		[UnityTest]
+		public IEnumerator StoredFurnitureAndUndoSurviveSaveReload() => WaitFor(VerifyStoredFurnitureReload());
+
+		[UnityTest]
 		public IEnumerator ReopeningSessionReplacesLoadedStateWithoutDuplicateNotifications() => WaitFor(VerifyReopenSession());
 
 		[UnityTest]
@@ -139,7 +154,9 @@ namespace RD.Corporation.Tests
 			Assert.That(repeated.Revision, Is.EqualTo(initial.Revision));
 			Assert.That(notifications, Is.EqualTo(1));
 			Assert.Throws<NotSupportedException>(() => ((IList<CompanyOrderSnapshot>)initial.Orders).Clear());
-			Assert.That((await session.ExecuteAsync(new BuyQaStandCommand())).Succeeded, Is.True);
+			CommandResult purchase = await session.ExecuteAsync(new BuyQaStandCommand());
+			if (!purchase.Succeeded)
+				Assert.Fail("QA purchase rejected: " + purchase.ErrorCode);
 			Assert.That((await new CompanySave(_directory).LoadAsync()).State.HasQaStand, Is.True);
 
 			CompanyQuerySnapshot changed = session.QuerySnapshot;
@@ -574,6 +591,9 @@ namespace RD.Corporation.Tests
 		{
 			CompanySession session = new(new CompanySave(_directory), () => 1000);
 			await session.OpenAsync();
+			CompanyState beforeState = (await new CompanySave(_directory).LoadAsync()).State;
+			(RandomStream Stream, long Cursor)[] cursorsBefore = beforeState.RandomCursors
+				.Select(item => (item.Stream, item.Cursor)).ToArray();
 			CompanyQuerySnapshot before = session.QuerySnapshot;
 			CompanyForecast first = session.Forecast(1, reuse: true);
 			CompanyForecast second = session.Forecast(1, reuse: true);
@@ -585,7 +605,8 @@ namespace RD.Corporation.Tests
 			Assert.That(first.Scenarios.Select(item => item.RejectionCode), Is.EqualTo(second.Scenarios.Select(item => item.RejectionCode)));
 			Assert.That(after.GameSeconds, Is.EqualTo(before.GameSeconds));
 			Assert.That(after.Cash, Is.EqualTo(before.Cash));
-			Assert.That((await new CompanySave(_directory).LoadAsync()).State.RandomCursors, Is.Empty);
+			CompanyState afterState = (await new CompanySave(_directory).LoadAsync()).State;
+			Assert.That(afterState.RandomCursors.Select(item => (item.Stream, item.Cursor)), Is.EqualTo(cursorsBefore));
 		}
 
 		private async Task VerifyCompanyFinanceForecast()
@@ -685,7 +706,11 @@ namespace RD.Corporation.Tests
 			state.Furniture.Add(new FurnitureState { Id = 3, Kind = FurnitureKind.Desk, X = 5, Z = 4 });
 			state.NextFurnitureId = 4;
 			state.NextEmployeeId = 4;
-			state.Employees.Add(new EmployeeState { Id = 3, DefinitionId = 2, DeskId = 3 });
+			state.Employees.Add(new EmployeeState
+			{
+				Id = 3, DefinitionId = 2, DeskId = 3, Name = "Mina Chen", AvatarId = "avatar_2",
+				Role = EmployeeRole.Programmer, Skill = 1, Salary = 350
+			});
 
 			CompanySave save = new(_directory);
 			await save.WriteAsync(state, 1);
@@ -694,6 +719,56 @@ namespace RD.Corporation.Tests
 			Assert.That(loaded.Employees.Count, Is.EqualTo(3));
 			Assert.That(loaded.Employees.Count(employee => employee.DefinitionId == 2), Is.EqualTo(2));
 			Assert.That(loaded.Employees.Select(employee => employee.Id).Distinct().Count(), Is.EqualTo(3));
+		}
+
+		private async Task VerifyCandidateMarketSaveLoad()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			EmployeeCandidateState firstCandidate = state.Candidates[0];
+			EmployeeCandidateState duplicateCandidate = new()
+			{
+				Id = state.NextCandidateId++,
+				DefinitionId = firstCandidate.DefinitionId,
+				Name = firstCandidate.Name + " Twin",
+				AvatarId = firstCandidate.AvatarId,
+				Role = firstCandidate.Role,
+				Skill = firstCandidate.Skill,
+				Salary = firstCandidate.Salary,
+				Fee = firstCandidate.Fee
+			};
+			state.Candidates.Add(duplicateCandidate);
+			(int Id, int DefinitionId, string Name, string AvatarId, EmployeeRole Role, int Skill, int Salary, int Fee)[] expectedMarket =
+				state.Candidates.Select(item => (item.Id, item.DefinitionId, item.Name, item.AvatarId, item.Role, item.Skill, item.Salary, item.Fee))
+				.ToArray();
+			CompanySave save = new(_directory);
+			await save.WriteAsync(state, 1);
+			CompanyState loaded = (await save.LoadAsync()).State;
+
+			Assert.That(loaded.Candidates.Select(item => (item.Id, item.DefinitionId, item.Name, item.AvatarId, item.Role, item.Skill, item.Salary, item.Fee)),
+				Is.EqualTo(expectedMarket));
+
+			loaded.Chapter = CampaignChapter.ProductStudio;
+			CompanySimulation simulation = new(loaded);
+			Assert.That(simulation.Build(FurnitureKind.Desk, 5, 4, 0), Is.True);
+			Assert.That(simulation.Build(FurnitureKind.Desk, 5, 2, 0), Is.True);
+			EmployeeCandidateState[] sameArchetype = loaded.Candidates.Where(item =>
+				item.Id == firstCandidate.Id || item.Id == duplicateCandidate.Id).ToArray();
+			Assert.That(sameArchetype.Length, Is.EqualTo(2));
+			foreach (EmployeeCandidateState candidate in sameArchetype)
+				Assert.That(simulation.ExecuteCommand(new HireCandidateCommand(candidate.Id)).Succeeded, Is.True);
+
+			EmployeeState[] hired = loaded.Employees.Where(item => item.DefinitionId == firstCandidate.DefinitionId).ToArray();
+			Assert.That(hired.Length, Is.EqualTo(2));
+			Assert.That(hired.Select(item => item.Id).Distinct().Count(), Is.EqualTo(2));
+			Assert.That(hired.Select(item => item.Name).Distinct().Count(), Is.EqualTo(2));
+			Assert.That(loaded.Candidates.Any(item => item.Id == firstCandidate.Id || item.Id == duplicateCandidate.Id), Is.False);
+
+			await save.WriteAsync(loaded, 2);
+			CompanyState reloaded = (await save.LoadAsync()).State;
+			EmployeeState[] restoredEmployees = reloaded.Employees.Where(item => item.DefinitionId == firstCandidate.DefinitionId).ToArray();
+			Assert.That(restoredEmployees.Select(item => (item.Id, item.Name, item.AvatarId, item.Role, item.Skill, item.Salary)),
+				Is.EqualTo(hired.Select(item => (item.Id, item.Name, item.AvatarId, item.Role, item.Skill, item.Salary))));
+			Assert.That(reloaded.Candidates.Select(item => item.Id), Is.EqualTo(loaded.Candidates.Select(item => item.Id)));
 		}
 
 		private async Task AssertInvalidState(CompanyState state)
@@ -863,6 +938,99 @@ namespace RD.Corporation.Tests
 			Assert.That(backup.HasQaStand, Is.False);
 		}
 
+		private async Task VerifyOfficeRelocationReload()
+		{
+			CompanyBalance balance = SimulationTimeConfig.Load().Balance;
+			OfficeContentDefinition loft = balance.GetOffice("loft");
+			OfficeGridDefinition garageGrid = new(balance.GetOffice("garage"));
+			CompanyState initial = CompanySimulation.Create(1000, 42, balance);
+			initial.Chapter = CampaignChapter.ProductStudio;
+			initial.Reputation = loft.MinimumReputation;
+			CompanySave save = new(_directory, garageGrid, balance.Content);
+			await save.WriteAsync(initial, 1);
+
+			using (CompanySession session = new(save, () => 1000, balance, false, garageGrid))
+			{
+				await session.OpenAsync(advanceOffline: false);
+				OfficeRelocationDraft staleDraft = session.CreateOfficeRelocationDraft(loft.Id);
+				Assert.That((await session.ExecuteAsync(new AcceptOrderCommand(1))).Succeeded, Is.True);
+
+				CommandResult stale = await session.ExecuteAsync(new RelocateOfficeCommand(staleDraft));
+				Assert.That(stale.Succeeded, Is.False);
+				Assert.That(stale.ErrorCode, Is.EqualTo("office.stale_placement"));
+				Assert.That(session.QuerySnapshot.OfficeId, Is.EqualTo("garage"));
+
+				OfficeRelocationDraft draft = session.CreateOfficeRelocationDraft(loft.Id);
+				OfficeRelocationPreview preview = session.PreviewOfficeRelocation(draft);
+				long cash = session.QuerySnapshot.Cash;
+				Assert.That(preview.IsValid, Is.True);
+
+				CommandResult relocated = await session.ExecuteAsync(new RelocateOfficeCommand(draft));
+
+				Assert.That(relocated.Succeeded, Is.True);
+				Assert.That(session.QuerySnapshot.OfficeId, Is.EqualTo(loft.Id));
+				Assert.That(session.QuerySnapshot.OfficeWidth, Is.EqualTo(loft.Width));
+				Assert.That(session.QuerySnapshot.MonthlyRent, Is.EqualTo(loft.MonthlyCost));
+				Assert.That(session.QuerySnapshot.OfficeCapacity, Is.EqualTo(loft.Capacity));
+				Assert.That(session.QuerySnapshot.Cash, Is.EqualTo(cash - loft.MoveCost));
+			}
+
+			using CompanySession reopened = new(
+				new CompanySave(_directory, garageGrid, balance.Content),
+				() => 1000,
+				balance,
+				false,
+				garageGrid
+			);
+			await reopened.OpenAsync(advanceOffline: false);
+			Assert.That(reopened.QuerySnapshot.OfficeId, Is.EqualTo(loft.Id));
+			Assert.That(reopened.QuerySnapshot.OfficeWidth, Is.EqualTo(loft.Width));
+			Assert.That(reopened.QuerySnapshot.MonthlyRent, Is.EqualTo(loft.MonthlyCost));
+			Assert.That(reopened.QuerySnapshot.Employees.Select(item => item.Id),
+				Is.EqualTo(initial.Employees.Select(item => item.Id)));
+		}
+
+		private async Task VerifyRelocationSaveFailure()
+		{
+			CompanyBalance balance = SimulationTimeConfig.Load().Balance;
+			OfficeContentDefinition loft = balance.GetOffice("loft");
+			OfficeGridDefinition garageGrid = new(balance.GetOffice("garage"));
+			CompanyState initial = CompanySimulation.Create(1000, 42, balance);
+			initial.Chapter = CampaignChapter.ProductStudio;
+			initial.Reputation = loft.MinimumReputation;
+			CompanySave save = new(_directory, garageGrid, balance.Content);
+			await save.WriteAsync(initial, 1);
+			using CompanySession session = new(save, () => 1000, balance, false, garageGrid);
+			await session.OpenAsync(advanceOffline: false);
+			OfficeRelocationDraft draft = session.CreateOfficeRelocationDraft(loft.Id);
+			Assert.That(session.PreviewOfficeRelocation(draft).IsValid, Is.True);
+			long cash = session.QuerySnapshot.Cash;
+			string primary = Path.Combine(_directory, "company.json");
+			string initialPayload = File.ReadAllText(primary);
+
+			using (FileStream lockedPrimary = new(primary, FileMode.Open, FileAccess.Read, FileShare.None))
+			{
+				try
+				{
+					await session.ExecuteAsync(new RelocateOfficeCommand(draft));
+					Assert.Fail("A locked save should prevent the office relocation commit.");
+				}
+				catch (IOException)
+				{
+				}
+			}
+
+			Assert.That(session.SaveStatus, Is.EqualTo(CompanySaveStatus.Failed));
+			Assert.That(session.QuerySnapshot.OfficeId, Is.EqualTo("garage"));
+			Assert.That(session.QuerySnapshot.Cash, Is.EqualTo(cash));
+			Assert.That(File.ReadAllText(primary), Is.EqualTo(initialPayload));
+
+			OfficeRelocationDraft retry = session.CreateOfficeRelocationDraft(loft.Id);
+			Assert.That((await session.ExecuteAsync(new RelocateOfficeCommand(retry))).Succeeded, Is.True);
+			Assert.That(session.QuerySnapshot.OfficeId, Is.EqualTo(loft.Id));
+			Assert.That(session.QuerySnapshot.Cash, Is.EqualTo(cash - loft.MoveCost));
+		}
+
 		private static async Task WriteSnapshot(CompanySave save, CompanyState state, long revision) =>
 			await save.WriteAsync(state, revision);
 
@@ -873,6 +1041,61 @@ namespace RD.Corporation.Tests
 			bool[] results = await Task.WhenAll(Accept(session), Accept(session));
 			Assert.That(results.Count(result => result), Is.EqualTo(1));
 			Assert.That(session.QuerySnapshot.Cash, Is.EqualTo(6400));
+		}
+
+		private async Task VerifyStaleFurniturePlacement()
+		{
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			try
+			{
+				await session.OpenAsync();
+				long cash = session.QuerySnapshot.Cash;
+				FurniturePlacementPreview preview = session.PreviewFurniturePlacement(FurnitureKind.Partition, 5, 0, 0);
+				Assert.That(preview.Issue, Is.EqualTo(PlacementIssue.Valid));
+
+				CommandResult first = await session.ExecuteAsync(
+					new BuildFurnitureCommand(FurnitureKind.Partition, 5, 0, 0, preview.Revision));
+				CommandResult stale = await session.ExecuteAsync(
+					new BuildFurnitureCommand(FurnitureKind.Partition, 6, 0, 0, preview.Revision));
+
+				Assert.That(first.Succeeded, Is.True);
+				Assert.That(stale.Succeeded, Is.False);
+				Assert.That(stale.ErrorCode, Is.EqualTo("office.stale_placement"));
+				Assert.That(session.QuerySnapshot.Cash, Is.EqualTo(cash - 100));
+				Assert.That(session.QuerySnapshot.Furniture.Count(item => item.Kind == FurnitureKind.Partition), Is.EqualTo(1));
+			}
+			finally
+			{
+				session.Dispose();
+			}
+		}
+
+		private async Task VerifyStoredFurnitureReload()
+		{
+			CompanySession session = new(new CompanySave(_directory), () => 1000);
+			await session.OpenAsync();
+			FurniturePlacementPreview preview = session.PreviewFurniturePlacement(FurnitureKind.Partition, 5, 0, 0);
+			Assert.That((await session.ExecuteAsync(
+				new BuildFurnitureCommand(FurnitureKind.Partition, 5, 0, 0, preview.Revision))).Succeeded, Is.True);
+			int furnitureId = session.QuerySnapshot.Furniture.Single(item => item.Kind == FurnitureKind.Partition).Id;
+			Assert.That((await session.ExecuteAsync(new StoreFurnitureCommand(furnitureId))).Succeeded, Is.True);
+			session.Dispose();
+
+			CompanySession reloaded = new(new CompanySave(_directory), () => 1000);
+			try
+			{
+				await reloaded.OpenAsync();
+				Assert.That(reloaded.QuerySnapshot.Furniture.Any(item => item.Id == furnitureId), Is.False);
+				Assert.That(reloaded.QuerySnapshot.StoredFurniture.Single().Id, Is.EqualTo(furnitureId));
+				Assert.That(reloaded.QuerySnapshot.CanUndoFurniture, Is.True);
+				Assert.That((await reloaded.ExecuteAsync(new UndoFurnitureCommand())).Succeeded, Is.True);
+				Assert.That(reloaded.QuerySnapshot.Furniture.Any(item => item.Id == furnitureId), Is.True);
+				Assert.That(reloaded.QuerySnapshot.StoredFurniture, Is.Empty);
+			}
+			finally
+			{
+				reloaded.Dispose();
+			}
 		}
 
 		private async Task VerifyFutureSchema()

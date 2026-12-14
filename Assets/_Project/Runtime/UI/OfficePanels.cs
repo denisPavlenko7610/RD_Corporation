@@ -22,7 +22,10 @@ namespace RD.Corporation
 		private string _renderKey;
 		private FurnitureState _draft;
 		private int _selected;
+		private int _confirmSell;
+		private int _confirmStore;
 		private int _dismiss;
+		private FurnitureCategory? _buildCategory;
 
 		public event Action TabSelected;
 
@@ -70,9 +73,11 @@ namespace RD.Corporation
 				"team" => string.Join(
 						",",
 						state.Employees.Select(worker =>
-							$"{worker.Id}:{worker.DeskId}:{worker.OrderId}:{worker.Skill}:{worker.TrainingEndsAt}:{worker.SupportDuty}"
+							$"{worker.Id}:{worker.Name}:{worker.AvatarId}:{worker.Role}:{worker.DeskId}:{worker.OrderId}:{worker.Skill}:{worker.Salary}:{worker.TrainingEndsAt}:{worker.SupportDuty}"
 						)
 					) +
+					"|" + string.Join(",", state.Candidates.Select(candidate =>
+						$"{candidate.Id}:{candidate.Name}:{candidate.AvatarId}:{candidate.Role}:{candidate.Skill}:{candidate.Salary}:{candidate.Fee}")) +
 					"|" +
 					string.Join(",", state.Orders.Where(order => order.Active).Select(order => order.Id)) +
 					"|" +
@@ -89,9 +94,12 @@ namespace RD.Corporation
 						state.Furniture.Select(item => $"{item.Id}:{item.X}:{item.Z}:{item.Rotation}")
 					) +
 					"|" +
+					string.Join(",", state.StoredFurniture.Select(item => item.Id)) + "|" + state.CanUndoFurniture +
+					"|" + _confirmSell + ":" + _confirmStore + "|" +
 					string.Join(",", state.Employees.Select(worker => worker.DeskId)) +
 					"|" +
-					state.Cash + "|" + state.Expanded + "|" + state.Reputation + "|" + state.Chapter,
+					state.Cash + "|" + state.Expanded + "|" + state.Reputation + "|" + state.Chapter + "|" +
+					string.Join(",", state.Catalog.Where(item => item.Unlocked).Select(item => item.Kind)),
 				"city" => CampaignKey(state),
 				"operations" => OperationsKey(state) + "|" + string.Join(",", report.RunningOperations),
 				_ => OperationsKey(state) + "|" + string.Join(",", state.Modules.Select(module => $"{module.Capability}:{module.Version}:{module.Debt}")) +
@@ -112,6 +120,8 @@ namespace RD.Corporation
 		{
 			_draft = null;
 			_selected = 0;
+			_confirmSell = 0;
+			_confirmStore = 0;
 			_dismiss = 0;
 			_state = null;
 			SelectTab("orders");
@@ -225,13 +235,13 @@ namespace RD.Corporation
 
 		private void DrawTeam(VisualElement panel)
 		{
-			int desks = _state.Furniture.Count(item => item.Kind == FurnitureKind.Desk);
+			int desks = _state.Furniture.Count(item => OfficeGrid.IsWorkplace(item.Kind));
 			panel.Add(Detail(_text.Get("staffPlaces", _state.Employees.Count, desks), "section"));
 			CompanyOrderSnapshot[] active = _state.Orders.Where(order => order.Active).OrderBy(order => order.Id).ToArray();
 			foreach (CompanyEmployeeSnapshot worker in _state.Employees.OrderBy(item => item.Id))
 			{
-				EmployeeDefinition definition = EmployeeCatalog.Get(worker.DefinitionId);
-				VisualElement card = StaffCard(panel, definition, worker.Skill, "employee-");
+				VisualElement card = StaffCard(panel, worker.Name, worker.AvatarId, worker.Id, worker.DefinitionId,
+					worker.Role, worker.Skill, worker.Salary, "employee-");
 				WorkerActivity activity = _report.Workers.FirstOrDefault(value => value.EmployeeId == worker.Id);
 				string work = worker.TrainingEndsAt > 0
 					? _text.Get("trainingNow")
@@ -247,14 +257,16 @@ namespace RD.Corporation
 				string tone = worker.TrainingEndsAt > 0 ? "train" :
 					worker.SupportDuty || activity.EmployeeId != 0 ? "busy" : "idle";
 				card.Add(StatusLine(work, tone));
+				if (_dismiss == worker.Id)
+					card.Add(OfficeUi.Callout(_text.Get("dismissConfirmation", worker.Salary), "warning", "warn"));
 
 				List<string> choices = new() { _text.Get("autoAssign") };
-				CompanyOrderSnapshot[] assignable = definition.Role == EmployeeRole.SupportSpecialist
+				CompanyOrderSnapshot[] assignable = worker.Role == EmployeeRole.SupportSpecialist
 					? Array.Empty<CompanyOrderSnapshot>()
 					: active;
 				choices.AddRange(assignable.Select(Client));
 				int selected = Array.FindIndex(assignable, order => order.Id == worker.OrderId) + 1;
-				if (EmployeeCatalog.CanSupport(definition.Role))
+				if (worker.CanSupport)
 				{
 					choices.Add(_text.Get("Support"));
 					if (worker.SupportDuty)
@@ -274,24 +286,34 @@ namespace RD.Corporation
 				);
 				card.Add(assignment);
 				CompanyFurnitureSnapshot[] availableDesks = _state.Furniture.Where(item =>
-					item.Kind == FurnitureKind.Desk &&
+					OfficeGrid.IsWorkplace(item.Kind) &&
 					!_state.Employees.Any(other => other.Id != worker.Id && other.DeskId == item.Id)
 				).ToArray();
+				bool hasInstalledDesk = availableDesks.Any(item => item.Id == worker.DeskId);
 				List<string> seats = availableDesks
 					.Select(item => _text.Get("staffDesk", item.Id, item.X + 1, item.Z + 1)).ToList();
-				DropdownField desk = new(seats, Array.FindIndex(availableDesks, item => item.Id == worker.DeskId))
+				if (!hasInstalledDesk)
+					seats.Insert(0, _text.Get("noDesk"));
+
+				DropdownField desk = new(seats, hasInstalledDesk
+					? Array.FindIndex(availableDesks, item => item.Id == worker.DeskId)
+					: 0)
 				{
 					name = "desk-" + worker.Id
 				};
 				desk.AddToClassList("team-drop");
-				desk.SetEnabled(seats.Count > 1);
+				desk.SetEnabled(seats.Count > (hasInstalledDesk ? 1 : 0));
 				desk.RegisterValueChangedCallback(change =>
 					{
 						int index = seats.IndexOf(change.newValue);
-						if (index >= 0)
-							_commit(new ChangeEmployeeDeskCommand(worker.Id, availableDesks[index].Id));
+						int firstDeskIndex = hasInstalledDesk ? 0 : 1;
+						if (index >= firstDeskIndex)
+							_commit(new ChangeEmployeeDeskCommand(worker.Id, availableDesks[index - firstDeskIndex].Id));
 					}
 				);
+				if (!hasInstalledDesk)
+					card.Add(OfficeUi.Callout(_text.Get("noDesk"), "warning", "warn"));
+
 				card.Add(desk);
 				VisualElement actions = Actions(card);
 				Button train = Action(
@@ -331,16 +353,16 @@ namespace RD.Corporation
 			if (!freeDesk)
 				panel.Add(OfficeUi.Callout(_text.Get("needDesk"), "warning", "warn"));
 
-			foreach (EmployeeDefinition candidate in EmployeeCatalog.Candidates.Where(candidate =>
-					EmployeeCatalog.CanRecruit(candidate, _state.Chapter) && !_state.Employees.Any(worker => worker.DefinitionId == candidate.Id)
-				))
+			foreach (CompanyCandidateSnapshot candidate in _state.Candidates.Where(item =>
+					EmployeeCatalog.CanRecruit(item.Role, _state.Chapter)))
 			{
-				VisualElement card = StaffCard(panel, candidate, candidate.Skill, "candidate-");
+				VisualElement card = StaffCard(panel, candidate.Name, candidate.AvatarId, candidate.Id,
+					candidate.DefinitionId, candidate.Role, candidate.Skill, candidate.Salary, "candidate-");
 				VisualElement actions = Actions(card);
 				Button hire = Action(
 					"hire-" + candidate.Id,
 					_text.Get("hire", candidate.Fee),
-					() => _commit(new HireEmployeeCommand(candidate.Id)),
+					() => _commit(new HireCandidateCommand(candidate.Id)),
 					true
 				);
 				hire.SetEnabled(freeDesk && _state.Cash >= candidate.Fee);
@@ -348,20 +370,29 @@ namespace RD.Corporation
 			}
 		}
 
-		private VisualElement StaffCard(VisualElement parent, EmployeeDefinition definition, int skill, string prefix)
+		private VisualElement StaffCard(
+			VisualElement parent,
+			string name,
+			string avatarId,
+			int instanceId,
+			int definitionId,
+			EmployeeRole role,
+			int skill,
+			int salary,
+			string prefix
+		)
 		{
-			string name = _text.Get("employee-" + definition.Id);
 			VisualElement card = Card(
 				parent,
 				name,
-				prefix + definition.Id,
-				_text.Get("roleLevel", _text.Get(definition.Role.ToString()), skill),
-				OfficeUi.Avatar(OfficeUi.Initials(name), definition.Id),
+				prefix + instanceId,
+				_text.Get("roleLevel", _text.Get(role.ToString()), skill),
+				OfficeUi.Avatar(OfficeUi.Initials(name), OfficeUi.ColorOf(avatarId)),
 				OfficeUi.Pips(skill, 5)
 			);
 			VisualElement chips = OfficeUi.Row("chips");
-			chips.Add(OfficeUi.Chip(_text.Get("salaryChip", definition.Salary), "coin"));
-			chips.Add(OfficeUi.Chip(_text.Get(definition.Trait.ToString()), "star", "violet"));
+			chips.Add(OfficeUi.Chip(_text.Get("salaryChip", salary), "coin"));
+			chips.Add(OfficeUi.Chip(_text.Get(EmployeeCatalog.Get(definitionId).Trait.ToString()), "star", "violet"));
 			card.Add(chips);
 			return card;
 		}
@@ -393,11 +424,21 @@ namespace RD.Corporation
 			PlacementIssue issue = placement?.Issue ?? PlacementIssue.MissingItem;
 			IReadOnlyList<(int X, int Z)> route = placement?.Route ?? Array.Empty<(int, int)>();
 
-			_layout.ShowPlacement(ghost, issue, route);
+			CompanyFootprintSnapshot? footprint = ghost == null
+				? null
+				: _state.Footprint(ghost.Kind, ghost.X, ghost.Z, ghost.Rotation);
+			_layout.ShowPlacement(ghost, footprint, issue, route);
 			if (_draft != null)
-				DrawDraft(panel, ghost, issue, placement?.Effects);
+				DrawDraft(panel, ghost, issue, placement?.Effects, placement?.Revision ?? _state.Revision);
 			else
 				panel.Add(OfficeUi.Callout(_text.Get("buildHint"), "build", "info"));
+
+			if (_state.CanUndoFurniture)
+			{
+				Button undo = Action("undo-furniture", _text.Get("undoFurniture"), () => _commit(new UndoFurnitureCommand()));
+				undo.AddToClassList("wide");
+				panel.Add(undo);
+			}
 
 			if (!_state.Expanded)
 			{
@@ -419,40 +460,43 @@ namespace RD.Corporation
 				panel.Add(expand);
 			}
 
-			VisualElement catalogue = new();
-			catalogue.AddToClassList("tile-grid");
-			panel.Add(catalogue);
-			foreach (FurnitureKind kind in Enum.GetValues(typeof(FurnitureKind)))
-			{
-				if (!_state.FurnitureUnlocked(kind))
-					continue;
+			DrawCatalog(panel);
 
-				FurnitureKind chosen = kind;
-				Button tile = new(() =>
-					{
-						_draft = new FurnitureState { Kind = chosen, X = -1, Z = -1 };
-						_selected = 0;
-						Draw();
-					}
-				) { name = "build-" + kind };
-				tile.AddToClassList("tile");
-				tile.AddToClassList("tile-" + kind);
-				tile.EnableInClassList("tile-selected", _draft?.Kind == kind && _draft.Id == 0);
-				tile.Add(OfficeUi.Text(_text.Get("mark-" + kind), "tile-mark"));
-				tile.Add(OfficeUi.Text(_text.Get(kind.ToString()), "tile-name"));
-				tile.Add(OfficeUi.Text(_text.Get("priceChip", _state.FurniturePrice(kind)), "tile-price"));
-				catalogue.Add(tile);
+			if (_state.StoredFurniture.Count > 0)
+			{
+				panel.Add(Detail(_text.Get("storageHeading"), "section"));
+				foreach (CompanyFurnitureSnapshot stored in _state.StoredFurniture)
+				{
+					VisualElement card = Card(panel, _text.Get(stored.Kind.ToString()), "stored-furniture-" + stored.Id);
+					Actions(card).Add(
+						Action(
+							"place-stored-" + stored.Id,
+							_text.Get("placeFromStorage"),
+							() =>
+							{
+								_draft = new FurnitureState
+								{
+									Id = stored.Id, Kind = stored.Kind, DefinitionId = stored.DefinitionId,
+									X = -1, Z = -1, Rotation = stored.Rotation, PaidPrice = stored.PaidPrice
+								};
+								Draw();
+							},
+							true
+						)
+					);
+				}
 			}
 
+			panel.Add(Detail(_text.Get("floorPlanHeading", _state.OfficeColumns, _state.OfficeDepth), "section"));
 			VisualElement grid = new();
 			grid.AddToClassList("grid");
-			for (int z = OfficeGrid.Depth - 1; z >= 0; z--)
+			for (int z = _state.OfficeDepth - 1; z >= 0; z--)
 			{
 				VisualElement row = new();
 				row.AddToClassList("grid-row");
-				for (int x = 0; x < OfficeGrid.Columns(_state.Expanded); x++)
+				for (int x = 0; x < _state.OfficeColumns; x++)
 				{
-					Button cell = GridCell(x, z, ghost, issue);
+					Button cell = GridCell(x, z, footprint, issue);
 					cell.EnableInClassList("grid-route", route.Contains((x, z)));
 					row.Add(cell);
 				}
@@ -471,15 +515,34 @@ namespace RD.Corporation
 					accent: "card-accent"
 				);
 				VisualElement actions = Actions(card);
+				bool resourceInUse = IsActiveResource(existing);
+				bool confirmingSale = _confirmSell == existing.Id;
+				bool confirmingStore = _confirmStore == existing.Id;
+				if (confirmingSale)
+					card.Add(OfficeUi.Callout(
+						_text.Get("confirmSellWarning", _state.FurnitureSaleValue(existing.PaidPrice)),
+						"warning",
+						"bad"
+					));
+
+				if (resourceInUse && (confirmingSale || confirmingStore))
+					card.Add(OfficeUi.Callout(
+						_text.Get("activeFurnitureWarning", _state.Orders.Count(order => order.Stage == OrderStage.Verification)),
+						"warning",
+						"warn"
+					));
+
 				actions.Add(
 					Action(
 						"move-" + existing.Id,
 						_text.Get("move"),
 						() =>
 						{
+							_confirmSell = 0;
+							_confirmStore = 0;
 							_draft = new FurnitureState
 							{
-								Id = existing.Id, Kind = existing.Kind, X = existing.X, Z = existing.Z,
+								Id = existing.Id, Kind = existing.Kind, DefinitionId = existing.DefinitionId, X = existing.X, Z = existing.Z,
 								Rotation = existing.Rotation
 							};
 							Draw();
@@ -489,16 +552,62 @@ namespace RD.Corporation
 				);
 				Button sell = Action(
 					"sell-" + existing.Id,
-					_text.Get("sell", _state.FurnitureSaleValue(existing.PaidPrice)),
+					_text.Get(confirmingSale ? "confirmSell" : "sell", _state.FurnitureSaleValue(existing.PaidPrice)),
 					() =>
 					{
+						if (!confirmingSale)
+						{
+							_confirmSell = existing.Id;
+							_confirmStore = 0;
+							_renderKey = null;
+							Draw();
+							return;
+						}
+
+						_confirmSell = 0;
 						_selected = 0;
-						_commit(new SellFurnitureCommand(existing.Id));
+						_commit(new SellFurnitureCommand(existing.Id, confirmed: true));
 					}
 				);
 				sell.AddToClassList("rd-button--destructive");
 				sell.SetEnabled(!_state.Employees.Any(worker => worker.DeskId == existing.Id));
 				actions.Add(sell);
+				if (confirmingSale)
+					actions.Add(Action("cancel-sell-" + existing.Id, _text.Get("cancel"), () =>
+					{
+						_confirmSell = 0;
+						_renderKey = null;
+						Draw();
+					}));
+
+				bool confirmingStoreNow = resourceInUse && confirmingStore;
+				Button store = Action(
+					"store-" + existing.Id,
+					_text.Get(confirmingStoreNow ? "confirmStore" : "storeFurniture"),
+					() =>
+					{
+						if (resourceInUse && !confirmingStoreNow)
+						{
+							_confirmStore = existing.Id;
+							_confirmSell = 0;
+							_renderKey = null;
+							Draw();
+							return;
+						}
+
+						_confirmStore = 0;
+						_commit(new StoreFurnitureCommand(existing.Id, confirmActiveResourceShutdown: resourceInUse));
+					}
+				);
+				store.SetEnabled(!_state.Employees.Any(worker => worker.DeskId == existing.Id));
+				actions.Add(store);
+				if (confirmingStoreNow)
+					actions.Add(Action("cancel-store-" + existing.Id, _text.Get("cancel"), () =>
+					{
+						_confirmStore = 0;
+						_renderKey = null;
+						Draw();
+					}));
 			}
 		}
 
@@ -506,7 +615,8 @@ namespace RD.Corporation
 			VisualElement panel,
 			FurnitureState ghost,
 			PlacementIssue issue,
-			IReadOnlyList<CompanyLayoutEffectSnapshot> effects
+			IReadOnlyList<CompanyLayoutEffectSnapshot> effects,
+			long revision
 		)
 		{
 			string tone = issue switch
@@ -516,8 +626,7 @@ namespace RD.Corporation
 				PlacementIssue.Unaffordable or PlacementIssue.Locked => "warn",
 				_ => "bad"
 			};
-			VisualElement mark = OfficeUi.Text(_text.Get("mark-" + _draft.Kind), "tile-mark");
-			mark.AddToClassList("tile-" + _draft.Kind);
+			VisualElement mark = OfficeUi.FurnitureBadge(_draft.Kind, "furn-badge-large");
 			VisualElement card = Card(
 				panel,
 				_text.Get(_draft.Kind.ToString()),
@@ -559,7 +668,7 @@ namespace RD.Corporation
 			Button confirm = Action(
 				"confirm-build",
 				_text.Get(_draft.Id == 0 ? "place" : "confirmMove"),
-				() => ConfirmPlacement(ghost),
+				() => ConfirmPlacement(ghost, revision),
 				true
 			);
 			confirm.SetEnabled(issue == PlacementIssue.Valid);
@@ -577,27 +686,170 @@ namespace RD.Corporation
 			);
 		}
 
-		private Button GridCell(int x, int z, FurnitureState ghost, PlacementIssue issue)
+		private Button GridCell(int x, int z, CompanyFootprintSnapshot? ghost, PlacementIssue issue)
 		{
 			CompanyFurnitureSnapshot occupied = _state.Furniture.FirstOrDefault(item => item.Covers(x, z));
 			bool hasFurniture = occupied.Id != 0;
-			string caption = (x, z) == OfficeGrid.Entrance ? _text.Get("entry")
-				: !hasFurniture ? "·" : _text.Get("mark-" + occupied.Kind);
-			Button button = new(() => ChooseCell(x, z)) { name = $"cell-{x}-{z}", text = caption };
+			bool entrance = (x, z) == (_state.OfficeEntrance.X, _state.OfficeEntrance.Z);
+			Button button = new(() => ChooseCell(x, z)) { name = $"cell-{x}-{z}", text = entrance ? _text.Get("entry") : string.Empty };
 			button.tooltip = !hasFurniture
 				? _text.Get("gridCell", x + 1, z + 1)
 				: _text.Get(occupied.Kind.ToString());
 			button.AddToClassList("grid-cell");
 			button.EnableInClassList("grid-occupied", hasFurniture);
 			if (hasFurniture)
+			{
 				button.AddToClassList("cell-" + occupied.Kind);
+				button.EnableInClassList("grid-selected", occupied.Id == _selected);
+				if ((x, z) == (occupied.X, occupied.Z))
+					button.Add(OfficeUi.Icon(OfficeUi.FurnitureIcon(occupied.Kind), "cell-icon"));
+			}
 
-			button.EnableInClassList("grid-entrance", (x, z) == OfficeGrid.Entrance);
-			if (ghost != null && OfficeGrid.Covers(ghost, x, z))
+			button.EnableInClassList("grid-entrance", entrance);
+			if (ghost.HasValue && ghost.Value.Covers(x, z))
 				button.AddToClassList(issue == PlacementIssue.Valid ? "grid-valid" : "grid-invalid");
-			if (ghost != null && ghost.Kind != FurnitureKind.Partition && OfficeGrid.Approach(ghost) == (x, z))
+			if (ghost?.Approach is GridCell approach && (approach.X, approach.Z) == (x, z))
 				button.AddToClassList("grid-approach");
 			return button;
+		}
+
+		private void DrawCatalog(VisualElement panel)
+		{
+			FurnitureCategory[] categories = _state.Catalog
+				.Where(item => item.Category.HasValue)
+				.Select(item => item.Category.Value)
+				.Distinct()
+				.OrderBy(category => category)
+				.ToArray();
+			if (_buildCategory.HasValue && !categories.Contains(_buildCategory.Value))
+				_buildCategory = null;
+
+			panel.Add(Detail(_text.Get("catalogHeading"), "section"));
+			if (categories.Length > 1)
+			{
+				VisualElement filters = OfficeUi.Row("catalog-filters");
+				filters.Add(CategoryFilter(null, _state.Catalog.Count));
+				foreach (FurnitureCategory category in categories)
+					filters.Add(CategoryFilter(category, _state.Catalog.Count(item => item.Category == category)));
+
+				panel.Add(filters);
+			}
+
+			VisualElement catalogue = new();
+			catalogue.AddToClassList("tile-grid");
+			panel.Add(catalogue);
+			IEnumerable<CompanyCatalogItemSnapshot> shown = _state.Catalog
+				.Where(item => !_buildCategory.HasValue || item.Category == _buildCategory)
+				.OrderBy(item => item.Unlocked ? 0 : 1);
+			foreach (CompanyCatalogItemSnapshot item in shown)
+				catalogue.Add(CatalogCard(item));
+		}
+
+		private Button CategoryFilter(FurnitureCategory? category, int count)
+		{
+			string id = category?.ToString() ?? "all";
+			Button filter = new(() =>
+				{
+					_buildCategory = category;
+					Draw();
+				}
+			) { name = "build-filter-" + id, text = _text.Get("category-" + id, count) };
+			filter.AddToClassList("catalog-filter");
+			filter.EnableInClassList("catalog-filter-selected", _buildCategory == category);
+			return filter;
+		}
+
+		private Button CatalogCard(CompanyCatalogItemSnapshot item)
+		{
+			FurnitureKind chosen = item.Kind;
+			Button tile = new(() =>
+				{
+					_draft = new FurnitureState { Kind = chosen, X = -1, Z = -1 };
+					_selected = 0;
+					_confirmSell = 0;
+					_confirmStore = 0;
+					Draw();
+				}
+			) { name = "build-" + item.Kind };
+			tile.AddToClassList("tile");
+			tile.AddToClassList("tile-" + item.Kind);
+			tile.EnableInClassList("tile-selected", _draft?.Kind == item.Kind && _draft.Id == 0);
+			tile.EnableInClassList("tile-locked", !item.Unlocked);
+			tile.SetEnabled(item.Unlocked);
+
+			VisualElement head = OfficeUi.Row("tile-head");
+			head.Add(OfficeUi.FurnitureBadge(item.Kind));
+			VisualElement title = OfficeUi.Row("tile-title");
+			title.Add(OfficeUi.Text(_text.Get(item.Kind.ToString()), "tile-name"));
+			bool affordable = _state.Cash >= item.Price;
+			Label price = OfficeUi.Text(_text.Get("priceChip", item.Price), "tile-price");
+			price.EnableInClassList("tile-price-short", item.Unlocked && !affordable);
+			title.Add(price);
+			head.Add(title);
+			tile.Add(head);
+
+			VisualElement stats = OfficeUi.Row("tile-stats");
+			stats.Add(Footprint(item.Width, item.Depth));
+			AddResource(stats, item.DeskSlots, "resDesk", "person");
+			AddResource(stats, item.QaSlots, "resQa", "check-circle");
+			AddResource(stats, item.TrainingSlots, "resTraining", "flask");
+			AddResource(stats, item.SupportSlots, "resSupport", "headset");
+			AddResource(stats, item.ComputeCapacity, "resCompute", "platform");
+			AddResource(stats, item.ChargeSlots, "resCharge", "bolt");
+			AddResource(stats, item.PowerDraw, "resPower", "bolt", "power");
+			tile.Add(stats);
+
+			foreach (CompanyCatalogEffectSnapshot effect in item.Effects)
+				tile.Add(OfficeUi.Chip(
+					_text.Get("effect-" + effect.Kind, effect.AmountBasisPoints / 100, effect.RadiusCells),
+					"star",
+					"violet"
+				));
+
+			if (!item.Unlocked)
+				tile.Add(OfficeUi.Chip(
+					item.LockDistrict.HasValue
+						? _text.Get("lockedDistrict", _text.Get("chapter-" + (CampaignChapter)(int)item.LockDistrict.Value))
+						: _text.Get("lockedEra", _text.Get("era-" + item.UnlockEraId)),
+					"lock",
+					"locked"
+				));
+			else if (!affordable)
+				tile.Add(OfficeUi.Chip(_text.Get("needCash", item.Price - _state.Cash), "coin", "warn"));
+
+			tile.tooltip = _text.Get(item.Kind + "-hint");
+			return tile;
+		}
+
+		private VisualElement Footprint(int width, int depth)
+		{
+			VisualElement footprint = OfficeUi.Row("footprint");
+			footprint.pickingMode = PickingMode.Ignore;
+			VisualElement cells = new() { pickingMode = PickingMode.Ignore };
+			cells.AddToClassList("footprint-cells");
+			for (int z = 0; z < depth; z++)
+			{
+				VisualElement row = OfficeUi.Row("footprint-row");
+				row.pickingMode = PickingMode.Ignore;
+				for (int x = 0; x < width; x++)
+				{
+					VisualElement cell = new() { pickingMode = PickingMode.Ignore };
+					cell.AddToClassList("footprint-cell");
+					row.Add(cell);
+				}
+
+				cells.Add(row);
+			}
+
+			footprint.Add(cells);
+			footprint.Add(OfficeUi.Text(_text.Get("footprintSize", width, depth), "footprint-text"));
+			return footprint;
+		}
+
+		private void AddResource(VisualElement stats, int amount, string key, string icon, string tone = "info")
+		{
+			if (amount > 0)
+				stats.Add(OfficeUi.Chip(_text.Get(key, amount), icon, tone));
 		}
 
 		public void ChooseCell(int x, int z)
@@ -605,29 +857,35 @@ namespace RD.Corporation
 			if (_tab != "build" ||
 				_state == null ||
 				x < 0 ||
-				x >= OfficeGrid.Columns(_state.Expanded) ||
+				x >= _state.OfficeColumns ||
 				z < 0 ||
-				z >= OfficeGrid.Depth ||
+				z >= _state.OfficeDepth ||
 				!_root.Q("deskPanel").enabledInHierarchy)
 				return;
 
 			if (_draft == null)
+			{
+				_confirmSell = 0;
+				_confirmStore = 0;
 				_selected = _state.Furniture.FirstOrDefault(item => item.Covers(x, z)).Id;
+			}
 			else
 				(_draft.X, _draft.Z) = (x, z);
 
 			Draw();
 		}
 
-		private void ConfirmPlacement(FurnitureState item)
+		private void ConfirmPlacement(FurnitureState item, long revision)
 		{
 			_draft = null;
 			_selected = 0;
 			Draw();
 			if (item.Id == 0)
-				_commit(new BuildFurnitureCommand(item.Kind, item.X, item.Z, item.Rotation));
+				_commit(new BuildFurnitureCommand(item.Kind, item.X, item.Z, item.Rotation, revision));
+			else if (_state.StoredFurniture.Any(stored => stored.Id == item.Id))
+				_commit(new PlaceStoredFurnitureCommand(item.Id, item.X, item.Z, item.Rotation, revision));
 			else
-				_commit(new MoveFurnitureCommand(item.Id, item.X, item.Z, item.Rotation));
+				_commit(new MoveFurnitureCommand(item.Id, item.X, item.Z, item.Rotation, revision));
 		}
 
 		private void DrawVersions(VisualElement panel)
@@ -675,6 +933,10 @@ namespace RD.Corporation
 		}
 
 		private string Client(CompanyOrderSnapshot order) => _text.Get(OrderCatalog.Get(order.TemplateId).ClientKey);
+
+		private bool IsActiveResource(CompanyFurnitureSnapshot item) => item.Kind == FurnitureKind.QaStand &&
+			_state.Furniture.Count(value => value.Kind == FurnitureKind.QaStand) == 1 &&
+			_state.Orders.Any(order => order.Active && order.Stage == OrderStage.Verification);
 
 		private void UpdateBadges(CompanyQuerySnapshot state, CompanyAdvanceSnapshot report)
 		{

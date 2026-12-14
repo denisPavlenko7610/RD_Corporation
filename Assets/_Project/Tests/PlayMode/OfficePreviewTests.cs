@@ -186,15 +186,19 @@ namespace RD.Corporation.Tests
 		}
 
 		[UnityTest]
-		public IEnumerator BuildsAFloatDeskHiresATesterAndAssignsTheOrderThroughUiToolkit()
+		public IEnumerator BuildsAFreeDeskHiresACandidateAndAssignsAnOrderThroughUiToolkit()
 		{
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 
 			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "6,000 cr");
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "6,000 cr", "Initial company balance did not load.");
 
 			Submit(root.Q<Button>("tab-team"));
-			Assert.That(root.Q<Button>("hire-3").enabledInHierarchy, Is.False);
+			Button[] hireButtons = root.Query<Button>().ToList()
+				.Where(button => button.name.StartsWith("hire-", StringComparison.Ordinal))
+				.ToArray();
+			Assert.That(hireButtons, Is.Not.Empty);
+			Assert.That(hireButtons.All(button => !button.enabledInHierarchy), Is.True);
 
 			Submit(root.Q<Button>("tab-build"));
 			Submit(root.Q<Button>("build-Desk"));
@@ -203,22 +207,67 @@ namespace RD.Corporation.Tests
 			Submit(root.Q<Button>("cell-5-4"));
 			Assert.That(root.Q<Button>("confirm-build").enabledInHierarchy, Is.True);
 			Submit(root.Q<Button>("confirm-build"));
-			yield return WaitUntil(() => root.Q<Label>("budget").text == "5,700 cr");
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "5,700 cr", "Building the free desk did not update the budget.");
 
 			Submit(root.Q<Button>("tab-team"));
-			Submit(root.Q<Button>("hire-3"));
-			yield return WaitUntil(() => root.Q("employee-3") != null);
+			Button affordableHire = root.Query<Button>().ToList()
+				.First(button => button.name.StartsWith("hire-", StringComparison.Ordinal) && button.enabledInHierarchy);
+			Submit(affordableHire);
+			yield return WaitUntil(() => root.Q("employee-3") != null, "Hiring did not add employee 3 to Team.");
 
 			Submit(root.Q<Button>("tab-orders"));
 			Submit(root.Q("order-1").Q<Button>("accept"));
-			yield return WaitUntil(() => root.Q("order-1").Q<Button>("priority") != null);
+			yield return WaitUntil(() => root.Q("order-1").Q<Button>("priority") != null, "Accepted order did not appear in the active list.");
 
 			Submit(root.Q<Button>("tab-team"));
 			DropdownField assignment = root.Q<DropdownField>("assign-3");
 			assignment.value = assignment.choices[1];
-			yield return WaitUntil(() => ReadProfile().Employees.Any(item => item.Id == 3 && item.OrderId == 1));
+			yield return WaitUntil(() => ReadProfile().Employees.Any(item => item.Id == 3 && item.OrderId == 1),
+				"Assigning the hired employee did not update the saved order assignment.");
+			yield return WaitUntil(() => root.Q("deskPanel").enabledInHierarchy, "The desk stayed locked after the assignment was saved.");
 
 			Assert.That(UnityEngine.GameObject.Find("Employee 3"), Is.Not.Null);
+			CompanyState beforeDismissal = ReadProfile();
+			int monthlySalary = beforeDismissal.Employees.Single(item => item.Id == 3).Salary;
+			long cashBeforeDismissal = beforeDismissal.Finance.Cash;
+
+			Button dismissalButton = root.Q<Button>("dismiss-3");
+			int dismissalClickCount = 0;
+			dismissalButton.clicked += () => dismissalClickCount++;
+			Submit(dismissalButton);
+			yield return WaitUntil(
+				() => root.Q<Button>("dismiss-3")?.text == "Confirm dismissal",
+				() =>
+				{
+					Button button = root.Q<Button>("dismiss-3");
+					VisualElement team = root.Q("team");
+					string buttonText = button == null ? "<missing>" : button.text;
+					string teamDisplay = team == null ? "<missing>" : team.style.display.value.ToString();
+					return $"Dismissal confirmation was not rendered: button='{buttonText}', teamDisplay={teamDisplay}, " +
+						$"employeeCard={root.Q("employee-3") != null}, enabled={button?.enabledSelf}, clicks={dismissalClickCount}.";
+				}
+			);
+
+			VisualElement employeeCard = root.Q("employee-3");
+			string confirmation = employeeCard.Query<Label>().ToList()
+				.Select(label => label.text)
+				.First(text => text.Contains("one-month compensation"));
+			Assert.That(confirmation, Does.Contain(monthlySalary.ToString()));
+			Assert.That(confirmation, Does.Contain("releases assigned work"));
+			Assert.That(ReadProfile().Finance.Cash, Is.EqualTo(cashBeforeDismissal));
+			Assert.That(ReadProfile().Employees.Any(item => item.Id == 3), Is.True);
+
+			Submit(root.Q<Button>("dismiss-3"));
+			yield return WaitUntil(() => !ReadProfile().Employees.Any(item => item.Id == 3),
+				"Confirming dismissal did not remove the employee from the save.");
+
+			CompanyState afterDismissal = ReadProfile();
+			FinanceTransaction compensation = afterDismissal.Finance.Transactions.Single(item =>
+				item.Reason == CashReason.DismissalCompensation);
+			Assert.That(compensation.Amount, Is.EqualTo(-monthlySalary));
+			Assert.That(afterDismissal.Finance.Cash, Is.EqualTo(cashBeforeDismissal - monthlySalary));
+			Assert.That(afterDismissal.Orders.Single(item => item.Id == 1).Active, Is.True);
+			Assert.That(FinanceSystem.IsValid(afterDismissal.Finance), Is.True);
 		}
 
 		[UnityTest]
@@ -490,13 +539,23 @@ namespace RD.Corporation.Tests
 		[UnityTest]
 		public IEnumerator TeamRosterStatusUsesAnIconAndLocalizedText()
 		{
+			long utc = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+			CompanyState state = CompanySimulation.Create(utc, 42);
+			CompanySimulation simulation = new(state);
+			Assert.That(simulation.Build(FurnitureKind.Desk, 4, 3, 0), Is.True);
+			Assert.That(simulation.Hire(3), Is.True);
+			string profilePath = Path.Combine(Application.persistentDataPath, _profile);
+			Directory.CreateDirectory(profilePath);
+			File.WriteAllText(Path.Combine(profilePath, "company.json"), JsonUtility.ToJson(state));
+
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 
 			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "5,520 cr");
 			Submit(root.Q<Button>("tab-team"));
-			yield return WaitUntil(() => root.Q("team").Q<OfficeStatusChip>("staff-status") != null);
+			yield return WaitUntil(() => root.Q("employee-3")?.Q<OfficeStatusChip>("staff-status") != null);
 
-			OfficeStatusChip status = root.Q("team").Q<OfficeStatusChip>("staff-status");
+			OfficeStatusChip status = root.Q("employee-3").Q<OfficeStatusChip>("staff-status");
 			Assert.That(status.Q("status-chip-icon"), Is.Not.Null);
 			Assert.That(status.Q<Label>("status-chip-text").text, Is.Not.Empty);
 		}

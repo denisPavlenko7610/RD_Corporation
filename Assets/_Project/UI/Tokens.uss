@@ -1,22 +1,22 @@
 .rd-root {
-    --rd-color-shell: #27343c;
+    --rd-color-shell: #1d2638;
     --rd-color-shell-text: #f8fafc;
     --rd-color-surface: #f7f4ee;
     --rd-color-surface-raised: #ffffff;
     --rd-color-surface-muted: #eae5dc;
-    --rd-color-text: #23313a;
+    --rd-color-text: #1f2733;
     --rd-color-text-muted: #52606a;
     --rd-color-border: #b5b1a8;
     --rd-color-border-strong: #7d878d;
-    --rd-color-primary: #205d92;
-    --rd-color-primary-hover: #184c7a;
-    --rd-color-selection: #ffe7b0;
+    --rd-color-primary: #2f6fed;
+    --rd-color-primary-hover: #1f4fb8;
+    --rd-color-selection: #fff1cc;
     --rd-color-selection-ink: #734700;
     --rd-color-success: #23684d;
     --rd-color-warning: #855300;
     --rd-color-danger: #a33236;
     --rd-color-info: #285d84;
-    --rd-color-focus: #137ba9;
+    --rd-color-focus: #2f6fed;
 
     --rd-space-1: 4px;
     --rd-space-2: 8px;

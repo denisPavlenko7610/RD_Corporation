@@ -74,6 +74,7 @@ MonoBehaviour:
     NameKey: furniture.desk
     MinimumEraId: indie
     Demo: 1
+    Category: 0
     Cost: 300
     Width: 1
     Depth: 1
@@ -92,6 +93,7 @@ MonoBehaviour:
     NameKey: furniture.dev_workstation
     MinimumEraId: indie
     Demo: 1
+    Category: 0
     Cost: 650
     Width: 1
     Depth: 1
@@ -110,6 +112,7 @@ MonoBehaviour:
     NameKey: furniture.art_desk
     MinimumEraId: professional
     Demo: 0
+    Category: 0
     Cost: 750
     Width: 1
     Depth: 1
@@ -128,6 +131,7 @@ MonoBehaviour:
     NameKey: furniture.qa_stand
     MinimumEraId: indie
     Demo: 1
+    Category: 1
     Cost: 450
     Width: 1
     Depth: 2
@@ -146,6 +150,7 @@ MonoBehaviour:
     NameKey: furniture.meeting_table
     MinimumEraId: indie
     Demo: 1
+    Category: 2
     Cost: 650
     Width: 2
     Depth: 2
@@ -164,6 +169,7 @@ MonoBehaviour:
     NameKey: furniture.planning_board
     MinimumEraId: indie
     Demo: 1
+    Category: 0
     Cost: 240
     Width: 1
     Depth: 1
@@ -182,6 +188,7 @@ MonoBehaviour:
     NameKey: furniture.kitchen
     MinimumEraId: indie
     Demo: 1
+    Category: 2
     Cost: 500
     Width: 2
     Depth: 1
@@ -200,6 +207,7 @@ MonoBehaviour:
     NameKey: furniture.quiet_booth
     MinimumEraId: professional
     Demo: 0
+    Category: 2
     Cost: 500
     Width: 1
     Depth: 2
@@ -218,6 +226,7 @@ MonoBehaviour:
     NameKey: furniture.partition
     MinimumEraId: indie
     Demo: 1
+    Category: 2
     Cost: 100
     Width: 1
     Depth: 1
@@ -236,6 +245,7 @@ MonoBehaviour:
     NameKey: furniture.sofa
     MinimumEraId: indie
     Demo: 1
+    Category: 2
     Cost: 300
     Width: 2
     Depth: 1
@@ -254,6 +264,7 @@ MonoBehaviour:
     NameKey: furniture.plant
     MinimumEraId: indie
     Demo: 1
+    Category: 2
     Cost: 80
     Width: 1
     Depth: 1
@@ -272,6 +283,7 @@ MonoBehaviour:
     NameKey: furniture.shelf
     MinimumEraId: professional
     Demo: 0
+    Category: 5
     Cost: 200
     Width: 1
     Depth: 1
@@ -290,6 +302,7 @@ MonoBehaviour:
     NameKey: furniture.decoration
     MinimumEraId: professional
     Demo: 0
+    Category: 5
     Cost: 100
     Width: 1
     Depth: 1
@@ -308,6 +321,7 @@ MonoBehaviour:
     NameKey: furniture.training
     MinimumEraId: indie
     Demo: 1
+    Category: 3
     Cost: 600
     Width: 1
     Depth: 2
@@ -326,6 +340,7 @@ MonoBehaviour:
     NameKey: furniture.support
     MinimumEraId: professional
     Demo: 0
+    Category: 0
     Cost: 420
     Width: 1
     Depth: 2
@@ -344,6 +359,7 @@ MonoBehaviour:
     NameKey: furniture.marketing
     MinimumEraId: professional
     Demo: 0
+    Category: 0
     Cost: 600
     Width: 1
     Depth: 1
@@ -362,6 +378,7 @@ MonoBehaviour:
     NameKey: furniture.rack
     MinimumEraId: ai
     Demo: 0
+    Category: 4
     Cost: 1500
     Width: 1
     Depth: 2
@@ -380,6 +397,7 @@ MonoBehaviour:
     NameKey: furniture.local_ai_server
     MinimumEraId: ai
     Demo: 0
+    Category: 4
     Cost: 4000
     Width: 1
     Depth: 2
@@ -398,6 +416,7 @@ MonoBehaviour:
     NameKey: furniture.charge_station
     MinimumEraId: hybrid
     Demo: 0
+    Category: 4
     Cost: 900
     Width: 1
     Depth: 2
@@ -416,6 +435,7 @@ MonoBehaviour:
     NameKey: furniture.robot_service
     MinimumEraId: hybrid
     Demo: 0
+    Category: 4
     Cost: 1200
     Width: 2
     Depth: 2
@@ -434,6 +454,7 @@ MonoBehaviour:
     NameKey: furniture.premium_desk
     MinimumEraId: hybrid
     Demo: 0
+    Category: 0
     Cost: 1500
     Width: 1
     Depth: 1
@@ -452,6 +473,7 @@ MonoBehaviour:
     NameKey: furniture.trophy
     MinimumEraId: professional
     Demo: 0
+    Category: 5
     Cost: 300
     Width: 1
     Depth: 1
@@ -470,6 +492,7 @@ MonoBehaviour:
     NameKey: furniture.poster
     MinimumEraId: professional
     Demo: 0
+    Category: 5
     Cost: 80
     Width: 1
     Depth: 1
@@ -488,6 +511,7 @@ MonoBehaviour:
     NameKey: furniture.reception
     MinimumEraId: professional
     Demo: 0
+    Category: 0
     Cost: 400
     Width: 2
     Depth: 1
@@ -1034,3 +1058,312 @@ MonoBehaviour:
     Value: 4
     Unit: units
     Source: proposal
+  _employeeNames:
+  - Id: given_001
+    Name: Alex
+    NameKind: given
+  - Id: given_002
+    Name: Maya
+    NameKind: given
+  - Id: given_003
+    Name: Robin
+    NameKind: given
+  - Id: given_004
+    Name: Sam
+    NameKind: given
+  - Id: given_005
+    Name: Elena
+    NameKind: given
+  - Id: given_006
+    Name: Danylo
+    NameKind: given
+  - Id: given_007
+    Name: Iryna
+    NameKind: given
+  - Id: given_008
+    Name: Morgan
+    NameKind: given
+  - Id: given_009
+    Name: Taylor
+    NameKind: given
+  - Id: given_010
+    Name: Jamie
+    NameKind: given
+  - Id: given_011
+    Name: Lina
+    NameKind: given
+  - Id: given_012
+    Name: Noah
+    NameKind: given
+  - Id: given_013
+    Name: Mia
+    NameKind: given
+  - Id: given_014
+    Name: Leo
+    NameKind: given
+  - Id: given_015
+    Name: Sofia
+    NameKind: given
+  - Id: given_016
+    Name: Amir
+    NameKind: given
+  - Id: given_017
+    Name: Yuki
+    NameKind: given
+  - Id: given_018
+    Name: Hana
+    NameKind: given
+  - Id: given_019
+    Name: Min
+    NameKind: given
+  - Id: given_020
+    Name: Jae
+    NameKind: given
+  - Id: given_021
+    Name: Wei
+    NameKind: given
+  - Id: given_022
+    Name: Lin
+    NameKind: given
+  - Id: given_023
+    Name: Lucas
+    NameKind: given
+  - Id: given_024
+    Name: Emma
+    NameKind: given
+  - Id: given_025
+    Name: Omar
+    NameKind: given
+  - Id: given_026
+    Name: Nora
+    NameKind: given
+  - Id: given_027
+    Name: Asha
+    NameKind: given
+  - Id: given_028
+    Name: Priya
+    NameKind: given
+  - Id: given_029
+    Name: Diego
+    NameKind: given
+  - Id: given_030
+    Name: Clara
+    NameKind: given
+  - Id: given_031
+    Name: Arthur
+    NameKind: given
+  - Id: given_032
+    Name: Nina
+    NameKind: given
+  - Id: given_033
+    Name: Max
+    NameKind: given
+  - Id: given_034
+    Name: Vera
+    NameKind: given
+  - Id: given_035
+    Name: Jules
+    NameKind: given
+  - Id: given_036
+    Name: Kim
+    NameKind: given
+  - Id: given_037
+    Name: Ren
+    NameKind: given
+  - Id: given_038
+    Name: Sora
+    NameKind: given
+  - Id: family_001
+    Name: Morgan
+    NameKind: family
+  - Id: family_002
+    Name: Chen
+    NameKind: family
+  - Id: family_003
+    Name: Park
+    NameKind: family
+  - Id: family_004
+    Name: Tanaka
+    NameKind: family
+  - Id: family_005
+    Name: Silva
+    NameKind: family
+  - Id: family_006
+    Name: Garcia
+    NameKind: family
+  - Id: family_007
+    Name: Laurent
+    NameKind: family
+  - Id: family_008
+    Name: Fischer
+    NameKind: family
+  - Id: family_009
+    Name: Novak
+    NameKind: family
+  - Id: family_010
+    Name: Kovalenko
+    NameKind: family
+  - Id: family_011
+    Name: Bondar
+    NameKind: family
+  - Id: family_012
+    Name: Reyes
+    NameKind: family
+  - Id: family_013
+    Name: Patel
+    NameKind: family
+  - Id: family_014
+    Name: Singh
+    NameKind: family
+  - Id: family_015
+    Name: Kim
+    NameKind: family
+  - Id: family_016
+    Name: Sato
+    NameKind: family
+  - Id: family_017
+    Name: Brown
+    NameKind: family
+  - Id: family_018
+    Name: Martin
+    NameKind: family
+  - Id: family_019
+    Name: Costa
+    NameKind: family
+  - Id: family_020
+    Name: Rossi
+    NameKind: family
+  - Id: family_021
+    Name: Ivanov
+    NameKind: family
+  - Id: family_022
+    Name: Meyer
+    NameKind: family
+  - Id: family_023
+    Name: Lopez
+    NameKind: family
+  - Id: family_024
+    Name: Wilson
+    NameKind: family
+  - Id: family_025
+    Name: Nguyen
+    NameKind: family
+  - Id: family_026
+    Name: Ali
+    NameKind: family
+  - Id: family_027
+    Name: Yamamoto
+    NameKind: family
+  _roles:
+  - Id: generalist
+    NameKey: role.generalist
+    MinimumEraId: indie
+    Demo: 1
+    BaseSalary: 350
+    HireCost: 200
+    DesignBasisPoints: 8000
+    ProgrammingBasisPoints: 8000
+    ArtBasisPoints: 8000
+    QaBasisPoints: 8000
+    SupportBasisPoints: 7000
+    MarketingBasisPoints: 7000
+    BuildBasisPoints: 8000
+    ResearchBasisPoints: 8000
+  - Id: programmer
+    NameKey: role.programmer
+    MinimumEraId: indie
+    Demo: 1
+    BaseSalary: 350
+    HireCost: 250
+    DesignBasisPoints: 7000
+    ProgrammingBasisPoints: 10000
+    ArtBasisPoints: 6000
+    QaBasisPoints: 7500
+    SupportBasisPoints: 6000
+    MarketingBasisPoints: 6000
+    BuildBasisPoints: 8500
+    ResearchBasisPoints: 10000
+  - Id: designer
+    NameKey: role.designer
+    MinimumEraId: indie
+    Demo: 1
+    BaseSalary: 380
+    HireCost: 250
+    DesignBasisPoints: 10000
+    ProgrammingBasisPoints: 6500
+    ArtBasisPoints: 7000
+    QaBasisPoints: 6500
+    SupportBasisPoints: 6500
+    MarketingBasisPoints: 7000
+    BuildBasisPoints: 6000
+    ResearchBasisPoints: 7500
+  - Id: qa
+    NameKey: role.qa
+    MinimumEraId: indie
+    Demo: 1
+    BaseSalary: 320
+    HireCost: 200
+    DesignBasisPoints: 6000
+    ProgrammingBasisPoints: 6500
+    ArtBasisPoints: 6000
+    QaBasisPoints: 10000
+    SupportBasisPoints: 10000
+    MarketingBasisPoints: 6000
+    BuildBasisPoints: 8500
+    ResearchBasisPoints: 6500
+  - Id: artist
+    NameKey: role.artist
+    MinimumEraId: professional
+    Demo: 0
+    BaseSalary: 420
+    HireCost: 300
+    DesignBasisPoints: 7000
+    ProgrammingBasisPoints: 6000
+    ArtBasisPoints: 10000
+    QaBasisPoints: 6500
+    SupportBasisPoints: 6000
+    MarketingBasisPoints: 7000
+    BuildBasisPoints: 6000
+    ResearchBasisPoints: 6500
+  - Id: producer
+    NameKey: role.producer
+    MinimumEraId: professional
+    Demo: 0
+    BaseSalary: 650
+    HireCost: 450
+    DesignBasisPoints: 8000
+    ProgrammingBasisPoints: 6000
+    ArtBasisPoints: 6000
+    QaBasisPoints: 7000
+    SupportBasisPoints: 7000
+    MarketingBasisPoints: 8500
+    BuildBasisPoints: 6500
+    ResearchBasisPoints: 8500
+  - Id: marketing
+    NameKey: role.marketing
+    MinimumEraId: professional
+    Demo: 0
+    BaseSalary: 450
+    HireCost: 300
+    DesignBasisPoints: 6500
+    ProgrammingBasisPoints: 6000
+    ArtBasisPoints: 6500
+    QaBasisPoints: 6000
+    SupportBasisPoints: 6000
+    MarketingBasisPoints: 10000
+    BuildBasisPoints: 6000
+    ResearchBasisPoints: 6000
+  - Id: support
+    NameKey: role.support
+    MinimumEraId: professional
+    Demo: 0
+    BaseSalary: 330
+    HireCost: 200
+    DesignBasisPoints: 6000
+    ProgrammingBasisPoints: 7000
+    ArtBasisPoints: 6000
+    QaBasisPoints: 8000
+    SupportBasisPoints: 10000
+    MarketingBasisPoints: 6500
+    BuildBasisPoints: 6500
+    ResearchBasisPoints: 7000

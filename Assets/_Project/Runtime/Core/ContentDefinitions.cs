@@ -12,6 +12,74 @@ namespace RD.Corporation
 		South
 	}
 
+	public enum FurnitureCategory
+	{
+		Work,
+		QualityAssurance,
+		Comfort,
+		Training,
+		Infrastructure,
+		Decor
+	}
+
+	public readonly struct FurnitureFootprint
+	{
+		public int Width { get; }
+		public int Depth { get; }
+
+		public FurnitureFootprint(int width, int depth)
+		{
+			if (width <= 0)
+				throw new ArgumentOutOfRangeException(nameof(width));
+			if (depth <= 0)
+				throw new ArgumentOutOfRangeException(nameof(depth));
+
+			Width = width;
+			Depth = depth;
+		}
+
+		public (int Width, int Depth) Rotated(int rotation)
+		{
+			if (rotation < 0 || rotation > 3)
+				throw new ArgumentOutOfRangeException(nameof(rotation));
+
+			return rotation % 2 == 0 ? (Width, Depth) : (Depth, Width);
+		}
+	}
+
+	public readonly struct FurnitureCapacity
+	{
+		public int DeskSlots { get; }
+		public int QaSlots { get; }
+		public int ComputeCapacity { get; }
+		public int ChargeSlots { get; }
+		public int PowerDraw { get; }
+		public int EquipmentRateBasisPoints { get; }
+		public int TrainingSlots { get; }
+		public int SupportSlots { get; }
+
+		public FurnitureCapacity(
+			int deskSlots,
+			int qaSlots,
+			int computeCapacity,
+			int chargeSlots,
+			int powerDraw,
+			int equipmentRateBasisPoints,
+			int trainingSlots,
+			int supportSlots
+		)
+		{
+			DeskSlots = deskSlots;
+			QaSlots = qaSlots;
+			ComputeCapacity = computeCapacity;
+			ChargeSlots = chargeSlots;
+			PowerDraw = powerDraw;
+			EquipmentRateBasisPoints = equipmentRateBasisPoints;
+			TrainingSlots = trainingSlots;
+			SupportSlots = supportSlots;
+		}
+	}
+
 	public enum FurnitureEffectKind
 	{
 		AdjacencySpeed,
@@ -87,10 +155,14 @@ namespace RD.Corporation
 		public string Id { get; }
 		public string NameKey { get; }
 		public string MinimumEraId { get; }
+		public string UnlockEraId => MinimumEraId;
 		public bool Demo { get; }
+		public FurnitureCategory Category { get; }
 		public int Cost { get; }
 		public int Width { get; }
 		public int Depth { get; }
+		public FurnitureFootprint Footprint { get; }
+		public FurnitureCapacity Capacity { get; }
 		public int DeskSlots { get; }
 		public int QaSlots { get; }
 		public int ComputeCapacity { get; }
@@ -108,6 +180,7 @@ namespace RD.Corporation
 			string nameKey,
 			string minimumEraId,
 			bool demo,
+			FurnitureCategory category,
 			int cost,
 			int width,
 			int depth,
@@ -128,9 +201,21 @@ namespace RD.Corporation
 			NameKey = nameKey;
 			MinimumEraId = minimumEraId;
 			Demo = demo;
+			Category = category;
 			Cost = cost;
 			Width = width;
 			Depth = depth;
+			Footprint = new FurnitureFootprint(width, depth);
+			Capacity = new FurnitureCapacity(
+				deskSlots,
+				qaSlots,
+				computeCapacity,
+				chargeSlots,
+				powerDraw,
+				equipmentRateBasisPoints,
+				trainingSlots,
+				supportSlots
+			);
 			DeskSlots = deskSlots;
 			QaSlots = qaSlots;
 			ComputeCapacity = computeCapacity;
@@ -236,6 +321,70 @@ namespace RD.Corporation
 		}
 	}
 
+	public sealed class RoleContentDefinition
+	{
+		public string Id { get; }
+		public string NameKey { get; }
+		public string MinimumEraId { get; }
+		public bool Demo { get; }
+		public int BaseSalary { get; }
+		public int HireCost { get; }
+		public int DesignBasisPoints { get; }
+		public int ProgrammingBasisPoints { get; }
+		public int ArtBasisPoints { get; }
+		public int QaBasisPoints { get; }
+		public int SupportBasisPoints { get; }
+		public int MarketingBasisPoints { get; }
+		public int BuildBasisPoints { get; }
+		public int ResearchBasisPoints { get; }
+
+		public RoleContentDefinition(
+			string id,
+			string nameKey,
+			string minimumEraId,
+			bool demo,
+			int baseSalary,
+			int hireCost,
+			int designBasisPoints,
+			int programmingBasisPoints,
+			int artBasisPoints,
+			int qaBasisPoints,
+			int supportBasisPoints,
+			int marketingBasisPoints,
+			int buildBasisPoints,
+			int researchBasisPoints
+		)
+		{
+			Id = id;
+			NameKey = nameKey;
+			MinimumEraId = minimumEraId;
+			Demo = demo;
+			BaseSalary = baseSalary;
+			HireCost = hireCost;
+			DesignBasisPoints = designBasisPoints;
+			ProgrammingBasisPoints = programmingBasisPoints;
+			ArtBasisPoints = artBasisPoints;
+			QaBasisPoints = qaBasisPoints;
+			SupportBasisPoints = supportBasisPoints;
+			MarketingBasisPoints = marketingBasisPoints;
+			BuildBasisPoints = buildBasisPoints;
+			ResearchBasisPoints = researchBasisPoints;
+		}
+
+		public int WorkRateBasisPoints(string workPackageId) => workPackageId switch
+		{
+			"design" => DesignBasisPoints,
+			"programming" => ProgrammingBasisPoints,
+			"art" => ArtBasisPoints,
+			"qa" => QaBasisPoints,
+			"support" => SupportBasisPoints,
+			"marketing" => MarketingBasisPoints,
+			"build" => BuildBasisPoints,
+			"research" => ResearchBasisPoints,
+			_ => throw new ArgumentOutOfRangeException(nameof(workPackageId))
+		};
+	}
+
 	public sealed class WorkPackageContentDefinition
 	{
 		public string Id { get; }
@@ -268,6 +417,20 @@ namespace RD.Corporation
 		}
 	}
 
+	public sealed class EmployeeNameContentDefinition
+	{
+		public string Id { get; }
+		public string Name { get; }
+		public string NameKind { get; }
+
+		public EmployeeNameContentDefinition(string id, string name, string nameKind)
+		{
+			Id = id;
+			Name = name;
+			NameKind = nameKind;
+		}
+	}
+
 	public sealed class ContentValidationException : InvalidOperationException
 	{
 		public ContentValidationException(string message) : base(message) { }
@@ -278,16 +441,21 @@ namespace RD.Corporation
 		private readonly IReadOnlyDictionary<string, OfficeContentDefinition> _officesById;
 		private readonly IReadOnlyDictionary<string, FurnitureContentDefinition> _furnitureById;
 		private readonly IReadOnlyDictionary<string, FurnitureEffectContentDefinition> _effectsById;
+		private readonly IReadOnlyDictionary<string, RoleContentDefinition> _rolesById;
 		private readonly IReadOnlyDictionary<string, WorkPackageContentDefinition> _workPackagesById;
 		private readonly IReadOnlyDictionary<string, BalanceContentDefinition> _balanceById;
 
 		public IReadOnlyList<OfficeContentDefinition> Offices { get; }
 		public IReadOnlyList<FurnitureContentDefinition> Furniture { get; }
+		public IReadOnlyList<FurnitureContentDefinition> DemoFurniture { get; }
 		public IReadOnlyList<FurnitureEffectContentDefinition> FurnitureEffects { get; }
 		public IReadOnlyList<StartingFurnitureContentDefinition> StartingFurniture { get; }
 		public IReadOnlyList<StartingEmployeeContentDefinition> StartingEmployees { get; }
+		public IReadOnlyList<RoleContentDefinition> Roles { get; }
+		public IReadOnlyList<RoleContentDefinition> DemoRoles { get; }
 		public IReadOnlyList<WorkPackageContentDefinition> WorkPackages { get; }
 		public IReadOnlyList<BalanceContentDefinition> Balance { get; }
+		public IReadOnlyList<EmployeeNameContentDefinition> EmployeeNames { get; }
 
 		public ContentRegistry(
 			IEnumerable<OfficeContentDefinition> offices,
@@ -296,18 +464,34 @@ namespace RD.Corporation
 			IEnumerable<StartingFurnitureContentDefinition> startingFurniture,
 			IEnumerable<StartingEmployeeContentDefinition> startingEmployees,
 			IEnumerable<WorkPackageContentDefinition> workPackages,
-			IEnumerable<BalanceContentDefinition> balance
+			IEnumerable<BalanceContentDefinition> balance,
+			IEnumerable<EmployeeNameContentDefinition> employeeNames = null,
+			IEnumerable<RoleContentDefinition> roles = null
 		)
 		{
 			Offices = CopyWithUniqueIds(offices, "offices", item => item.Id);
 			Furniture = CopyWithUniqueIds(furniture, "furniture", item => item.Id);
+			DemoFurniture = Array.AsReadOnly(Furniture.Where(item => item.Demo).ToArray());
 			FurnitureEffects = CopyWithUniqueIds(furnitureEffects, "furniture_effects", item => item.Id);
 			StartingFurniture = CopyWithUniqueIds(startingFurniture, "starting_furniture", item =>
 				item.InstanceId > 0 ? item.InstanceId.ToString(CultureInfo.InvariantCulture) : string.Empty);
 			StartingEmployees = CopyWithUniqueIds(startingEmployees, "starting_employees", item =>
 				item.InstanceId > 0 ? item.InstanceId.ToString(CultureInfo.InvariantCulture) : string.Empty);
+			Roles = CopyWithUniqueIds(roles ?? Array.Empty<RoleContentDefinition>(), "roles", item => item.Id);
+			DemoRoles = Array.AsReadOnly(Roles.Where(item => item.Demo).ToArray());
 			WorkPackages = CopyWithUniqueIds(workPackages, "work_packages", item => item.Id);
 			Balance = CopyWithUniqueIds(balance, "balance", item => item.Id);
+			EmployeeNames = CopyWithUniqueIds(employeeNames ?? Array.Empty<EmployeeNameContentDefinition>(), "employee_names", item => item.Id);
+			if (EmployeeNames.Any(item => string.IsNullOrWhiteSpace(item.Name) ||
+				item.NameKind is not ("given" or "family")))
+				throw new ContentValidationException("The employee_names table contains an invalid name or name_kind.");
+			if (Roles.Any(item => string.IsNullOrWhiteSpace(item.NameKey) || string.IsNullOrWhiteSpace(item.MinimumEraId) ||
+				item.BaseSalary < 0 || item.HireCost < 0 || item.DesignBasisPoints is < 0 or > 20000 ||
+				item.ProgrammingBasisPoints is < 0 or > 20000 || item.ArtBasisPoints is < 0 or > 20000 ||
+				item.QaBasisPoints is < 0 or > 20000 || item.SupportBasisPoints is < 0 or > 20000 ||
+				item.MarketingBasisPoints is < 0 or > 20000 || item.BuildBasisPoints is < 0 or > 20000 ||
+				item.ResearchBasisPoints is < 0 or > 20000))
+				throw new ContentValidationException("The roles table contains invalid metadata or work-rate basis points.");
 
 			_officesById = new ReadOnlyDictionary<string, OfficeContentDefinition>(Offices.ToDictionary(item => item.Id,
 				StringComparer.Ordinal));
@@ -319,11 +503,18 @@ namespace RD.Corporation
 				StringComparer.Ordinal));
 			_balanceById = new ReadOnlyDictionary<string, BalanceContentDefinition>(Balance.ToDictionary(item => item.Id,
 				StringComparer.Ordinal));
+			_rolesById = new ReadOnlyDictionary<string, RoleContentDefinition>(Roles.ToDictionary(item => item.Id,
+				StringComparer.Ordinal));
 		}
 
 		public bool TryGetOffice(string id, out OfficeContentDefinition definition) => _officesById.TryGetValue(id, out definition);
-		public bool TryGetFurniture(string id, out FurnitureContentDefinition definition) => _furnitureById.TryGetValue(id, out definition);
+		public bool TryGetFurniture(string id, out FurnitureContentDefinition definition)
+		{
+			definition = null;
+			return !string.IsNullOrWhiteSpace(id) && _furnitureById.TryGetValue(id, out definition);
+		}
 		public bool TryGetFurnitureEffect(string id, out FurnitureEffectContentDefinition definition) => _effectsById.TryGetValue(id, out definition);
+		public bool TryGetRole(string id, out RoleContentDefinition definition) => _rolesById.TryGetValue(id, out definition);
 		public bool TryGetWorkPackage(string id, out WorkPackageContentDefinition definition) => _workPackagesById.TryGetValue(id, out definition);
 		public bool TryGetBalance(string id, out BalanceContentDefinition definition) => _balanceById.TryGetValue(id, out definition);
 

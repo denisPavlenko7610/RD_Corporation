@@ -13,6 +13,8 @@ namespace RD.Corporation
 	{
 		private const string Slot = "company";
 		private readonly string _directory;
+		private readonly OfficeGridDefinition _officeGrid;
+		private readonly ContentRegistry _content;
 		private readonly FileSaveStorage _storage;
 		private readonly string _primaryPath;
 		private readonly AsyncGate _operationGate = new();
@@ -23,9 +25,11 @@ namespace RD.Corporation
 
 		internal long SnapshotRevision => _snapshotRevision;
 
-		public CompanySave(string directory)
+		public CompanySave(string directory, OfficeGridDefinition officeGrid = null, ContentRegistry content = null)
 		{
 			_directory = Path.GetFullPath(directory);
+			_officeGrid = officeGrid ?? OfficeGridDefinition.LegacyAndroid;
+			_content = content;
 			_storage = new FileSaveStorage(_directory);
 			_primaryPath = Path.Combine(_directory, Slot + ".json");
 		}
@@ -275,23 +279,65 @@ namespace RD.Corporation
 				throw new InvalidSaveDataException("The operations snapshot is invalid.");
 		}
 
-		private static void ValidateOffice(CompanyState state)
+		private void ValidateOffice(CompanyState state)
 		{
-			if (state.Furniture == null ||
-				state.Employees == null ||
-				state.Modules == null ||
-				state.NextFurnitureId < 3 ||
+			if (state.Furniture == null || state.StoredFurniture == null || state.Employees == null || state.Modules == null ||
+				(state.Schema >= CompanySimulation.Schema && (state.Candidates == null || state.NextCandidateId < 1)))
+				throw new InvalidSaveDataException("The office layout is invalid.");
+
+			if (_content != null)
+				foreach (FurnitureState item in state.Furniture.Concat(state.StoredFurniture))
+					if (item != null && string.IsNullOrWhiteSpace(item.DefinitionId) &&
+						CompanyBalance.TryGetFurnitureDefinitionId(item.Kind, out string definitionId) &&
+						_content.TryGetFurniture(definitionId, out _))
+						item.DefinitionId = definitionId;
+
+			int maximumPaidPrice = 650;
+			if (_content != null && _content.Furniture.Count > 0)
+				maximumPaidPrice = Math.Max(maximumPaidPrice, _content.Furniture.Max(item => item.Cost));
+			FurnitureState[] allFurniture = state.Furniture.Concat(state.StoredFurniture).ToArray();
+			OfficeGridDefinition officeGrid = _officeGrid;
+			if (!_officeGrid.IsLegacyAndroid && _content != null)
+			{
+				string officeId = string.IsNullOrWhiteSpace(state.OfficeId) ? "garage" : state.OfficeId;
+				if (!_content.TryGetOffice(officeId, out OfficeContentDefinition office))
+					throw new InvalidSaveDataException("The selected office is invalid.");
+
+				officeGrid = new OfficeGridDefinition(office);
+			}
+
+			if (state.NextFurnitureId < 3 ||
 				(state.Schema >= 6 && state.NextEmployeeId < 1) ||
-				state.Furniture.Any(item =>
+				allFurniture.Any(item =>
 					item == null ||
 					item.Id <= 0 ||
 					item.Id >= state.NextFurnitureId ||
+					!Enum.IsDefined(typeof(FurnitureKind), item.Kind) ||
+					item.Rotation < 0 || item.Rotation > 3 || item.X < 0 || item.Z < 0 ||
 					item.PaidPrice < 0 ||
-					item.PaidPrice > 650
+					item.PaidPrice > maximumPaidPrice ||
+					(_content != null && (string.IsNullOrWhiteSpace(item.DefinitionId) || !_content.TryGetFurniture(item.DefinitionId, out _)))
 				) ||
-				state.Furniture.Select(item => item.Id).Distinct().Count() != state.Furniture.Count ||
-				OfficeGrid.Validate(state.Furniture, state.Expanded) != PlacementIssue.Valid ||
-				state.HasQaStand != state.Furniture.Any(item => item.Kind == FurnitureKind.QaStand))
+				allFurniture.Select(item => item.Id).Distinct().Count() != allFurniture.Length)
+				throw new InvalidSaveDataException("The office furniture inventory is invalid.");
+
+			if (state.HasQaStand != state.Furniture.Any(item => item.Kind == FurnitureKind.QaStand))
+				throw new InvalidSaveDataException("The office QA resource state is invalid.");
+
+			if (!IsValidFurnitureUndo(state))
+				throw new InvalidSaveDataException("The furniture undo snapshot is invalid.");
+
+			PlacementIssue layoutIssue = officeGrid.IsLegacyAndroid
+				? OfficeGrid.Validate(state.Furniture, state.Expanded)
+				: _content == null
+					? OfficeGrid.Validate(state.Furniture, officeGrid)
+					: OfficeGrid.Validate(state.Furniture, officeGrid, _content);
+			long powerDraw = _content == null
+				? 0
+				: state.Furniture.Sum(item => _content.TryGetFurniture(item.DefinitionId, out FurnitureContentDefinition definition)
+					? (long)definition.PowerDraw
+					: long.MaxValue);
+			if (layoutIssue != PlacementIssue.Valid || powerDraw > officeGrid.PowerCapacity)
 				throw new InvalidSaveDataException("The office layout is invalid.");
 
 			HashSet<int> workers = new();
@@ -304,13 +350,27 @@ namespace RD.Corporation
 					(state.Schema < 6 && !EmployeeCatalog.IsKnown(worker.Id)) ||
 					!workers.Add(worker.Id) ||
 					!desks.Add(worker.DeskId) ||
-					!state.Furniture.Any(item => item.Id == worker.DeskId && item.Kind == FurnitureKind.Desk) ||
+					!allFurniture.Any(item => item.Id == worker.DeskId && OfficeGrid.IsWorkplace(item.Kind)) ||
 					worker.Skill < 0 ||
 					worker.Skill > 5 ||
+					(state.Schema >= CompanySimulation.Schema && (string.IsNullOrWhiteSpace(worker.Name) ||
+						string.IsNullOrWhiteSpace(worker.AvatarId) || !Enum.IsDefined(typeof(EmployeeRole), worker.Role) || worker.Salary < 0)) ||
 					worker.TrainingEndsAt < 0 ||
 					(worker.TrainingEndsAt != 0 && worker.TrainingEndsAt <= state.GameSeconds) ||
 					(worker.OrderId != 0 && !state.Orders.Any(item => item.Id == worker.OrderId && item.Active)))
 					throw new InvalidSaveDataException("An employee in the company snapshot is invalid.");
+			}
+
+			if (state.Schema >= CompanySimulation.Schema)
+			{
+				HashSet<int> candidates = new();
+				foreach (EmployeeCandidateState candidate in state.Candidates)
+					if (candidate == null || candidate.Id <= 0 || candidate.Id >= state.NextCandidateId ||
+						!candidates.Add(candidate.Id) || !EmployeeCatalog.IsKnown(candidate.DefinitionId) ||
+						string.IsNullOrWhiteSpace(candidate.Name) || string.IsNullOrWhiteSpace(candidate.AvatarId) ||
+						!Enum.IsDefined(typeof(EmployeeRole), candidate.Role) || candidate.Skill < 1 || candidate.Skill > 5 ||
+						candidate.Salary < 0 || candidate.Fee < 0)
+						throw new InvalidSaveDataException("A candidate in the company snapshot is invalid.");
 			}
 
 			HashSet<(Capability, int)> modules = new();
@@ -328,5 +388,38 @@ namespace RD.Corporation
 				))
 				throw new InvalidSaveDataException("The module library is invalid.");
 		}
+
+		private static bool IsValidFurnitureUndo(CompanyState state)
+		{
+			FurnitureUndoState undo = state.FurnitureUndo;
+			if (undo == null)
+				return true;
+
+			if (!Enum.IsDefined(typeof(FurnitureUndoKind), undo.Kind) || !IsValidUndoItem(undo.After))
+				return false;
+
+			FurnitureState placed = state.Furniture.Find(item => item.Id == undo.After.Id);
+			FurnitureState stored = state.StoredFurniture.Find(item => item.Id == undo.After.Id);
+			return undo.Kind switch
+			{
+				FurnitureUndoKind.Build => !undo.HasBefore && placed != null && SameFurniture(placed, undo.After),
+				FurnitureUndoKind.Move => undo.HasBefore && SameUndoIdentity(undo.Before, undo.After) && placed != null && SameFurniture(placed, undo.After),
+				FurnitureUndoKind.Store => undo.HasBefore && SameUndoIdentity(undo.Before, undo.After) && stored != null && SameFurniture(stored, undo.After),
+				FurnitureUndoKind.Place => undo.HasBefore && SameUndoIdentity(undo.Before, undo.After) && placed != null && SameFurniture(placed, undo.After),
+				_ => false
+			};
+		}
+
+		private static bool IsValidUndoItem(FurnitureState item) => item != null && item.Id > 0 &&
+			Enum.IsDefined(typeof(FurnitureKind), item.Kind) && item.Rotation >= 0 && item.Rotation <= 3 &&
+			item.X >= 0 && item.Z >= 0 && item.PaidPrice >= 0;
+
+		private static bool SameUndoIdentity(FurnitureState before, FurnitureState after) =>
+			IsValidUndoItem(before) && before.Id == after.Id && before.Kind == after.Kind &&
+			before.DefinitionId == after.DefinitionId && before.PaidPrice == after.PaidPrice;
+
+		private static bool SameFurniture(FurnitureState left, FurnitureState right) => left.Id == right.Id &&
+			left.Kind == right.Kind && left.DefinitionId == right.DefinitionId && left.X == right.X && left.Z == right.Z &&
+			left.Rotation == right.Rotation && left.PaidPrice == right.PaidPrice;
 	}
 }

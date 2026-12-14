@@ -16,6 +16,8 @@ namespace RD.Corporation
 		[SerializeField] private StartingEmployeeContentData[] _startingEmployees = Array.Empty<StartingEmployeeContentData>();
 		[SerializeField] private WorkPackageContentData[] _workPackages = Array.Empty<WorkPackageContentData>();
 		[SerializeField] private BalanceContentData[] _balance = Array.Empty<BalanceContentData>();
+		[SerializeField] private EmployeeNameContentData[] _employeeNames = Array.Empty<EmployeeNameContentData>();
+		[SerializeField] private RoleContentData[] _roles = Array.Empty<RoleContentData>();
 
 		public ContentRegistry CreateRegistry()
 		{
@@ -26,7 +28,9 @@ namespace RD.Corporation
 				(_startingFurniture ?? Array.Empty<StartingFurnitureContentData>()).Select(item => item == null ? null : item.ToDefinition()),
 				(_startingEmployees ?? Array.Empty<StartingEmployeeContentData>()).Select(item => item == null ? null : item.ToDefinition()),
 				(_workPackages ?? Array.Empty<WorkPackageContentData>()).Select(item => item == null ? null : item.ToDefinition()),
-				(_balance ?? Array.Empty<BalanceContentData>()).Select(item => item == null ? null : item.ToDefinition())
+				(_balance ?? Array.Empty<BalanceContentData>()).Select(item => item == null ? null : item.ToDefinition()),
+				(_employeeNames ?? Array.Empty<EmployeeNameContentData>()).Select(item => item == null ? null : item.ToDefinition()),
+				(_roles ?? Array.Empty<RoleContentData>()).Select(item => item == null ? null : item.ToDefinition())
 			);
 		}
 
@@ -35,11 +39,23 @@ namespace RD.Corporation
 			if (_offices == null || _offices.Length == 0 || _furniture == null || _furniture.Length == 0 ||
 				_furnitureEffects == null || _furnitureEffects.Length == 0 || _startingFurniture == null || _startingFurniture.Length == 0 ||
 				_startingEmployees == null || _startingEmployees.Length == 0 || _workPackages == null || _workPackages.Length == 0 ||
-				_balance == null || _balance.Length == 0)
+				_balance == null || _balance.Length == 0 || _employeeNames == null || _employeeNames.Length == 0)
 				throw new ContentValidationException("The content asset is missing one or more required definition tables.");
 
 			if (_furniture.Any(item => item != null && !Enum.IsDefined(typeof(FurnitureApproachSide), item.ApproachSide)))
 				throw new ContentValidationException("The furniture table contains an unknown approach_side value.");
+
+			if (_furniture.Any(item => item != null && !Enum.IsDefined(typeof(FurnitureCategory), item.Category)))
+				throw new ContentValidationException("The furniture table contains an unknown category value.");
+
+			if (_furniture.Count(item => item != null && item.Demo) != 10)
+				throw new ContentValidationException("The demo furniture catalog must contain exactly 10 records.");
+
+			if (_furniture.Any(item => item != null && (item.Cost < 0 || item.Width <= 0 || item.Depth <= 0 ||
+				item.DeskSlots < 0 || item.QaSlots < 0 || item.ComputeCapacity < 0 || item.ChargeSlots < 0 ||
+				item.PowerDraw < 0 || item.EquipmentRateBasisPoints < 0 || item.TrainingSlots < 0 || item.SupportSlots < 0 ||
+				string.IsNullOrWhiteSpace(item.MinimumEraId) || string.IsNullOrWhiteSpace(item.PrefabId))))
+				throw new ContentValidationException("The furniture table contains invalid footprint, capacity, price or unlock data.");
 
 			if (_furnitureEffects.Any(item => item != null && !Enum.IsDefined(typeof(FurnitureEffectKind), item.Kind)))
 				throw new ContentValidationException("The furniture_effects table contains an unknown effect_type value.");
@@ -57,7 +73,9 @@ namespace RD.Corporation
 			StartingFurnitureContentData[] startingFurniture,
 			StartingEmployeeContentData[] startingEmployees,
 			WorkPackageContentData[] workPackages,
-			BalanceContentData[] balance
+			BalanceContentData[] balance,
+			EmployeeNameContentData[] employeeNames = null,
+			RoleContentData[] roles = null
 		)
 		{
 			_offices = offices?.ToArray() ?? throw new ArgumentNullException(nameof(offices));
@@ -67,6 +85,8 @@ namespace RD.Corporation
 			_startingEmployees = startingEmployees?.ToArray() ?? throw new ArgumentNullException(nameof(startingEmployees));
 			_workPackages = workPackages?.ToArray() ?? throw new ArgumentNullException(nameof(workPackages));
 			_balance = balance?.ToArray() ?? throw new ArgumentNullException(nameof(balance));
+			_employeeNames = employeeNames?.ToArray() ?? Array.Empty<EmployeeNameContentData>();
+			_roles = roles?.ToArray() ?? Array.Empty<RoleContentData>();
 		}
 
 		public static ContentRegistry LoadRegistry()
@@ -84,7 +104,8 @@ namespace RD.Corporation
 				(_furnitureEffects == null || _furnitureEffects.Length == 0) &&
 				(_startingFurniture == null || _startingFurniture.Length == 0) &&
 				(_startingEmployees == null || _startingEmployees.Length == 0) &&
-				(_workPackages == null || _workPackages.Length == 0) && (_balance == null || _balance.Length == 0))
+				(_workPackages == null || _workPackages.Length == 0) && (_balance == null || _balance.Length == 0) &&
+				(_employeeNames == null || _employeeNames.Length == 0))
 				return;
 
 			try
@@ -127,6 +148,7 @@ namespace RD.Corporation
 		public string NameKey;
 		public string MinimumEraId;
 		public bool Demo;
+		public FurnitureCategory Category;
 		public int Cost;
 		public int Width;
 		public int Depth;
@@ -142,9 +164,9 @@ namespace RD.Corporation
 		public FurnitureApproachSide ApproachSide;
 		public bool BlocksWalk;
 
-		public FurnitureContentDefinition ToDefinition() => new(Id, NameKey, MinimumEraId, Demo, Cost, Width, Depth, DeskSlots,
-			QaSlots, ComputeCapacity, ChargeSlots, PowerDraw, EquipmentRateBasisPoints, TrainingSlots, SupportSlots, PrefabId,
-			ApproachSide, BlocksWalk);
+		public FurnitureContentDefinition ToDefinition() => new(Id, NameKey, MinimumEraId, Demo, Category, Cost, Width, Depth,
+			DeskSlots, QaSlots, ComputeCapacity, ChargeSlots, PowerDraw, EquipmentRateBasisPoints, TrainingSlots, SupportSlots,
+			PrefabId, ApproachSide, BlocksWalk);
 	}
 
 	[Serializable]
@@ -209,5 +231,38 @@ namespace RD.Corporation
 		public string Source;
 
 		public BalanceContentDefinition ToDefinition() => new(Id, Value, Unit, Source);
+	}
+
+	[Serializable]
+	public sealed class EmployeeNameContentData
+	{
+		public string Id;
+		public string Name;
+		public string NameKind;
+
+		public EmployeeNameContentDefinition ToDefinition() => new(Id, Name, NameKind);
+	}
+
+	[Serializable]
+	public sealed class RoleContentData
+	{
+		public string Id;
+		public string NameKey;
+		public string MinimumEraId;
+		public bool Demo;
+		public int BaseSalary;
+		public int HireCost;
+		public int DesignBasisPoints;
+		public int ProgrammingBasisPoints;
+		public int ArtBasisPoints;
+		public int QaBasisPoints;
+		public int SupportBasisPoints;
+		public int MarketingBasisPoints;
+		public int BuildBasisPoints;
+		public int ResearchBasisPoints;
+
+		public RoleContentDefinition ToDefinition() => new(Id, NameKey, MinimumEraId, Demo, BaseSalary, HireCost,
+			DesignBasisPoints, ProgrammingBasisPoints, ArtBasisPoints, QaBasisPoints, SupportBasisPoints,
+			MarketingBasisPoints, BuildBasisPoints, ResearchBasisPoints);
 	}
 }

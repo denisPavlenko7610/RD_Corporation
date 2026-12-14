@@ -127,6 +127,7 @@ furniture,support_slots,int64,0,0,-
 furniture,prefab_id,string,0,0,-
 furniture,approach_side,string,0,0,-
 furniture,blocks_walk,bool01,0,0,-
+furniture,category,string,0,0,-
 furniture_effects,furniture_id,string,1,0,furniture.id
 furniture_effects,effect_type,string,1,0,-
 furniture_effects,target,string,1,0,-

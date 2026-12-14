@@ -29,6 +29,7 @@ namespace RD.Corporation
 		public int Reputation;
 		public bool HasQaStand;
 		public bool Expanded;
+		public string OfficeId;
 		public CampaignChapter Chapter;
 		public District SelectedDistrict;
 		public int PositivePeriods;
@@ -55,8 +56,12 @@ namespace RD.Corporation
 		public List<OfficeOperation> Operations = new();
 		public int NextFurnitureId;
 		public int NextEmployeeId;
+		public int NextCandidateId;
 		public List<FurnitureState> Furniture = new();
+		public List<FurnitureState> StoredFurniture = new();
+		public FurnitureUndoState FurnitureUndo;
 		public List<EmployeeState> Employees = new();
+		public List<EmployeeCandidateState> Candidates = new();
 		public List<ModuleState> Modules = new();
 		public List<OrderState> Orders = new();
 	}
@@ -92,7 +97,8 @@ namespace RD.Corporation
 		Queue,
 		QaStand,
 		Rework,
-		NoWorker
+		NoWorker,
+		NoDesk
 	}
 
 	public readonly struct OrderBlock

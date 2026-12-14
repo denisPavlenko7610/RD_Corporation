@@ -17,7 +17,7 @@ namespace RD.Corporation.Tests
 
 			int capabilities = OrderCatalog.Contracts.Aggregate(0, (mask, id) => mask | (int)OrderCatalog.Requirements(id));
 			Assert.That(capabilities, Is.EqualTo(511));
-			Assert.That(Enum.GetValues(typeof(FurnitureKind)).Length, Is.EqualTo(12));
+			Assert.That(Enum.GetValues(typeof(FurnitureKind)).Length, Is.EqualTo(16));
 			Assert.That(Enum.GetValues(typeof(OfficeEventKind)).Length, Is.EqualTo(10));
 		}
 

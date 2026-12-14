@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b0401ca1cedd7f44aa8156684cfb22c, type: 3}
+  m_Name: FurnitureViews
+  m_EditorClassIdentifier: RD.Corporation.Runtime::RD.Corporation.FurnitureViewRegistry
+  _entries:
+  - _prefabId: furniture.desk
+    _prefab: {fileID: 1586396093497982047, guid: ad5d8beedb29923478e3b6c7920c772a, type: 3}
+  - _prefabId: furniture.dev_workstation
+    _prefab: {fileID: 8522594851192673998, guid: 7cb0bba83d6dcbf41affd87a4e673ca0, type: 3}
+  - _prefabId: furniture.qa_stand
+    _prefab: {fileID: 3879367315054897682, guid: afda2c6ddc7ff4b4390224a9a58cf159, type: 3}
+  - _prefabId: furniture.meeting_table
+    _prefab: {fileID: 663359999630019218, guid: 128fd48573530554e83d5ab10735ef26, type: 3}
+  - _prefabId: furniture.planning_board
+    _prefab: {fileID: 1134618505560723069, guid: c288f67bd593a254bb6793ed79c503c5, type: 3}
+  - _prefabId: furniture.kitchen
+    _prefab: {fileID: 2736766660268567341, guid: 54b79325e7c6db347bc54639872dafa4, type: 3}
+  - _prefabId: furniture.partition
+    _prefab: {fileID: 2001271271381375509, guid: 24f458417fa74c64e9cf8697cb625197, type: 3}
+  - _prefabId: furniture.sofa
+    _prefab: {fileID: 3506187696095240331, guid: d8d1a3111d8115c48b1c27dac273549c, type: 3}
+  - _prefabId: furniture.plant
+    _prefab: {fileID: 5655052951196915681, guid: 1b70d94695539524abe9e2b7fd7508b5, type: 3}
+  - _prefabId: furniture.training
+    _prefab: {fileID: 1332709494027779895, guid: 9c64d1e4175fade4faffe4d7772c841c, type: 3}

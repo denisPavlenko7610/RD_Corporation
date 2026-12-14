@@ -24,6 +24,7 @@ namespace RD.Corporation
 		public int Reputation;
 		public bool HasQaStand;
 		public bool Expanded;
+		public string OfficeId;
 		public CampaignChapter Chapter;
 		public District SelectedDistrict;
 		public int PositivePeriods;
@@ -40,8 +41,13 @@ namespace RD.Corporation
 		public List<OfficeOperation> Operations = new();
 		public int NextFurnitureId;
 		public int NextEmployeeId;
+		public int NextCandidateId;
 		public List<FurnitureState> Furniture = new();
+		public List<FurnitureState> StoredFurniture = new();
+		public bool HasFurnitureUndo;
+		public FurnitureUndoState FurnitureUndo;
 		public List<EmployeeState> Employees = new();
+		public List<EmployeeCandidateState> Candidates = new();
 		public List<ModuleState> Modules = new();
 		public List<OrderState> Orders = new();
 
@@ -61,6 +67,7 @@ namespace RD.Corporation
 				Reputation = state.Reputation,
 				HasQaStand = state.HasQaStand,
 				Expanded = state.Expanded,
+				OfficeId = state.OfficeId,
 				Chapter = state.Chapter,
 				SelectedDistrict = state.SelectedDistrict,
 				PositivePeriods = state.PositivePeriods,
@@ -77,8 +84,13 @@ namespace RD.Corporation
 				Operations = state.Operations,
 				NextFurnitureId = state.NextFurnitureId,
 				NextEmployeeId = state.NextEmployeeId,
+				NextCandidateId = state.NextCandidateId,
 				Furniture = state.Furniture,
+				StoredFurniture = state.StoredFurniture,
+				HasFurnitureUndo = state.FurnitureUndo != null,
+				FurnitureUndo = state.FurnitureUndo,
 				Employees = state.Employees,
+				Candidates = state.Candidates,
 				Modules = state.Modules,
 				Orders = state.Orders
 			};
@@ -118,6 +130,7 @@ namespace RD.Corporation
 			Reputation = Reputation,
 			HasQaStand = HasQaStand,
 			Expanded = Expanded,
+			OfficeId = OfficeId,
 			Chapter = Chapter,
 			SelectedDistrict = SelectedDistrict,
 			PositivePeriods = PositivePeriods,
@@ -134,8 +147,12 @@ namespace RD.Corporation
 			Operations = Operations,
 			NextFurnitureId = NextFurnitureId,
 			NextEmployeeId = NextEmployeeId,
+			NextCandidateId = NextCandidateId,
 			Furniture = Furniture,
+			StoredFurniture = StoredFurniture ?? new List<FurnitureState>(),
+			FurnitureUndo = HasFurnitureUndo ? FurnitureUndo : null,
 			Employees = Employees,
+			Candidates = Candidates ?? new List<EmployeeCandidateState>(),
 			Modules = Modules,
 			Orders = Orders
 		};

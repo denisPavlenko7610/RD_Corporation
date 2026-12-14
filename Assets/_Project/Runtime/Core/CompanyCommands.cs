@@ -33,6 +33,7 @@ namespace RD.Corporation
 
 	public abstract class CompanyCommand
 	{
+		public virtual long? ExpectedRevision => null;
 		internal abstract CommandResult Execute(CompanySimulation simulation, CompanyState state);
 	}
 
@@ -47,7 +48,7 @@ namespace RD.Corporation
 			if (issue != PlacementIssue.Valid)
 				return CommandResult.Rejected("office.placement_invalid", issue);
 
-			return simulation.BuyQaStand()
+			return simulation.BuildForCommand(FurnitureKind.QaStand, 7, 2, 0)
 				? CommandResult.Success()
 				: CommandResult.Rejected("office.qa_purchase_rejected");
 		}
@@ -198,18 +199,22 @@ namespace RD.Corporation
 
 	public sealed class BuildFurnitureCommand : CompanyCommand
 	{
-		public BuildFurnitureCommand(FurnitureKind kind, int x, int z, int rotation)
+		private readonly long? _expectedRevision;
+
+		public BuildFurnitureCommand(FurnitureKind kind, int x, int z, int rotation, long? expectedRevision = null)
 		{
 			Kind = kind;
 			X = x;
 			Z = z;
 			Rotation = rotation;
+			_expectedRevision = expectedRevision;
 		}
 
 		public FurnitureKind Kind { get; }
 		public int X { get; }
 		public int Z { get; }
 		public int Rotation { get; }
+		public override long? ExpectedRevision => _expectedRevision;
 
 		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
 		{
@@ -217,7 +222,7 @@ namespace RD.Corporation
 			if (issue != PlacementIssue.Valid)
 				return CommandResult.Rejected("office.placement_invalid", issue);
 
-			return simulation.Build(Kind, X, Z, Rotation)
+			return simulation.BuildForCommand(Kind, X, Z, Rotation)
 				? CommandResult.Success()
 				: CommandResult.Rejected("office.build_rejected", Kind);
 		}
@@ -225,18 +230,22 @@ namespace RD.Corporation
 
 	public sealed class MoveFurnitureCommand : CompanyCommand
 	{
-		public MoveFurnitureCommand(int furnitureId, int x, int z, int rotation)
+		private readonly long? _expectedRevision;
+
+		public MoveFurnitureCommand(int furnitureId, int x, int z, int rotation, long? expectedRevision = null)
 		{
 			FurnitureId = furnitureId;
 			X = x;
 			Z = z;
 			Rotation = rotation;
+			_expectedRevision = expectedRevision;
 		}
 
 		public int FurnitureId { get; }
 		public int X { get; }
 		public int Z { get; }
 		public int Rotation { get; }
+		public override long? ExpectedRevision => _expectedRevision;
 
 		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
 		{
@@ -248,26 +257,94 @@ namespace RD.Corporation
 			if (issue != PlacementIssue.Valid)
 				return CommandResult.Rejected("office.placement_invalid", issue);
 
-			return simulation.MoveFurniture(FurnitureId, X, Z, Rotation)
+			return simulation.MoveFurnitureForCommand(FurnitureId, X, Z, Rotation)
 				? CommandResult.Success()
 				: CommandResult.Rejected("office.move_rejected", FurnitureId);
 		}
 	}
 
-	public sealed class SellFurnitureCommand : CompanyCommand
+	public sealed class StoreFurnitureCommand : CompanyCommand
 	{
-		public SellFurnitureCommand(int furnitureId) => FurnitureId = furnitureId;
+		public StoreFurnitureCommand(int furnitureId, bool confirmActiveResourceShutdown = false)
+		{
+			FurnitureId = furnitureId;
+			ConfirmActiveResourceShutdown = confirmActiveResourceShutdown;
+		}
 		public int FurnitureId { get; }
+		public bool ConfirmActiveResourceShutdown { get; }
 
 		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
 		{
+			PlacementIssue issue = simulation.StoreFurniture(FurnitureId, ConfirmActiveResourceShutdown);
+			return issue == PlacementIssue.Valid
+				? CommandResult.Success()
+				: CommandResult.Rejected(issue == PlacementIssue.AssignedDesk
+					? "office.furniture_assigned"
+					: "office.store_rejected", FurnitureId, issue);
+		}
+	}
+
+	public sealed class PlaceStoredFurnitureCommand : CompanyCommand
+	{
+		private readonly long? _expectedRevision;
+
+		public PlaceStoredFurnitureCommand(int furnitureId, int x, int z, int rotation, long? expectedRevision = null)
+		{
+			FurnitureId = furnitureId;
+			X = x;
+			Z = z;
+			Rotation = rotation;
+			_expectedRevision = expectedRevision;
+		}
+
+		public int FurnitureId { get; }
+		public int X { get; }
+		public int Z { get; }
+		public int Rotation { get; }
+		public override long? ExpectedRevision => _expectedRevision;
+
+		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
+		{
+			PlacementIssue issue = simulation.PreviewStoredPlacement(FurnitureId, X, Z, Rotation);
+			if (issue != PlacementIssue.Valid)
+				return CommandResult.Rejected("office.placement_invalid", issue);
+
+			return simulation.PlaceStoredFurnitureForCommand(FurnitureId, X, Z, Rotation)
+				? CommandResult.Success()
+				: CommandResult.Rejected("office.place_rejected", FurnitureId);
+		}
+	}
+
+	public sealed class UndoFurnitureCommand : CompanyCommand
+	{
+		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state) =>
+			simulation.UndoFurniture()
+				? CommandResult.Success()
+				: CommandResult.Rejected("office.undo_unavailable");
+	}
+
+	public sealed class SellFurnitureCommand : CompanyCommand
+	{
+		public SellFurnitureCommand(int furnitureId, bool confirmed = false)
+		{
+			FurnitureId = furnitureId;
+			Confirmed = confirmed;
+		}
+		public int FurnitureId { get; }
+		public bool Confirmed { get; }
+
+		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
+		{
+			if (!Confirmed)
+				return CommandResult.Rejected("office.sale_confirmation_required", FurnitureId);
+
 			if (state.Furniture.Find(item => item.Id == FurnitureId) == null)
 				return CommandResult.Rejected("office.furniture_not_found", FurnitureId);
 
 			if (state.Employees.Any(worker => worker.DeskId == FurnitureId))
 				return CommandResult.Rejected("office.furniture_assigned", FurnitureId);
 
-			return simulation.SellFurniture(FurnitureId)
+			return simulation.SellFurniture(FurnitureId, confirmActiveResourceShutdown: true)
 				? CommandResult.Success()
 				: CommandResult.Rejected("office.sale_rejected", FurnitureId);
 		}
@@ -290,7 +367,7 @@ namespace RD.Corporation
 			if (!EmployeeCatalog.CanRecruit(candidate, state.Chapter))
 				return CommandResult.Rejected("employee.locked", DefinitionId);
 
-			if (!state.Furniture.Any(item => item.Kind == FurnitureKind.Desk &&
+			if (!state.Furniture.Any(item => OfficeGrid.IsWorkplace(item.Kind) &&
 				!state.Employees.Any(worker => worker.DeskId == item.Id)))
 				return CommandResult.Rejected("office.no_free_desk");
 
@@ -315,6 +392,48 @@ namespace RD.Corporation
 			return simulation.Hire(DefinitionId)
 				? CommandResult.Success()
 				: CommandResult.Rejected("employee.hire_rejected", DefinitionId);
+		}
+	}
+
+	public sealed class HireCandidateCommand : CompanyCommand
+	{
+		public HireCandidateCommand(int candidateId) => CandidateId = candidateId;
+		public int CandidateId { get; }
+
+		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
+		{
+			EmployeeCandidateState candidate = state.Candidates.Find(item => item.Id == CandidateId);
+			if (candidate == null)
+				return CommandResult.Rejected("employee.candidate_not_found", CandidateId);
+
+			if (!EmployeeCatalog.CanRecruit(candidate.Role, state.Chapter))
+				return CommandResult.Rejected("employee.locked", CandidateId);
+
+			if (!state.Furniture.Any(item => OfficeGrid.IsWorkplace(item.Kind) &&
+				!state.Employees.Any(worker => worker.DeskId == item.Id)))
+				return CommandResult.Rejected("office.no_free_desk");
+
+			if (!FinanceSystem.CanSpend(state.Finance, candidate.Fee))
+				return CommandResult.Rejected("company.insufficient_funds", candidate.Fee);
+
+			if (state.NextEmployeeId <= 0 || state.Employees.Any(worker => worker.Id >= state.NextEmployeeId))
+				return CommandResult.Rejected("employee.instance_ids_exhausted");
+
+			try
+			{
+				checked
+				{
+					_ = state.NextEmployeeId + 1;
+				}
+			}
+			catch (OverflowException)
+			{
+				return CommandResult.Rejected("employee.instance_ids_exhausted");
+			}
+
+			return simulation.HireCandidate(CandidateId)
+				? CommandResult.Success()
+				: CommandResult.Rejected("employee.hire_rejected", CandidateId);
 		}
 	}
 
@@ -357,7 +476,7 @@ namespace RD.Corporation
 				if (order == null || !order.Active)
 					return CommandResult.Rejected("order.not_assignable", OrderId);
 
-				if (EmployeeCatalog.Get(worker.DefinitionId).Role == EmployeeRole.SupportSpecialist)
+				if (EmployeeCatalog.RoleOf(worker) == EmployeeRole.SupportSpecialist)
 					return CommandResult.Rejected("employee.role_ineligible", EmployeeId);
 			}
 
@@ -407,7 +526,7 @@ namespace RD.Corporation
 			if (!state.Employees.Any(worker => worker.Id == EmployeeId))
 				return CommandResult.Rejected("employee.not_found", EmployeeId);
 
-			if (!state.Furniture.Any(item => item.Id == DeskId && item.Kind == FurnitureKind.Desk))
+			if (!state.Furniture.Any(item => item.Id == DeskId && OfficeGrid.IsWorkplace(item.Kind)))
 				return CommandResult.Rejected("office.desk_not_found", DeskId);
 
 			if (state.Employees.Any(worker => worker.Id != EmployeeId && worker.DeskId == DeskId))
@@ -436,13 +555,156 @@ namespace RD.Corporation
 			if (worker == null)
 				return CommandResult.Rejected("employee.not_found", EmployeeId);
 
-			if (Enabled && !EmployeeCatalog.CanSupport(EmployeeCatalog.Get(worker.DefinitionId).Role))
+			if (Enabled && !simulation.CanSupport(EmployeeCatalog.RoleOf(worker)))
 				return CommandResult.Rejected("employee.cannot_support", EmployeeId);
 
 			return simulation.SetSupportDuty(EmployeeId, Enabled)
 				? CommandResult.Success()
 				: CommandResult.Rejected("employee.support_duty_rejected", EmployeeId);
 		}
+	}
+
+	public sealed class OfficeRelocationFurniture
+	{
+		internal OfficeRelocationFurniture(int furnitureId, bool isPlaced, int x, int z, int rotation)
+		{
+			FurnitureId = furnitureId;
+			IsPlaced = isPlaced;
+			X = x;
+			Z = z;
+			Rotation = rotation;
+		}
+
+		public int FurnitureId { get; }
+		public bool IsPlaced { get; internal set; }
+		public int X { get; internal set; }
+		public int Z { get; internal set; }
+		public int Rotation { get; internal set; }
+
+		internal OfficeRelocationFurniture Copy() => new(FurnitureId, IsPlaced, X, Z, Rotation);
+	}
+
+	public sealed class OfficeRelocationDraft
+	{
+		private readonly List<OfficeRelocationFurniture> _furniture;
+		private readonly IReadOnlyList<OfficeRelocationFurniture> _furnitureView;
+
+		internal OfficeRelocationDraft(string targetOfficeId, long expectedRevision, IEnumerable<OfficeRelocationFurniture> furniture)
+		{
+			TargetOfficeId = targetOfficeId;
+			ExpectedRevision = expectedRevision;
+			_furniture = furniture.Select(item => item.Copy()).ToList();
+			_furnitureView = Array.AsReadOnly(_furniture.ToArray());
+		}
+
+		public string TargetOfficeId { get; }
+		public long ExpectedRevision { get; }
+		public IReadOnlyList<OfficeRelocationFurniture> Furniture => _furnitureView;
+
+		public bool MoveFurniture(int furnitureId, int x, int z, int rotation)
+		{
+			OfficeRelocationFurniture item = _furniture.Find(value => value.FurnitureId == furnitureId);
+			if (item == null || rotation < 0 || rotation > 3)
+				return false;
+
+			item.IsPlaced = true;
+			item.X = x;
+			item.Z = z;
+			item.Rotation = rotation;
+			return true;
+		}
+
+		public bool StoreFurniture(int furnitureId)
+		{
+			OfficeRelocationFurniture item = _furniture.Find(value => value.FurnitureId == furnitureId);
+			if (item == null)
+				return false;
+
+			item.IsPlaced = false;
+			return true;
+		}
+
+		internal IReadOnlyList<OfficeRelocationFurniture> Items => _furniture;
+
+		internal OfficeRelocationDraft Copy() => new(TargetOfficeId, ExpectedRevision, _furniture);
+	}
+
+	public sealed class OfficeRelocationPreview
+	{
+		public OfficeRelocationPreview(
+			bool isValid,
+			string errorCode,
+			int moveCost,
+			int currentMonthlyRent,
+			int targetMonthlyRent,
+			int employeeCount,
+			int targetCapacity,
+			PlacementIssue layoutIssue,
+			int currentCapacity = 0,
+			int currentPowerCapacity = 0,
+			int placedFurnitureCount = 0,
+			int inventoryCount = 0,
+			long powerDraw = 0,
+			int targetPowerCapacity = 0,
+			string actionTarget = null,
+			string currentOfficeId = null,
+			string targetOfficeId = null,
+			IReadOnlyList<int> employeesWithoutDesk = null
+		)
+		{
+			IsValid = isValid;
+			ErrorCode = errorCode;
+			MoveCost = moveCost;
+			CurrentMonthlyRent = currentMonthlyRent;
+			TargetMonthlyRent = targetMonthlyRent;
+			EmployeeCount = employeeCount;
+			TargetCapacity = targetCapacity;
+			LayoutIssue = layoutIssue;
+			CurrentCapacity = currentCapacity;
+			CurrentPowerCapacity = currentPowerCapacity;
+			PlacedFurnitureCount = placedFurnitureCount;
+			InventoryCount = inventoryCount;
+			PowerDraw = powerDraw;
+			TargetPowerCapacity = targetPowerCapacity;
+			ActionTarget = actionTarget;
+			CurrentOfficeId = currentOfficeId;
+			TargetOfficeId = targetOfficeId;
+			EmployeesWithoutDesk = Array.AsReadOnly((employeesWithoutDesk ?? Array.Empty<int>()).ToArray());
+		}
+
+		public bool IsValid { get; }
+		public string ErrorCode { get; }
+		public int MoveCost { get; }
+		public int CurrentMonthlyRent { get; }
+		public int TargetMonthlyRent { get; }
+		public int EmployeeCount { get; }
+		public int TargetCapacity { get; }
+		public PlacementIssue LayoutIssue { get; }
+		public int CurrentCapacity { get; }
+		public int CurrentPowerCapacity { get; }
+		public int PlacedFurnitureCount { get; }
+		public int InventoryCount { get; }
+		public long PowerDraw { get; }
+		public int TargetPowerCapacity { get; }
+		public string ActionTarget { get; }
+		public string CurrentOfficeId { get; }
+		public string TargetOfficeId { get; }
+		public IReadOnlyList<int> EmployeesWithoutDesk { get; }
+	}
+
+	public sealed class RelocateOfficeCommand : CompanyCommand
+	{
+		private readonly OfficeRelocationDraft _draft;
+
+		public RelocateOfficeCommand(OfficeRelocationDraft draft)
+		{
+			_draft = (draft ?? throw new ArgumentNullException(nameof(draft))).Copy();
+		}
+
+		public override long? ExpectedRevision => _draft.ExpectedRevision;
+
+		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state) =>
+			simulation.RelocateOfficeForCommand(_draft);
 	}
 
 	public sealed class ExpandOfficeCommand : CompanyCommand
