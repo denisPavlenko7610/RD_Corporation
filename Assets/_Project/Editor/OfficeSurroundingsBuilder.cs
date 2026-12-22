@@ -42,7 +42,9 @@ namespace RD.Corporation.Editor
 				foreach (OfficeContentDefinition office in content.Offices)
 				{
 					if (!Offices.TryGetValue(office.Id, out (Action<Scenery> Build, Color Backdrop) recipe))
+					{
 						throw new ContentValidationException($"Office '{office.Id}' has no surroundings recipe.");
+					}
 
 					GameObject root = new(office.Id + " surroundings");
 					SceneManager.MoveGameObjectToScene(root, stage);
@@ -52,7 +54,9 @@ namespace RD.Corporation.Editor
 						string path = $"{PrefabFolder}/{office.Id}.prefab";
 						GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path, out bool success);
 						if (!success)
+						{
 							throw new IOException($"Could not save office surroundings '{path}'.");
+						}
 
 						entries.Add(new OfficeSurroundingsEntry(office.Id, prefab, recipe.Backdrop));
 					}
@@ -87,7 +91,9 @@ namespace RD.Corporation.Editor
 				throw new ContentValidationException($"Office surroundings registry '{RegistryPath}' is missing.");
 			IReadOnlyList<string> errors = registry.Validate(LoadContent());
 			if (errors.Count > 0)
+			{
 				throw new ContentValidationException("Office surroundings are invalid:\n" + string.Join("\n", errors));
+			}
 
 			Debug.Log($"Office surroundings are valid: {registry.Entries.Count} offices.");
 		}
@@ -102,7 +108,9 @@ namespace RD.Corporation.Editor
 		private static void EnsureFolder(string folder)
 		{
 			if (AssetDatabase.IsValidFolder(folder))
+			{
 				return;
+			}
 
 			string parent = Path.GetDirectoryName(folder)?.Replace('\\', '/');
 			EnsureFolder(parent);
@@ -181,8 +189,10 @@ namespace RD.Corporation.Editor
 			{
 				Box("Road", new Vector3(Width / 2f - 0.5f, GroundTop + 0.005f, Depth + 1.5f), new Vector3(Width + 7f, 0.02f, 1.6f), material, color);
 				for (float x = -3f; x < Width + 3f; x += 1.6f)
+				{
 					Box("Road line", new Vector3(x, GroundTop + 0.02f, Depth + 1.5f), new Vector3(0.7f, 0.01f, 0.08f), "road-line",
 						new Color32(242, 226, 178, 255));
+				}
 			}
 
 			// A street row behind the road; models are fitted to a random-free, height-graded rhythm.

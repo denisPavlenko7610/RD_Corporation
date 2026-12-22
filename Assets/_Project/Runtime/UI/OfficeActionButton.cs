@@ -34,11 +34,17 @@ namespace RD.Corporation
 		)
 		{
 			if (string.IsNullOrWhiteSpace(name))
+			{
 				throw new ArgumentException("A stable control name is required.", nameof(name));
+			}
 			if (action == null)
+			{
 				throw new ArgumentNullException(nameof(action));
+			}
 			if (icon != null && (string.IsNullOrWhiteSpace(label) || string.IsNullOrWhiteSpace(tooltip)))
+			{
 				throw new ArgumentException("Icon buttons require an accessible name and tooltip.", nameof(icon));
+			}
 
 			this.name = name;
 			_label = label ?? string.Empty;
@@ -65,7 +71,9 @@ namespace RD.Corporation
 			}
 
 			if (compact)
+			{
 				AddToClassList("rd-button--compact");
+			}
 
 			if (icon != null)
 			{
@@ -104,7 +112,9 @@ namespace RD.Corporation
 		{
 			ThrowIfDisposed();
 			if (!eligible && string.IsNullOrWhiteSpace(reason))
+			{
 				throw new ArgumentException("Disabled actions require an explanatory reason.", nameof(reason));
+			}
 
 			_eligible = eligible;
 			_eligibilityReason = eligible ? null : reason;
@@ -130,7 +140,9 @@ namespace RD.Corporation
 		public void Dispose()
 		{
 			if (_disposed)
+			{
 				return;
+			}
 
 			UnsubscribeClick();
 			UnregisterCallback<AttachToPanelEvent>(HandleAttach);
@@ -143,7 +155,9 @@ namespace RD.Corporation
 		private void HandleClick()
 		{
 			if (_disposed || !_eligible || _busy || _invoking || !enabledSelf || _action == null)
+			{
 				return;
+			}
 
 			Action action = _action;
 			_invoking = true;
@@ -170,7 +184,9 @@ namespace RD.Corporation
 		private void SubscribeClick()
 		{
 			if (_disposed || _clickSubscribed)
+			{
 				return;
+			}
 
 			clicked += HandleClick;
 			_clickSubscribed = true;
@@ -179,7 +195,9 @@ namespace RD.Corporation
 		private void UnsubscribeClick()
 		{
 			if (!_clickSubscribed)
+			{
 				return;
+			}
 
 			clicked -= HandleClick;
 			_clickSubscribed = false;
@@ -204,7 +222,9 @@ namespace RD.Corporation
 		private void ThrowIfDisposed()
 		{
 			if (_disposed)
+			{
 				throw new ObjectDisposedException(nameof(OfficeActionButton));
+			}
 		}
 	}
 }

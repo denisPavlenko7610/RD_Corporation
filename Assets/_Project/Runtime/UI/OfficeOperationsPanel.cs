@@ -16,7 +16,9 @@ namespace RD.Corporation
 			_root.Q<Label>("panelTitle").text = _text.Get(_tab == "orders" ? "board" : "tab-" + _tab);
 			_renderKey = null;
 			if (_state != null && _tab != "orders")
+			{
 				Render(_state, _report);
+			}
 		}
 
 		public void OpenOperations() => SelectTab("operations");
@@ -35,7 +37,9 @@ namespace RD.Corporation
 			{
 				bool pending = _state.Operations.Any(job => job.Capability == module.Capability && job.ClientId == 0);
 				if (pending)
+				{
 					card.Add(OfficeUi.Callout(_text.Get("stabilizing"), "recycle", "info"));
+				}
 				else if (module.Debt > 0)
 				{
 					Button stabilize = Action("stabilize-" + module.Capability, _text.Get("stabilize", module.Version + 1,
@@ -105,16 +109,22 @@ namespace RD.Corporation
 			{
 				VisualElement actions = Actions(panel);
 				if (stands == 0)
+				{
 					actions.Add(Action("support-build", _text.Get("tab-build"), () => SelectTab("build")));
+				}
 
 				if (workers == 0)
+				{
 					actions.Add(Action("support-team", _text.Get("tab-team"), () => SelectTab("team")));
+				}
 			}
 
 			CompanyOrderSnapshot[] clients = _state.Orders.Where(order => order.Stage == OrderStage.Released &&
 				OrderCatalog.Get(order.TemplateId).Subscription > 0).ToArray();
 			if (clients.Length == 0)
+			{
 				panel.Add(OfficeUi.EmptyState(_text.Get("noSupportClients"), "headset"));
+			}
 
 			foreach (CompanyOrderSnapshot client in clients)
 			{
@@ -143,7 +153,9 @@ namespace RD.Corporation
 			}
 
 			if (_state.Operations.Count > 0)
+			{
 				panel.Add(Detail(_text.Get("platformWork"), "section"));
+			}
 
 			foreach (CompanyOperationSnapshot job in _state.Operations.OrderBy(item => item.Id))
 			{
@@ -153,7 +165,9 @@ namespace RD.Corporation
 				card.Add(Detail(_text.Get("operationStage", _text.Get(job.Capability.ToString()), _text.Get(job.InQa ? "Verification" : "Development"),
 					job.Remaining / (double)CompanySimulation.SupportUnit)));
 				if (!_report.RunningOperations.Contains(job.Id))
+				{
 					card.Add(OfficeUi.Callout(_text.Get(job.InQa && !_state.HasQaStand ? "noQa" : "operationWaiting"), "warning", "warn"));
+				}
 			}
 		}
 

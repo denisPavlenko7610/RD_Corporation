@@ -30,7 +30,9 @@ namespace RD.Corporation.Tests
 			PlayerPrefs.DeleteKey("rd.corporation." + _profile + ".tutorial.office-intro-v1");
 			string directory = Path.Combine(Application.persistentDataPath, _profile);
 			if (Directory.Exists(directory))
+			{
 				Directory.Delete(directory, recursive: true);
+			}
 		}
 
 		[UnityTest]
@@ -144,7 +146,9 @@ namespace RD.Corporation.Tests
 		private void AssignProfile(Scene scene, LoadSceneMode mode)
 		{
 			if (scene.path != ScenePath)
+			{
 				return;
+			}
 
 			OfficePreview preview = UnityEngine.Object.FindAnyObjectByType<OfficePreview>();
 			Assert.That(preview, Is.Not.Null);

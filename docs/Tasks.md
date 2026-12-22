@@ -8,6 +8,7 @@
 - [Level Design](04_LEVEL_DESIGN.md) — пространственная, игровая и level-design спецификация для LD-задач.
 - [UI/UX Design](06_UI_UX_DESIGN.md) и [ADR-002](ADR-002-steam-ui-contract.md) — спецификация экранов и контракт интерфейса для UI-задач.
 - [ADR-001](ADR-001-steam-active-time-and-scope.md) — активное игровое время и границы продукта.
+- [ADR-003](ADR-003-studio-loop-and-rooms.md) — студия игр, комнаты и порядок разработки.
 - [GameData manifest](../GameData/manifest.csv), [balance](../GameData/balance.csv), [offices](../GameData/offices.csv), [furniture](../GameData/furniture.csv), [events](../GameData/events.csv), [localization](../GameData/localization.csv) — источники игровых данных; перед реализацией проверять также связанные таблицы.
 - [CurrentState](CurrentState.md) и [Regression Tests](04_REGRESSION_TESTS.md) — фактическое состояние и результаты проверок; UI-артефакты перечислены в соответствующих задачах.
 - [UI assets](UIAssets.md) и [UI visibility](UIVisibility.md) — инвентарь UI-ресурсов и матрица доступности функций.
@@ -21,10 +22,113 @@
 - Отмечать DONE только по репозиторию и реальным проверкам. Неизвестный статус — NOT VERIFIED, а не автоматически NOT STARTED; фиксировать BLOCKED/DEFERRED отдельно.
 - Сохранять design decisions в [GDD](01_GDD.md)/ADR, фактическое состояние и проверки — в [CurrentState](CurrentState.md) и evidence. Этот файл владеет task-статусами и acceptance.
 - Не коммитить/публиковать без разрешения; не менять Unity/packages, стабильные IDs, сохранения или правила без подтверждения.
-- Номер задачи задаёт порядок по умолчанию, но не разрешает пропускать зависимости или брать следующий этап заранее. За один проход выполнять одну задачу либо явно разрешённый небольшой batch; если родительская T-задача не завершена, сначала закрыть её.
+- Порядок задаёт раздел [Очередь](#queue); вне очереди — номер задачи. Это не разрешает пропускать зависимости или брать следующий этап заранее. За один проход выполнять одну задачу либо явно разрешённый небольшой batch; если родительская T-задача не завершена, сначала закрыть её.
 - DONE подтверждается кодом/данными и фактически запущенными проверками, а не описанием намерения. Отдельно указывать `pass`, `failed`, `blocked` и `not run`; при недоступности Unity/лицензии фиксировать blocker и точный незапущенный сценарий.
 - Реализовывать минимальный законченный вертикальный результат с целевыми тестами, не добавлять заглушки или несвязанные изменения, не дублировать существующие модули. Для игровых правил сохранять детерминизм, отказ команды без мутации, повторный вызов и reload там, где это применимо.
 - В отчёте по задаче перечислять изменённые файлы, AC по каждому пункту, фактические команды/exit code/логи, ручные проверки и их конфигурацию, ADR/GameData изменения, риски и следующую допустимую задачу. Не выдумывать результаты.
+
+<a id="queue"></a>
+
+## Очередь (ADR-003)
+
+Брать первую открытую задачу сверху. Связанные LD/UI-задачи выполняются вместе с родительской T-задачей.
+
+0. **Стабилизация:** T157 → T158 → T159.
+1. **Основной цикл игры (Core):** T045 → T047 → T048 → T049 → T050 → T051 → T052 → T053 → T054 → T055 → T056 → T046 → T060.
+2. **Цикл на экране:** T068 → T069 (оба в объёме, нужном этим экранам) → T199 → T070 → T072 → T073 → T074. T070 включает дату и кнопки паузы/скоростей.
+3. **Комнаты:** T154 → T155 → T156 → T200 → T201.
+3а. **Глубина цикла в духе жанра:** T175 → T176 → T177 → T178 → T179 → T180 → T181 → T182.
+4. **Развитие студии:** T057 → T058 → T059 → T084 → T085 → T101 → T102 → T103.
+5. **Техдолг и качество** (брать между этапами, когда основной этап заблокирован): T160–T174, T183–T198, T202–T204.
+6. **Остальные открытые задачи** — по номерам, включая частичные T034, T040, T041 и задачи T044, T061–T083, ещё не взятые выше.
+
+**Отложено до играбельного и интересного цикла (после этапов 1–4):** переезды и крупные офисы (T109), ИИ и роботы (T114–T125), районы и главы прежнего прототипа. Мультиплеер, свои консоли и покупка конкурентов не входят в 1.0.
+
+### Задачи комнат
+
+- [ ] **T154 — Rooms core.** Room state (stable ID, type, rectangle), placement validation (bounds, overlap, minimum size, reachable door, furniture kept), revision-checked build/resize/remove commands and costs from GameData (new table). Room effects feed the existing work-rate calculation. AC: invalid commands mutate nothing; EditMode tests for overlap, blocked path, removal and determinism.
+- [ ] **T155 — Rooms persistence.** Save schema migration with rooms; old saves load with no rooms. AC: reload keeps IDs, types, rectangles and effects; corrupted room data is rejected without silent reset.
+- [ ] **T156 — Rooms view and build UI.** Drag-rectangle selection, type picker, low walls and door rendering, reason for invalid preview, remove/undo. Demo types: development, QA, rest. AC: PlayMode check of build/remove; 1280×720 and 1920×1080 snapshots EN/RU.
+
+<a id="audit-tasks"></a>
+
+### Задачи по аудиту 2026-12-22
+
+Факты аудита: EditMode 207/207; PlayMode 25 passed, 4 skipped (снимки UI), 1 failed; SimulationHarness `BaselineMatched=false`; `compilationFailed=false`, 60 warnings в Console.
+
+#### Стабилизация
+
+- [ ] **T157 — Падающий PlayMode маркер.** `OfficeMarkersShowTheCurrentTaskAndOpenTheEmployeeCard` ждёт `Research`, получает `Available`. AC: найдена причина (код или тест), полный PlayMode без failed.
+- [ ] **T158 — SimulationHarness baseline.** Хеши расходятся с baseline от 2026-12-10. AC: причина расхождения названа (схема или поведение), baseline перезаписан только после разбора diff, `--verify-baseline` проходит; README описывает текущий вывод.
+- [ ] **T159 — Единый скрипт проверки.** `Tools/Verify.ps1`: компиляция, EditMode, PlayMode, harness. AC: ненулевой exit code при любой ошибке.
+
+#### Архитектура и код
+
+- [ ] **T160 — Убрать `partial` у CompanySimulation.** Выделить сервисы по областям (офис, операции, проекты, финансы). AC: нет `partial` в Core, тесты и baseline без изменения поведения.
+- [ ] **T161 — Убрать `partial` у OfficePanels.** По классу на экран, общий контракт refresh. AC: нет `partial` в UI, PlayMode проходит.
+- [ ] **T162 — Разделить CompanyOffice.** Расстановка, найм/обучение, миграция сохранений — отдельные типы. AC: поведение и сохранения неизменны.
+- [ ] **T163 — Composition root на RD.DependencyInjection.** Модуль подключён, но не используется; делать вместе с T068. AC: сервисы Steam-сцен регистрируются в одном контейнере.
+- [ ] **T164 — Ошибки в `async void`.** Обработчики Bootstrap (save, checkpoint, slot). AC: исключение логируется и показывается игроку, состояние не теряется; тест на отказ записи.
+- [ ] **T165 — Заказы и районы из GameData.** `OrderCatalog` держит 19 определений в коде, при этом есть `contracts.csv`. Делать вместе с T046. AC: в коде нет наград/объёмов/сроков.
+- [ ] **T166 — Баланс-константы из `balance.csv`.** `StartingCash`, `MonthlyRent`, `QaStandPrice`, `ExpansionPrice`, `SupportUnit`, цены 5–60, длина названия. AC: значения читаются из контента; смена CSV меняет поведение без правки кода.
+- [ ] **T167 — Локализация определений из `localization.csv`.** Сверить, откуда UI берёт имена жанров/тем/мебели; сейчас есть отдельные txt-ресурсы. AC: один источник на ключ, тест на отсутствующие ключи EN/RU.
+
+#### Проект и репозиторий
+
+- [ ] **T168 — Мобильные остатки (нужно решение владельца).** `Assets/Plugins/Android|iOS` (Google Mobile Ads), legacy-путь Android и сетка 9×6, сцена `OfficePreview`. AC: решение записано в ADR; при удалении — сборка Windows и тесты проходят.
+- [ ] **T169 — Неиспользуемые ассеты (нужно решение владельца).** Около 330 МБ без ссылок: Ultimate Characters ≈124 МБ, Music ≈97 МБ, Sci-Fi Essentials ≈86 МБ, Animated Robot ≈9 МБ и др. Учесть T082/T122/T132. AC: список согласован, удалено после подтверждения, лицензии оставшихся на месте.
+- [ ] **T170 — Git LFS для бинарных ассетов (нужно решение владельца).** `.gitattributes` отсутствует, pack ≈265 МБ. AC: решение записано; правила для fbx/png/audio без переписывания истории без разрешения.
+- [ ] **T171 — Настройки проекта.** `templateDefaultScene` указывает на удалённую `SampleScene`. AC: ссылка валидна.
+- [ ] **T172 — Предупреждения Console.** 60 warnings (в т.ч. `.meta` в `Assets/Plugins/iOS`, `.gen.csproj` в UnityTemplates). AC: проектные устранены, внешние перечислены в CurrentState.
+- [ ] **T173 — CurrentState заново.** Таблица аудита от 2026-12-15 устарела (Unity b1, числа тестов). AC: каждая строка перепроверена и датирована, историческое убрано.
+- [ ] **T174 — Ревизия GDD/LDD/UI под ADR-003.** Убрать противоречия про соло-разработчика, районы и старые вкладки. AC: один набор разделов dock и один порядок этапов во всех документах.
+
+#### Глубина игрового цикла (по образцу жанра, оригинальный контент)
+
+- [ ] **T175 — Совместимость жанра и темы/аудитории.** Импорт `genre_topic_fit.csv`, `genre_audience_fit.csv`; влияет на оценку после T051. AC: все пары demo заданы, тест детерминизма.
+- [ ] **T176 — Ползунки приоритетов по фазам.** Gameplay/technology/presentation по этапам разработки вместо одного набора. Сначала GDD и CSV. AC: сумма 100 на фазу, результат влияет на качество, сохраняется.
+- [ ] **T177 — Очки над сотрудниками.** Во время разработки всплывают вклады (дизайн, код, арт, баги) из событий симуляции. AC: presentation не меняет Core; отключается в настройках.
+- [ ] **T178 — Экран отзывов.** Несколько оценок с комментариями из `review_comments.csv` и `review_thresholds.csv`. AC: комментарии соответствуют метрикам релиза; повторное открытие показывает то же.
+- [ ] **T179 — График продаж и итог проекта.** Продажи по неделям, доход, расходы, прибыль. AC: совпадает с ledger.
+- [ ] **T180 — Открытия после отчёта.** Игрок узнаёт совместимости и приоритеты жанра только из своих релизов. AC: знания сохраняются и видны в мастере игры.
+- [ ] **T181 — Названия-подсказки.** Импорт `game_title_suggestions.csv`, кнопка случайного названия. AC: название проходит валидацию, выбор seeded.
+- [ ] **T182 — Новый док.** Игры, Команда, Стройка, «Новая игра», Техно, Рынок, Финансы вместо Orders/Team/Build/Platform/Operations/City; проекты в работе входят в «Игры» (UI Design §4). Делать с T072–T078. AC: ни одна функция не потеряна, PlayMode проходит.
+
+#### UI и восприятие
+
+- [ ] **T183 — Заполненный старт офиса.** Стартовая мебель из `starting_furniture.csv`, видимые декор и границы комнаты. AC: снимки 1280×720 и 1920×1080.
+- [ ] **T184 — Виды недостающей мебели.** `dev_workstation`, `sofa`, `plant`, `training`. AC: все demo-предметы из CSV размещаются и видны.
+- [ ] **T185 — Окружение не отвлекает.** Приглушить или упростить город вокруг офиса. AC: снимки до/после, оценка владельца.
+- [ ] **T186 — Разгрузить правую панель.** Одна задача на экран, детали по раскрытию. AC: при 1280×720 нет обрезки и вложенного скролла.
+- [x] **T187 — Пауза и скорости в HUD.** Уточнение T070: кнопки pause/1×/2×/4× и горячие клавиши. AC: PlayMode проверяет смену скорости и паузу в меню. Выполнено 2026-12-22: пауза, 1×/2×/4×, Space и 1–3; меню настроек останавливает время. PlayMode `HudSpeedPauseAndMenuControlActiveTime`.
+- [ ] **T188 — Звуки действий.** Клик, постройка, найм, релиз из имеющихся Kenney SFX через `RD.Audio`. AC: громкость управляется настройками.
+- [ ] **T189 — Анимации сотрудников.** Idle, ходьба, работа за столом, отдых. AC: состояние соответствует назначению.
+
+#### Тесты и устойчивость
+
+- [ ] **T190 — Снимки UI в проверке.** Четыре пропущенных теста запускаются скриптом `Capture-UiSnapshots.ps1`. AC: проверены хотя бы раз на сборку, результат записан.
+- [ ] **T191 — Цепочка миграций сохранений.** Fixtures старых схем (7, 10, 12, 13). AC: каждая загружается в текущую без потерь.
+- [ ] **T192 — Импорт всех таблиц под контролем.** Манифест теста перечисляет для каждого CSV: импортирован или отложен с T-ID. AC: новый файл без статуса роняет тест.
+
+#### Контент, ещё не подключённый к игре
+
+- [ ] **T193 — События.** Импорт `events`, `event_choices`, `event_effects`, `event_trigger_parameters`; делать с T086/T088. AC: 40 событий проходят проверку ссылок.
+- [ ] **T194 — Эпохи и цели.** `eras.csv`, `era_goals.csv`; с T096–T097. AC: переход один раз, цели читаются из CSV.
+- [ ] **T195 — Конкуренты и маркетинг.** `competitors.csv`, `marketing_campaigns.csv`; с T085/T101. AC: влияние видно в прогнозе и объяснимо.
+- [ ] **T196 — Издатели и сложности.** `publisher_offers.csv`, `difficulties.csv`; с T102/T133. AC: условия показаны до подтверждения.
+- [ ] **T197 — Обучающий сценарий.** `tutorial.csv` через `RD.Tutorials`; с T083. AC: от пустой студии до первого релиза без внешних подсказок.
+- [ ] **T198 — Достижения.** `achievements.csv` локально, без Steam API до T145. AC: каждое выдаётся один раз и переживает reload.
+
+#### Дизайн «Дневная студия»
+
+Макеты: [вариант А](https://claude.ai/artifact/Pm8Cd5Gp5KR7o8QCwgscy5); правила — [UI Design §4](06_UI_UX_DESIGN.md). Экраны делаются в родительских задачах: мастер — T072, релиз — T074/T178, команда — T075, стройка — T076/T156, технологии — T077, финансы — T078, рынок — T084/T085.
+
+- [x] **T199 — Тема и оболочка.** Токены, шрифт Rubik с лицензией, белые панели, HUD и карточка проекта. Выполнено 2026-12-22: контраст пар текста ≥4.5:1, снимки EN/RU пройдены; фон офиса из билдера окружения меняется в T203.
+- [ ] **T200 — Панель отделов.** Загрузка каждой комнаты, очередь и переход к причине. Зависит от T156. AC: значения совпадают с Core, панель скрыта до первой комнаты.
+- [ ] **T201 — Несколько проектов в HUD.** До трёх вкладок, остальные в «Играх». Зависит от T049. AC: переключение не меняет назначения, порядок стабилен.
+- [ ] **T202 — День и вечер.** Плавная смена света, окон, ламп и огней города без влияния на симуляцию. AC: пауза останавливает цикл, настройка фиксирует день, снимки обоих состояний, стоимость кадра измерена.
+- [ ] **T203 — Двор вокруг офиса.** Зелёное окружение вместо промзоны гаража, вечером город; объединить с T185. AC: офис читается первым, снимки до и после.
+- [ ] **T204 — Библиотека игр.** Таблица всех игр и действия: патч, дополнение, порт, продолжение, реклама, цена. Каждое действие появляется вместе со своей Core-задачей (T056, T101, T103–T105). AC: недоступное действие объясняет причину.
 
 <a id="core-roadmap"></a>
 
@@ -47,20 +151,20 @@
 - [x] **T031 — Parametric OfficeGrid.** `OfficeGridDefinition` sources dimensions and entrance from `offices.csv`; Steam placement, routing, query snapshots and save validation use the selected grid, while the legacy Android path retains its 9×6 annex geometry. Verified the initial layout, all four office definitions, rotations, entrances and invalid bounds. Unity EditMode: `ContentDefinitionsTests` 9/9, `CompanySaveSlotTests` 7/7, `CompanySaveTests` 33/33 and full EditMode suite; PlayMode `OfficePreviewTests` 20/20; Console 0 errors.
 - [x] **T032 — Furniture definitions.** Furniture GameData now defines categories and runtime definitions expose footprint, approach, capacity, price, prefab ID and unlock era. Steam placement, routing, save validation and price resolution use those definitions; the enum price switch remains isolated to the catalog-less legacy fallback. Build preflight requires exactly 10 demo furniture IDs. Verified in Unity Editor: `ContentDefinitionsTests` 11/11, `GameDataContentValidationTests` 6/6, full EditMode suite passed, PlayMode `OfficePreviewTests` 20/20; Console 0 errors.
 - [x] **T033 — Build/move/sell.** Preview validates reachability, unlock, affordability, footprint and nominal power before revision-checked build/move/store/place commits. Sale requires confirmation, returns 50% of paid price, and rejects assigned desks or unconfirmed active-QA shutdown; stored furniture retains IDs/paidPrice across save/load. Undo is a separate one-step build/move/store/place command with a compensating refund ledger entry and expiry on accepted command/tick. Verified Unity Editor: full EditMode 144/144, PlayMode `OfficePreviewTests` 20/20; Console 0 errors, `compilationFailed=false`.
-- [ ] **T034 — Furniture effects (PARTIAL/BLOCKED).** Steam QA adjacency now uses the catalog effect radius/amount and accessible path, recipients receive one capped bonus, preview matches committed work rate, and installed `QaSlots` reserve verification capacity for orders and operations. Unity EditMode 149/149, PlayMode `OfficePreviewTests` 20/20; Console 0 errors. Remaining LD021 nearest-access handling for `ApproachSide.None` and max aggregation for multiple plants, plus LD022 comfort/motivation, synergy, quiet/noise and rest mappings, are open; do not infer mappings from effect rows alone.
+- [ ] **T034 — Furniture effects (PARTIAL/BLOCKED).** Steam QA adjacency uses the catalog effect radius/amount and accessible path; `ApproachSide.None` selects the nearest reachable neighbor of the furniture footprint, recipients receive one capped bonus, preview matches committed work rate, and installed `QaSlots` reserve verification capacity. Remaining LD021 max aggregation for multiple plants and LD022 comfort/motivation, synergy, quiet/noise and rest mappings are open; do not infer mappings from effect rows alone.
 - [x] **T035 — Office progression/inventory.** Catalog-backed relocation draft/preview reports placement, inventory, move cost, rent, capacity, power and affected workers; revision-checked commit validates unlock/layout/resources and charges one move-cost entry. Furniture/employee IDs, paidPrice and active project progress persist; cancel is pure, stored desks block work until reinstalled, and failed saves leave the previous snapshot retryable. Verified Unity Editor: full EditMode 155/155, PlayMode `OfficePreviewTests` 20/20; Console 0 errors, `compilationFailed=false`. Full office unlock progression remains T109; selector UI remains T076.
 - [x] **T036 — Employee instances/candidates.** Candidate and employee instance IDs are distinct from archetype IDs; names and avatar IDs are seeded from the `People` stream and `employee_names.csv`, while role, skill and salary are stored per instance. Team shows generated offers and hires by candidate ID; schema 10 migration/save validation preserves employee identity and the remaining market. Duplicate archetypes and market survive save/load. Verified Unity Editor: full EditMode 159/159, PlayMode `OfficePreviewTests` 20/20; Console errors 0.
 - [x] **T037 — Hire/fire/assignment.** Hiring charges one candidate fee and reserves a unique free desk; duplicate hires and no-free-desk attempts reject without mutation. Missing, occupied and non-desk assignment targets are rejected. Dismissal releases work and desk, pays one saved monthly salary through the ledger (unpaid portion becomes debt), and lowers future payroll; Team confirmation shows the cost and consequences. Verified Unity Editor: `CompanyOperationsTests` 11/11, full EditMode 163/163, PlayMode `OfficePreviewTests` 20/20; Console 0 errors.
-- [ ] **T038 — Demo roles.** Generalist/Programmer/Designer/QA; role affects work, generalist supports early game without mandatory artist.
-- [ ] **T039 — Training/experience.** Training occupies worker, prevents double work and grows skill to cap.
-- [ ] **T040 — Traits/mentorship.** Six demo traits, visible effects and mentor capacity cost.
-- [ ] **T041 — Motivation/fatigue/rest/crunch.** Bounded 0–100, recovery and temporary crunch with cost; no permanent buff.
-- [ ] **T042 — Shared work scheduler.** Priority, eligibility, resources and stable order; preserve work on reassignment.
-- [ ] **T043 — Teams/assignment policy.** Start with one team, later up to three; manual pin or auto pool, no duplicate assignments.
+- [x] **T038 — Demo roles.** `roles.csv` defines Generalist, Programmer, Designer and QA as Indie demo roles with work-package-specific rates; Generalist can cover research, programming and QA without a mandatory Artist. Verified in Unity Editor: `ImportedRoleRatesAffectWorkAndGeneralistCoversDemoStagesWithoutArtist` and `RoleDefinitionsUseGameDataRatesAndDemoAvailability` passed.
+- [x] **T039 — Training/experience.** `TrainEmployeeCommand` reserves the employee until saved `TrainingEndsAt`; assigned work pauses and resumes afterward, skill increases once up to 5, and the duration survives save/load. Verified in Unity Editor: EditMode `TrainingPausesAssignedWorkAndResumesItAfterSkillGain`, `TrainingRaisesSkillToCapAndCannotTrainAgain`, `TrainingDurationAndSkillSurviveSaveReload` and the offline-boundary regression; PlayMode `TrainingStartsFromTheTeamPanel` 1/1; Console errors 0.
+- [ ] **T040 — Traits/mentorship (PARTIAL).** Imports all 12 `traits.csv` definitions and requires six demo traits; starting traits and seeded candidate traits are stable IDs, and Team cards show localized trait/effect copy. Core applies adaptive role-factor bonuses, QA quality, quiet-zone and design-package effects where those contexts exist; mentoring selects the nearest reachable mentor within two cells, accelerates training by 15%, and consumes the approved initial 2,000 bp per active mentee up to 10,000 bp. Schema 11 saves and validates trait/mentor state. Verified Unity Editor: three trait EditMode regressions and full suite 180/180; PlayMode `TrainingStartsFromTheTeamPanel` 1/1. Remaining: current order scheduler has no active `design` package, so prototyper/social bonuses are not exercised; quiet-zone is not available in the demo layout; no balance playtest has been run.
+- [ ] **T041 — Motivation/fatigue/rest/crunch (PARTIAL; LD024 remains blocked by LD022).** CSV-backed Core stores 0–100 motivation/fatigue, applies the approved linear work factors and weekly rest recovery, and persists the whole-team crunch deadline; catalog-less legacy simulation keeps its existing work pace. Approved initial targets: start 80/0, work fatigue +5/week, rest recovery −20/week, crunch at most two weeks with +2500 bp speed, −8 motivation and +10 fatigue per worked crunch week; Team UI exposes costs, remaining duration, rest/resume, and early stop. Save schema 12 migrates older employees to 80/0. Bug penalties remain deferred until production/bug state exists; do not close LD024 while LD022 comfort→motivation/rest mapping is blocked.
+- [x] **T042 — Shared work scheduler.** The current order scheduler honors priority and stable ID ordering, skips ineligible workers, limits verification work to available QA slots and preserves order progress on reassignment. Unity EditMode `WorkSchedulerTests` passed 5/5, including two verification jobs competing for one QA stand. Broader work-package and training/support reservations remain in LD025.
+- [x] **T043 — Teams/assignment policy.** The current roster is a single shared team. `OrderId = 0` leaves an employee in the auto pool: orders are processed by descending priority then stable ID, and eligible workers by work rate then stable ID; a positive `OrderId` pins the employee to that order. The scheduler assigns each worker at most once per advance. Added a regression covering a pinned worker and an auto-pool worker serving different orders; `WorkSchedulerTests` passed 6/6 and full EditMode passed 198/198. Expansion to three teams and producer/support-reserve policies remains T108.
 - [ ] **T044 — Office query model.** Idle/busy/training/rest, blockers and work-rate breakdown; UI receives localized reason/action target.
-- [ ] **T045 — Projects/products/contracts.** Independent states and IDs/lifecycles; released product linked to project, duplicate release rejected.
+- [x] **T045 — Projects/products/contracts.** Projects and products have separate stable IDs and persisted lifecycles; releasing a Ready project creates one linked Active product, and repeated release is rejected. Schema 13 upgrades older saves. Unity Editor EditMode `ProjectTests` 6/6 passed, including link validation, migration and save/reload; `compilationFailed=false` (14 earlier Rider/YAML metadata errors on generated `.gen.csproj` files under `Assets/UnityTemplates` remain unrelated).
 - [ ] **T046 — Prototype contracts.** Offer/accept/advance/deadline/finish/cancel; five demo templates, one-time payments and 20% overdue remainder penalty.
-- [ ] **T047 — Game design recipe.** Title/genre/topic/platform/size/audience/priorities/price; source backlog targets 4 genres, 8 topics and PC, with ranges/costs validated and draft separate from active project.
+- [x] **T047 — Game design recipe.** `ContentDefinitionsImporter` imports genres, topics, audiences, platforms and project sizes from GameData; the demo catalog requires 4 genres, 8 topics, DeskBox PC and Tiny size. Recipes validate demo IDs, 5–60 price and priorities summing to 100; upfront size/platform cost is calculated from CSV. `CreateProjectCommand` copies a valid draft into a Concept project, while invalid drafts leave IDs/state unchanged. Schema 14 persists recipes and upgrades schema 13 without inventing legacy recipes. Unity EditMode: `ContentDefinitionsTests` 15/15, `ProjectTests` 9/9 and full suite passed; Console `consoleErrors=0`, `compilationFailed=false`.
 - [ ] **T048 — Project forecast.** Cost, work, ETA, blockers and quality range; preview never spends cash.
 - [ ] **T049 — Start production.** Freeze recipe/budget and create work packages; repeated start does not charge, cancel releases assignments.
 - [ ] **T050 — Production lifecycle.** Concept→Production→QA→Ready→Released; parallel art/programming join, no automatic release at Ready.
@@ -83,9 +187,9 @@
 - [ ] **T067 — Staff markers.** Selection/inspector/focus/blockers; do not obscure critical UI.
 - [ ] **T068 — Bootstrap decomposition.** Separate composition root, session controller, navigation and presenters; dispose subscriptions.
 - [ ] **T069 — UI Toolkit design system.** Shared tokens/components/focus and consistent theme.
-- [ ] **T070 — HUD/speed/pause.** Cash/date/era/status from revisions; pause works from every screen.
+- [x] **T070 — HUD/speed/pause.** Cash/date/era/status from revisions; pause works from every screen. Выполнено 2026-12-22: деньги, репутация, дата, эпоха из `eras.csv` и статус сохранения в HUD; пауза на всех экранах.
 - [ ] **T071 — Contract/active project UI.** Accept/cancel/priority/assignment/deadline/blocker links, no dead buttons.
-- [ ] **T072 — Game wizard.** Draft preservation, forecast, localized errors, keyboard focus and confirm/cancel.
+- [x] **T072 — Game wizard.** Draft preservation, forecast, localized errors, keyboard focus and confirm/cancel.
 - [ ] **T073 — Production screen.** Progress/staff/QA/rework/rush/release, real reasons/consequences, no direct Core calls.
 - [ ] **T074 — Games/release review.** Review, sales chart, patch actions and state-matching cards.
 - [ ] **T075 — Team UI.** Candidates/roles/train/assign/fire/rest; affordability and capacity visible before command.
@@ -189,14 +293,114 @@ All LD IDs detail parent T tasks and are not an independent set of features. The
 | LD-G | T114–T125 | LD069–081 | optional AI/robots and strategy balance |
 | LD-H | T126–T153 | LD082–093 | content, performance, regression and release |
 
+### Зависимости LD-задач
+
+Зависимости перенесены из исходной LD-очереди. Родительские T-ID указаны в описаниях задач выше; `LD-C` и `Economy` обозначают завершение соответствующего gate/базовой экономики.
+
+| ID | Depends on |
+|---|---|
+| LD001 | — |
+| LD002 | LD001 |
+| LD003 | LD002 |
+| LD004 | LD002, T023–T027 |
+| LD005 | LD004 |
+| LD006 | LD004 |
+| LD007 | LD002, LD004 |
+| LD008 | LD003, LD004 |
+| LD009 | LD002, LD004 |
+| LD010 | LD003–LD009 |
+| LD011 | LD007–LD010 |
+| LD012 | LD011 |
+| LD013 | LD012 |
+| LD014 | LD013 |
+| LD015 | LD011–LD014 |
+| LD016 | LD008, LD015 |
+| LD017 | LD015–LD016 |
+| LD018 | LD015–LD017 |
+| LD019 | LD018 |
+| LD020 | LD019 |
+| LD021 | LD014, LD017 |
+| LD022 | LD021, LD002 |
+| LD023 | LD016–LD017 |
+| LD024 | LD022–LD023 |
+| LD025 | LD017, LD023–LD024 |
+| LD026 | LD019 (relocation draft); LD023–LD025 (final query) |
+| LD027 | LD025 |
+| LD028 | LD027 |
+| LD029 | LD022, LD027 (base forecast); LD028 (scheduler refinement) |
+| LD030 | LD028–LD029 |
+| LD031 | LD027–LD030, base Economy |
+| LD032 | LD030 |
+| LD033 | LD025, LD030 |
+| LD034 | LD027–LD033 |
+| LD035 | LD-C |
+| LD036 | LD011, LD035 |
+| LD037 | LD036 |
+| LD038 | LD035–LD037 |
+| LD039 | LD037–LD038 |
+| LD040 | LD036–LD037 |
+| LD041 | LD018, LD036, LD038, LD040 |
+| LD042 | LD041, LD022 |
+| LD043 | LD019–LD020, LD041–LD042 |
+| LD044 | LD035, LD036, LD025 |
+| LD045 | LD014, LD039, LD044 |
+| LD046 | LD044–LD045, LD040 |
+| LD047 | LD-C |
+| LD048 | LD047, LD046 |
+| LD049 | LD028–LD033, LD048 |
+| LD050 | LD026, LD042–LD043, LD047 |
+| LD051 | LD041–LD048 |
+| LD052 | LD039, LD044, LD048 |
+| LD053 | LD009, LD049–LD052 |
+| LD054 | LD-C, LD048–LD049 |
+| LD055 | LD009, LD054 |
+| LD056 | LD009, LD053, LD055 |
+| LD057 | LD053–LD056 |
+| LD058 | LD057 |
+| LD059 | LD054–LD058 |
+| LD060 | LD059 |
+| LD061 | LD060, LD002 |
+| LD062 | LD060, LD-C |
+| LD063 | LD023–LD025, LD060 |
+| LD064 | LD026, LD050, LD060 |
+| LD065 | LD037–LD040, LD064 |
+| LD066 | LD038, LD065, LD022 |
+| LD067 | LD062–LD066 |
+| LD068 | LD060–LD067 |
+| LD069 | LD002, LD068 |
+| LD070 | LD069 |
+| LD071 | LD017, LD066, LD069 |
+| LD072 | LD069–LD071 |
+| LD073 | LD017, LD069–LD072 |
+| LD074 | LD070–LD073 |
+| LD075 | LD069, LD073 |
+| LD076 | LD075 |
+| LD077 | LD025, LD074–LD076 |
+| LD078 | LD044–LD046, LD075–LD077 |
+| LD079 | LD071–LD078, LD051 |
+| LD080 | LD054, LD070–LD079 |
+| LD081 | LD069–LD080 |
+| LD082 | LD081 |
+| LD083 | LD065, LD078, LD082 |
+| LD084 | LD061, LD082 |
+| LD085 | LD082–LD084 |
+| LD086 | LD081–LD085 |
+| LD087 | LD086 |
+| LD088 | LD083, LD087 |
+| LD089 | LD026, LD064, LD081 |
+| LD090 | LD085, LD088–LD089 |
+| LD091 | LD086–LD090 |
+| LD092 | LD091 |
+| LD093 | LD092 |
+
 ### LD-A — аудит и фиксация правил
 
-- [ ] **LD001 (T001–T002).** Audit repo/Unity/packages/scenes/UXML/USS/RD modules/saves/tests against the dump. AC: CurrentState table of implemented/partial/missing and actual checks; no Runtime edits.
+- [x] **LD001 (T001–T002).** Audit verified Unity `7000.0.0b1`, packages, three enabled project scenes, UI Toolkit files, asmdefs/RD modules, and separate Steam/legacy save paths; findings and actual test status are recorded in [CurrentState](CurrentState.md). Editor recompilation succeeded, EditMode passed 192/192, and the known PlayMode marker failure remains documented. No Runtime edits.
 - [ ] **LD002 (T003–T007).** Approve LDD/ADR, source precedence, grid origin, demo, capacity, timing, billing, undo, effects and AI questions. AC: decisions or explicit blockers; no silent CSV changes.
 - [ ] **LD003 (T008–T022).** Separate Steam profile/active-time calendar from legacy UTC path. AC: 1×/4×/pause/closed/reload checks; old save untouched.
-- [ ] **LD004 (T028).** Typed import of office/furniture/effects/starting/work/balance definitions with stable IDs and diagnostics. AC: fixture import, no hardcoded price/size fallback, bad columns/enums identify source row.
-- [ ] **LD005 (T029–T030).** Validate ranges/references/layouts/initial desks/era/demo/localization. AC: catalog counts match current CSV; negative duplicate/bad-reference tests; idempotent import.
-- [ ] **LD006 (T030).** Add LD-G0/G1/L1/S1/H1 fixtures without treating them as runtime layouts. AC: only approved starting layout enters a new save.
+- [x] **LD004 (T028).** Verified the imported registry against the GameData manifest with stable IDs and typed office/furniture/effect/starting/work/balance definitions; price and footprint tests use content definitions without hardcoded fallback. `ContentDefinitionsTests` passed 14/14, including unknown-column/enum source-line diagnostics; `GameDataContentValidationTests` passed 6/6.
+- [x] **LD005 (T029–T030).** Verified GameData ranges, references, starting layout/desks, era/demo and localization constraints through build preflight; imported counts match the manifest and assert the target 4 offices, 24 furniture items, 10 demo items, 2 starting employees and 3 starting furniture. Added duplicate-primary-key coverage and an isolated repeat-import test that confirms serialized content is unchanged. `ContentDefinitionsTests` passed 15/15 and `GameDataContentValidationTests` passed 7/7.
+- [x] **LD006 (T030).** Added test-only LD-G0/G1/L1/S1/H1 fixtures; `OfficeGrid.Validate` confirms bounds, overlap and reachable approaches, and GameData footprints match the documented occupied-cell totals (4/12/26/36/62). The starting-furniture table matches LD-G0 only, and a new company contains no furniture outside that layout. `OfficeLayoutFixtureTests` passed 2/2; full EditMode passed 196/196. Full CSV-driven startup placement remains LD016. PlayMode remains 25 passed, 4 skipped and 1 known failure: `OfficeMarkersShowTheCurrentTaskAndOpenTheEmployeeCard` displays `Available` instead of `Research`.
 - [ ] **LD007 (T030–T031).** Define placement result/error/revision/stale-preview API. AC: invalid results never become valid through unknown errors.
 - [ ] **LD008 (T030–T031).** Define serializable office state, stable IDs, paidPrice, assignments, nextId and revision. AC: no Unity references in save; reload retains IDs.
 - [ ] **LD009 (T030).** Resolve contradictions in demo milestone/event set/tutorial/office rules via ADR. AC: explicit chosen semantics; no fabricated competitor event.
@@ -214,10 +418,10 @@ All LD IDs detail parent T tasks and are not an independent set of features. The
 - [ ] **LD018 (T033).** Pure build preview and revision-checked transactional commit. AC: duplicate/stale/insufficient-cash commands cannot double-charge.
 - [ ] **LD019 (T033).** Move/store/place/sell with preserved identity/paidPrice, locks and refunds. AC: no duplicate placement/sale; assignments/work survive.
 - [ ] **LD020 (T033).** Scoped undo only before subsequent command/tick; compensating ledger operation. AC: stale undo rejects, IDs never reused, sell not silently reversible.
-- [ ] **LD021 (T034, PARTIAL).** The `qa_near_dev` QA bonus uses path distance between the QA stand and an assigned Developer desk; each Verification worker receives at most one bonus, and barriers change adjacency. Remaining: nearest accessible neighbor for `ApproachSide.None` and maximum same-effect aggregation for multiple plants.
+- [ ] **LD021 (T034, PARTIAL).** The `qa_near_dev` QA bonus uses path distance between the QA stand and an assigned Developer desk; each Verification worker receives at most one bonus, and barriers change adjacency. Done: `ApproachSide.None` uses the minimum BFS distance to a reachable cell adjacent to the furniture footprint. Remaining: maximum same-effect aggregation for multiple plants.
 - [ ] **LD022 (T034, PARTIAL/BLOCKED).** Approved QA adjacency uses the catalog basis-point amount and 25% cap; preview and committed rate agree. Comfort-to-motivation/rest, synergy targets, and quiet/noise recipient/source semantics still need approved mappings; unresolved coefficients remain blocked, not guessed.
 - [ ] **LD023 (T036–T038).** Employee instances, candidates, hire/fire, roles/skills/desks and capacity. AC: unique instances, fee/payroll correct, no double-booked desk.
-- [ ] **LD024 (T039–T041).** Training/rest/traits/mentor/crunch. AC: no simultaneous training/work, capped growth and persisted duration; no permanent crunch.
+- [ ] **LD024 (T039–T041, PARTIAL/BLOCKED by LD022).** Training/rest/traits/mentor/crunch. T041 implements explicit rest and time-limited whole-team crunch; comfort-to-motivation/rest furniture mapping remains blocked with LD022. AC: no simultaneous training/work, capped growth and persisted duration; no permanent crunch.
 - [ ] **LD025 (T042–T043).** One scheduler for work, QA/training/support reservations, pin/priority and fallback. AC: reassignment preserves work; one worker cannot do two jobs.
 - [x] **LD026 (T035; contributes to T044).** Pure relocation draft/query reports placements, inventory, expenses, capacity, power, workers without desks, blockers and action targets; revision-checked commit preserves furniture/employee IDs and charges once. EditMode verifies pure cancel, smaller-grid and affordability rejection, work pause/resume, reload persistence, and save-failure retry. Full office unlock remains T109; broader employee status/work-rate query remains T044.
 
@@ -337,7 +541,7 @@ All LD IDs detail parent T tasks and are not an independent set of features. The
 | LD021 | Дистанцию считать path между approaches; для none — ближайший доступный сосед; получателя выбирать по фактическому worker/resource assignment. Проверить QA adjacency 2 vs 3 cells, стену и несколько растений; одному получателю эффект не начисляется повторно. |
 | LD022 | Только согласованные mapping для adjacency/synergy/forecast/comfort/quiet/noise/rest, fixed-point и caps: QA +10%, kitchen не добавляет WU напрямую, zone rate ≤25%, synergy ≤15%. Preview до/после равен committed result; неизвестные коэффициенты блокируют задачу, не угадываются. |
 | LD023 | Candidate IDs и employee instances различны; два worker не делят desk, hire fee один раз, fire освобождает reservations, salary/compensation сходятся с ledger; до 6 demo employees. |
-| LD024 | Training slot/mentor cost/XP/fatigue/motivation/crunch/rest: нельзя одновременно работать и учиться, skill имеет cap, rest восстанавливает, crunch не даёт постоянного бонуса, duration сохраняется после reload. |
+| LD024 | Training slot/mentor cost/XP/fatigue/motivation/crunch/rest: нельзя одновременно работать и учиться, skill имеет cap, rest восстанавливает fatigue до нуля и сохраняет назначение, crunch ограничен двумя неделями, даёт +2500 bp скорости, −8 motivation и +10 fatigue за рабочую неделю, может быть остановлен и сохраняет deadline после reload. T041 внесён частично; LD024 остаётся открытой до закрытия зависимости LD022, включая согласованную furniture comfort→motivation/rest mapping. |
 | LD025 | Один scheduler резервирует work package, desk/QA/training/support атомарно; stable order учитывает eligibility/priority/deadline/ID, manual pin и fallback generalist. Два job на один QA slot, reassignment без потери работы, locked resource с причиной, одинаковый seed+commands дают одинаковый результат. |
 | LD026 | Relocation draft/query pure: inventory/placements/expenses/nominal capacity/resources/blockers/action targets. Cancel сохраняет snapshot; confirm сохраняет IDs и платит один раз; малая недопустимая площадь отклоняется, потеря home desk приостанавливает job, save failure безопасен. Полный unlock остаётся T109. |
 | LD027 | Resource requirements связаны с work_packages/stages, контракт отделён от own product; `prototype` 4/18/5 WU, Tiny 12/32/12, programming/art split 50/50 по утверждённым definitions; скрытых slots нет. |
@@ -468,6 +672,17 @@ UI-ID details the parent T/LD contracts and screen/component IDs in [UI/UX Desig
 | U4 | UI082–098 | T096–125, LD060–081 | full management, AI and robots |
 | U5 | UI099–106 | T126–136, LD082–090 | full content/accessibility/localization |
 | U6 | UI107–115 | T137–153, LD091–093 | regression, release and handoff |
+
+### A — Foundation and audit
+
+- [x] **UI001 (T068; LD047) — Audit UI sources and resources.** Inventory `OfficePreview`, panels/order board, UI/markers/camera, UXML/USS, assets, routes and tests; no production changes during the audit. Findings and actual verification are recorded in [CurrentState](CurrentState.md).
+- [x] **UI002 (T068–069; LD047) — UI interaction contract.** [ADR-002](ADR-002-steam-ui-contract.md) fixes route, focus, draft and pause ownership; unresolved gameplay decisions remain explicit.
+- [x] **UI003 (T089–090; LD056) — Feature visibility.** [UIVisibility](UIVisibility.md) maps S01–S39 to edition, era, catalog and eligibility; selector integration remains UI023/UI026/UI090.
+- [x] **UI004 (T069; LD035/047) — Art-direction spike.** Review legacy/fixture/modal presentation, contrast and typography at 1280×720 and 1920×1080; historical PlayMode snapshot verification: 1/1 passed.
+- [x] **UI005 (T138; LD047) — Baseline UI profiling.** Recorded 180-frame Editor PlayMode CPU/GC and hierarchy data ([CPU/GC summary](evidence/UI005/legacy-six-staff-summary.csv), [hierarchy summary](evidence/UI005/legacy-ui-hierarchy-summary.csv)); the trace is an Editor baseline, not a standalone Player performance claim. Historical verification: profiling test passed 1/1; full EditMode/PlayMode run had 142 passed, 0 failed and 3 capture-only skipped.
+- [x] **UI006 (T061/069; LD035/038) — UI asset inventory.** [UIAssets](UIAssets.md) records current glyphs, bindings, licenses, fallbacks and missing prefab/thumbnail bindings.
+- [x] **UI007 (T069; LD047) — Theme tokens.** Shared `Tokens.uss`/`Base.uss`, semantic states and the 1920×1080 reference; historical contrast and four-viewport PlayMode checks passed. The current theme is described in [UI/UX Design](06_UI_UX_DESIGN.md).
+- [x] **UI008 (T069; LD047) — Button/IconButton.** Shared primary/secondary/destructive/compact/icon-only controls gate submissions on eligibility/busy state, expose reasons and accessible focus/name, and maintain one attach-safe click handler. Historical PlayMode checks passed for rebinding/action states and 1280×720/1920×1080 theme captures; screen-reader behavior remains in UI104.
 
 ### B — Design system and presentation infrastructure
 

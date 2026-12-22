@@ -26,6 +26,7 @@ namespace RD.Corporation.Editor
 
 	public static class GameDataContentValidator
 	{
+		private static readonly RD.Csv.CsvOptions RecordOptions = new(hasHeader: false);
 		private static readonly string[] ManifestColumns = { "file", "data_rows", "primary_key" };
 		private static readonly string[] SchemaColumns =
 		{
@@ -44,9 +45,13 @@ namespace RD.Corporation.Editor
 		public static GameDataValidationSummary ValidateDirectory(string dataDirectory)
 		{
 			if (string.IsNullOrWhiteSpace(dataDirectory))
+			{
 				throw new ArgumentException("A GameData directory is required.", nameof(dataDirectory));
+			}
 			if (!Directory.Exists(dataDirectory))
+			{
 				throw new ContentValidationException($"GameData directory '{dataDirectory}' is missing.");
+			}
 
 			Dictionary<string, string> files = new(StringComparer.OrdinalIgnoreCase);
 			foreach (string path in Directory.GetFiles(dataDirectory, "*.csv", SearchOption.TopDirectoryOnly))
@@ -58,7 +63,9 @@ namespace RD.Corporation.Editor
 		public static GameDataValidationSummary ValidateFiles(IReadOnlyDictionary<string, string> sourceFiles)
 		{
 			if (sourceFiles == null)
+			{
 				throw new ArgumentNullException(nameof(sourceFiles));
+			}
 
 			Dictionary<string, string> files = NormalizeFiles(sourceFiles);
 			CsvDocument manifestDocument = ParseRequiredFile(files, "manifest.csv", ManifestColumns);
@@ -79,7 +86,9 @@ namespace RD.Corporation.Editor
 
 			ManifestEntry localizationEntry = manifest.SingleOrDefault(item => item.TableName == "localization");
 			if (localizationEntry == null)
+			{
 				throw Error("manifest.csv", 1, "the manifest is missing localization.csv");
+			}
 
 			DataTable languages = GetRequiredTable(tables, "languages", "manifest.csv", 1);
 			DataTable localization = ValidateLocalization(localizationEntry, files, languages);
@@ -98,9 +107,13 @@ namespace RD.Corporation.Editor
 			{
 				string fileName = Path.GetFileName(sourceFile.Key);
 				if (string.IsNullOrWhiteSpace(fileName) || !fileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+				{
 					throw new ContentValidationException($"'{sourceFile.Key}' is not a CSV file name.");
+				}
 				if (!files.TryAdd(fileName, sourceFile.Value))
+				{
 					throw new ContentValidationException($"GameData contains duplicate file name '{fileName}'.");
+				}
 			}
 
 			return files;
@@ -113,7 +126,9 @@ namespace RD.Corporation.Editor
 		)
 		{
 			if (!files.TryGetValue(fileName, out string content) || content == null)
+			{
 				throw Error(fileName, 1, "file is missing");
+			}
 
 			CsvDocument document = ParseCsv(content, fileName);
 			EnsureHeaders(document, fileName, expectedHeaders);
@@ -123,24 +138,34 @@ namespace RD.Corporation.Editor
 		private static void EnsureHeaders(CsvDocument document, string sourceName, IReadOnlyList<string> expectedHeaders)
 		{
 			if (document.Headers.Length != expectedHeaders.Count)
+			{
 				throw Error(sourceName, 1, $"expected {expectedHeaders.Count} columns, found {document.Headers.Length}");
+			}
 
 			HashSet<string> expected = new(expectedHeaders, StringComparer.Ordinal);
 			HashSet<string> actual = new(StringComparer.Ordinal);
 			foreach (string header in document.Headers)
 			{
 				if (string.IsNullOrWhiteSpace(header))
+				{
 					throw Error(sourceName, 1, "column name is empty");
+				}
 				if (!expected.Contains(header))
+				{
 					throw Error(sourceName, 1, $"unknown column '{header}'");
+				}
 				if (!actual.Add(header))
+				{
 					throw Error(sourceName, 1, $"duplicate column '{header}'");
+				}
 			}
 
 			foreach (string header in expectedHeaders)
 			{
 				if (!actual.Contains(header))
+				{
 					throw Error(sourceName, 1, $"missing column '{header}'");
+				}
 			}
 		}
 
@@ -153,22 +178,32 @@ namespace RD.Corporation.Editor
 				string fileName = row.Values[0];
 				if (string.IsNullOrWhiteSpace(fileName) || !fileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) ||
 					!StringComparer.OrdinalIgnoreCase.Equals(Path.GetFileName(fileName), fileName))
+				{
 					throw Error("manifest.csv", row.Line, "file must be a CSV file name without a path");
+				}
 				if (!fileNames.Add(fileName))
+				{
 					throw Error("manifest.csv", row.Line, $"duplicate file '{fileName}'");
+				}
 
 				if (!int.TryParse(row.Values[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int rowCount) || rowCount < 0)
+				{
 					throw Error("manifest.csv", row.Line, $"invalid data row count '{row.Values[1]}' for '{fileName}'");
+				}
 
 				string[] primaryKey = row.Values[2].Split('+');
 				if (primaryKey.Length == 0 || primaryKey.Any(string.IsNullOrWhiteSpace))
+				{
 					throw Error("manifest.csv", row.Line, $"invalid primary key for '{fileName}'");
+				}
 
 				entries.Add(new ManifestEntry(fileName, rowCount, primaryKey, row.Line));
 			}
 
 			if (entries.Count == 0)
+			{
 				throw Error("manifest.csv", 1, "the manifest is empty");
+			}
 
 			return entries;
 		}
@@ -183,18 +218,28 @@ namespace RD.Corporation.Editor
 				string columnName = row.Values[1];
 				string type = row.Values[2];
 				if (string.IsNullOrWhiteSpace(tableName) || string.IsNullOrWhiteSpace(columnName))
+				{
 					throw Error("schema_columns.csv", row.Line, "table and column are required");
+				}
 				if (type != "string" && type != "int64" && type != "bool01")
+				{
 					throw Error("schema_columns.csv", row.Line, $"unknown type '{type}'");
+				}
 				if (!int.TryParse(row.Values[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int keyPart) ||
 					(keyPart != 0 && keyPart != 1))
+				{
 					throw Error("schema_columns.csv", row.Line, $"invalid primary_key_part '{row.Values[3]}'");
+				}
 				if (row.Values[4] != "0" && row.Values[4] != "1")
+				{
 					throw Error("schema_columns.csv", row.Line, $"nullable_dash must be 0 or 1, found '{row.Values[4]}'");
+				}
 
 				string columnId = $"{tableName}.{columnName}";
 				if (!columnIds.Add(columnId))
+				{
 					throw Error("schema_columns.csv", row.Line, $"duplicate column '{columnId}'");
+				}
 
 				if (!schema.TryGetValue(tableName, out List<ColumnDefinition> columns))
 				{
@@ -219,28 +264,38 @@ namespace RD.Corporation.Editor
 				if (entry.TableName == "localization")
 				{
 					if (schema.ContainsKey(entry.TableName))
+					{
 						throw Error("schema_columns.csv", 1, "localization columns are defined by languages.csv, not schema_columns.csv");
+					}
 					if (entry.PrimaryKeyColumns.Length != 1 || entry.PrimaryKeyColumns[0] != "key")
+					{
 						throw Error("manifest.csv", entry.Line, "localization.csv must use 'key' as its primary key");
+					}
 					continue;
 				}
 
 				if (!schema.TryGetValue(entry.TableName, out List<ColumnDefinition> columns))
+				{
 					throw Error("schema_columns.csv", 1, $"table '{entry.TableName}' from the manifest has no column definitions");
+				}
 
 				HashSet<string> schemaKey = new(columns.Where(column => column.PrimaryKeyPart == 1)
 					.Select(column => column.Name), StringComparer.Ordinal);
 				if (schemaKey.Count != entry.PrimaryKeyColumns.Length ||
 					entry.PrimaryKeyColumns.Any(columnName => !schemaKey.Contains(columnName)))
+				{
 					throw Error("manifest.csv", entry.Line,
 						$"primary key for '{entry.FileName}' does not match schema_columns.csv");
+				}
 			}
 
 			foreach (string tableName in schema.Keys)
 			{
 				if (!manifestTables.Contains(tableName))
+				{
 					throw Error("schema_columns.csv", schema[tableName][0].Line,
 						$"table '{tableName}' is missing from manifest.csv");
+				}
 			}
 
 			foreach (List<ColumnDefinition> columns in schema.Values)
@@ -248,20 +303,28 @@ namespace RD.Corporation.Editor
 				foreach (ColumnDefinition column in columns)
 				{
 					if (column.ForeignKey == "-")
+					{
 						continue;
+					}
 
 					string[] target = column.ForeignKey.Split('.');
 					if (target.Length != 2 || string.IsNullOrWhiteSpace(target[0]) || string.IsNullOrWhiteSpace(target[1]))
+					{
 						throw Error("schema_columns.csv", column.Line,
 							$"invalid foreign_key '{column.ForeignKey}' for '{column.Name}'");
+					}
 
 					if (target[0] == "localization" && target[1] == "key")
+					{
 						continue;
+					}
 
 					if (!schema.TryGetValue(target[0], out List<ColumnDefinition> targetColumns) ||
 						!targetColumns.Any(targetColumn => targetColumn.Name == target[1] && targetColumn.PrimaryKeyPart > 0))
+					{
 						throw Error("schema_columns.csv", column.Line,
 							$"foreign_key '{column.ForeignKey}' does not reference a primary key");
+					}
 				}
 			}
 		}
@@ -277,13 +340,17 @@ namespace RD.Corporation.Editor
 			foreach (string expectedFile in expectedFiles)
 			{
 				if (!files.ContainsKey(expectedFile))
+				{
 					throw Error(expectedFile, 1, "file is missing");
+				}
 			}
 
 			foreach (string fileName in files.Keys)
 			{
 				if (!expectedFiles.Contains(fileName))
+				{
 					throw Error(fileName, 1, "CSV file is not listed in manifest.csv");
+				}
 			}
 		}
 
@@ -298,8 +365,10 @@ namespace RD.Corporation.Editor
 				.ToDictionary(item => item.header, item => item.index, StringComparer.Ordinal);
 			DataTable table = new(entry, columns, document.Headers, document.Rows, headerIndexes);
 			if (table.Rows.Count != entry.ExpectedRows)
+			{
 				throw Error(entry.FileName, 1,
 					$"manifest expects {entry.ExpectedRows} data rows, found {table.Rows.Count}");
+			}
 
 			HashSet<string> primaryKeys = new(StringComparer.Ordinal);
 			foreach (CsvRow row in table.Rows)
@@ -312,7 +381,9 @@ namespace RD.Corporation.Editor
 
 				string primaryKey = table.PrimaryKey(row);
 				if (!primaryKeys.Add(primaryKey))
+				{
 					throw RowError(table, row, entry.PrimaryKeyColumns[0], $"duplicate primary key '{primaryKey}'");
+				}
 			}
 
 			return table;
@@ -321,19 +392,29 @@ namespace RD.Corporation.Editor
 		private static void ValidateValue(DataTable table, CsvRow row, ColumnDefinition column, string value)
 		{
 			if (value == "-" && column.NullableDash)
+			{
 				return;
+			}
 			if (string.IsNullOrWhiteSpace(value))
+			{
 				throw RowError(table, row, column.Name, "value is required");
+			}
 			if (value == "-")
+			{
 				throw RowError(table, row, column.Name, "dash is not allowed for this column");
+			}
 
 			if (column.Type == "int64")
 			{
 				if (!long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long number))
+				{
 					throw RowError(table, row, column.Name, $"'{value}' is not a valid 64-bit integer");
+				}
 
 				if (number < 0 && !AllowsNegativeValue(table, row, column.Name))
+				{
 					throw RowError(table, row, column.Name, $"'{value}' must be non-negative");
+				}
 
 				ValidateNumericRange(table, row, column.Name, number);
 			}
@@ -346,10 +427,14 @@ namespace RD.Corporation.Editor
 		private static bool AllowsNegativeValue(DataTable table, CsvRow row, string columnName)
 		{
 			if (table.TableName == "balance" && columnName == "value")
+			{
 				return table.Value(row, "id").EndsWith("_min", StringComparison.Ordinal);
+			}
 
 			if (table.TableName == "traits" && columnName == "amount_bp")
+			{
 				return true;
+			}
 
 			return table.TableName == "event_effects" && columnName == "amount" &&
 				table.Value(row, "effect_type").IndexOf("delta", StringComparison.Ordinal) >= 0;
@@ -392,7 +477,9 @@ namespace RD.Corporation.Editor
 			}
 
 			if (value < minimum || value > maximum)
+			{
 				throw RowError(table, row, columnName, $"'{value}' must be {requirement}");
+			}
 		}
 
 		private static DataTable ValidateLocalization(
@@ -408,24 +495,32 @@ namespace RD.Corporation.Editor
 				document.Headers.Select((header, index) => new { header, index })
 					.ToDictionary(item => item.header, item => item.index, StringComparer.Ordinal));
 			if (table.Rows.Count != entry.ExpectedRows)
+			{
 				throw Error(entry.FileName, 1,
 					$"manifest expects {entry.ExpectedRows} data rows, found {table.Rows.Count}");
+			}
 
 			HashSet<string> keys = new(StringComparer.Ordinal);
 			foreach (CsvRow row in table.Rows)
 			{
 				string key = table.Value(row, "key");
 				if (string.IsNullOrWhiteSpace(key) || key == "-")
+				{
 					throw RowError(table, row, "key", "localization key is required");
+				}
 				if (!keys.Add(key))
+				{
 					throw RowError(table, row, "key", $"duplicate localization key '{key}'");
+				}
 
 				foreach (CsvRow language in languages.Rows)
 				{
 					string languageId = languages.Value(language, "id");
 					if (languages.Value(language, "enabled_initial") == "1" &&
 						string.IsNullOrWhiteSpace(table.Value(row, languageId)))
+					{
 						throw RowError(table, row, languageId, $"translation is required for enabled language '{languageId}'");
+					}
 				}
 			}
 
@@ -439,7 +534,9 @@ namespace RD.Corporation.Editor
 				foreach (ColumnDefinition column in table.Columns)
 				{
 					if (column.ForeignKey == "-")
+					{
 						continue;
+					}
 
 					string[] target = column.ForeignKey.Split('.');
 					DataTable targetTable = tables[target[0]];
@@ -450,10 +547,14 @@ namespace RD.Corporation.Editor
 					{
 						string value = table.Value(row, column.Name);
 						if (column.NullableDash && value == "-")
+						{
 							continue;
+						}
 						if (!targetValues.Contains(value))
+						{
 							throw RowError(table, row, column.Name,
 								$"unknown reference '{value}' for {column.ForeignKey}");
+						}
 					}
 				}
 			}
@@ -469,9 +570,13 @@ namespace RD.Corporation.Editor
 				long entranceX = offices.LongValue(row, "entrance_x");
 				long entranceZ = offices.LongValue(row, "entrance_z");
 				if (entranceX < 0 || entranceX >= width)
+				{
 					throw RowError(offices, row, "entrance_x", $"'{entranceX}' is outside office width {width}");
+				}
 				if (entranceZ < 0 || entranceZ >= depth)
+				{
 					throw RowError(offices, row, "entrance_z", $"'{entranceZ}' is outside office depth {depth}");
+				}
 			}
 
 			DataTable furniture = GetRequiredTable(tables, "furniture", "schema_columns.csv", 1);
@@ -483,12 +588,16 @@ namespace RD.Corporation.Editor
 			{
 				string category = furniture.Value(row, "category");
 				if (!furnitureCategories.Contains(category))
+				{
 					throw RowError(furniture, row, "category", $"unknown furniture category '{category}'");
+				}
 			}
 
 			int demoFurnitureCount = furniture.Rows.Count(row => furniture.LongValue(row, "demo") == 1);
 			if (demoFurnitureCount != 10)
+			{
 				throw Error(furniture.Entry.FileName, 1, $"the demo furniture catalog must contain exactly 10 records, found {demoFurnitureCount}");
+			}
 
 			DataTable balance = GetRequiredTable(tables, "balance", "schema_columns.csv", 1);
 			Dictionary<string, (long value, CsvRow row)> balanceValues = balance.Rows.ToDictionary(
@@ -496,12 +605,16 @@ namespace RD.Corporation.Editor
 			foreach (KeyValuePair<string, (long value, CsvRow row)> item in balanceValues)
 			{
 				if (!item.Key.EndsWith("_min", StringComparison.Ordinal))
+				{
 					continue;
+				}
 
 				string maximumId = item.Key.Substring(0, item.Key.Length - 4) + "_max";
 				if (balanceValues.TryGetValue(maximumId, out (long value, CsvRow row) maximum) && item.Value.value > maximum.value)
+				{
 					throw RowError(balance, item.Value.row, "value",
 						$"minimum '{item.Value.value}' exceeds '{maximum.value}' from '{maximumId}'");
+				}
 			}
 
 			ValidateStartingLayout(tables, offices);
@@ -512,11 +625,15 @@ namespace RD.Corporation.Editor
 			if (!tables.TryGetValue("starting_furniture", out DataTable placements) ||
 				!tables.TryGetValue("furniture", out DataTable furniture) ||
 				!tables.TryGetValue("starting_employees", out DataTable employees))
+			{
 				return;
+			}
 
 			CsvRow garage = offices.Rows.SingleOrDefault(row => offices.Value(row, "id") == "garage");
 			if (garage == null)
+			{
 				return;
+			}
 
 			DataTable office = offices;
 			long officeWidth = office.LongValue(garage, "width");
@@ -539,20 +656,28 @@ namespace RD.Corporation.Editor
 				long width = furniture.LongValue(definition, "width");
 				long depth = furniture.LongValue(definition, "depth");
 				if (rotation % 2 != 0)
+				{
 					(width, depth) = (depth, width);
+				}
 
 				if (x + width > officeWidth || z + depth > officeDepth)
+				{
 					throw RowError(placements, placement, "x",
 						$"furniture '{furnitureId}' footprint {width}x{depth} is outside starting office 'garage' ({officeWidth}x{officeDepth})");
+				}
 
 				for (long cellX = x; cellX < x + width; cellX++)
 				{
 					for (long cellZ = z; cellZ < z + depth; cellZ++)
 					{
 						if (cellX == entranceX && cellZ == entranceZ)
+						{
 							throw RowError(placements, placement, "furniture_id", $"furniture '{furnitureId}' blocks the office entrance");
+						}
 						if (!occupiedCells.Add((cellX, cellZ)))
+						{
 							throw RowError(placements, placement, "furniture_id", $"furniture '{furnitureId}' overlaps another starting item");
+						}
 					}
 				}
 
@@ -563,13 +688,17 @@ namespace RD.Corporation.Editor
 			{
 				long deskInstanceId = employees.LongValue(employee, "desk_instance_id");
 				if (!placementById.TryGetValue(deskInstanceId, out (CsvRow row, DataTable table) placement))
+				{
 					continue;
+				}
 
 				string furnitureId = placements.Value(placement.row, "furniture_id");
 				CsvRow definition = furnitureById[furnitureId];
 				if (furniture.LongValue(definition, "desk_slots") <= 0)
+				{
 					throw RowError(employees, employee, "desk_instance_id",
 						$"starting furniture instance '{deskInstanceId}' ('{furnitureId}') is not a desk");
+				}
 			}
 		}
 
@@ -577,7 +706,9 @@ namespace RD.Corporation.Editor
 			string sourceName, int line)
 		{
 			if (!tables.TryGetValue(tableName, out DataTable table))
+			{
 				throw Error(sourceName, line, $"required table '{tableName}' is missing");
+			}
 
 			return table;
 		}
@@ -585,99 +716,38 @@ namespace RD.Corporation.Editor
 		private static CsvDocument ParseCsv(string csv, string sourceName)
 		{
 			if (csv == null)
-				throw new ContentValidationException($"{sourceName}:1: file contents are null");
-
-			List<CsvRow> records = new();
-			List<string> values = new();
-			StringBuilder value = new();
-			bool insideQuotes = false;
-			bool afterQuote = false;
-			int line = 1;
-			int recordLine = 1;
-			for (int index = 0; index < csv.Length; index++)
 			{
-				char character = csv[index];
-				if (insideQuotes)
-				{
-					if (character == '"')
-					{
-						if (index + 1 < csv.Length && csv[index + 1] == '"')
-						{
-							value.Append('"');
-							index++;
-						}
-						else
-						{
-							insideQuotes = false;
-							afterQuote = true;
-						}
-						continue;
-					}
-
-					value.Append(character);
-					if (character == '\n')
-						line++;
-					continue;
-				}
-
-				if (afterQuote && character != ',' && character != '\r' && character != '\n' && !char.IsWhiteSpace(character))
-					throw Error(sourceName, line, "unexpected character after a quoted field");
-
-				if (character == '"')
-				{
-					if (value.Length != 0)
-						throw Error(sourceName, line, "quote found inside an unquoted field");
-
-					insideQuotes = true;
-					afterQuote = false;
-				}
-				else if (character == ',')
-				{
-					values.Add(value.ToString().Trim());
-					value.Clear();
-					afterQuote = false;
-				}
-				else if (character == '\r' || character == '\n')
-				{
-					if (character == '\r' && index + 1 < csv.Length && csv[index + 1] == '\n')
-						continue;
-
-					values.Add(value.ToString().Trim());
-					AddCsvRecord(records, values, recordLine);
-					values = new List<string>();
-					value.Clear();
-					afterQuote = false;
-					line++;
-					recordLine = line;
-				}
-				else
-				{
-					value.Append(character);
-				}
+				throw new ContentValidationException($"{sourceName}:1: file contents are null");
 			}
 
-			if (insideQuotes)
-				throw Error(sourceName, recordLine, "quoted field is not closed");
-			if (values.Count > 0 || value.Length > 0 || afterQuote)
+			List<CsvRow> records;
+			try
 			{
-				values.Add(value.ToString().Trim());
-				AddCsvRecord(records, values, recordLine);
+				records = RD.Csv.CsvReader.Parse(csv, RecordOptions).Rows
+					.Select(row => new CsvRow(row.Line, TrimmedValues(row)))
+					.Where(record => record.Values.Length > 1 || record.Values[0].Length > 0)
+					.ToList();
+			}
+			catch (RD.Csv.CsvException exception)
+			{
+				throw Error(sourceName, exception.Line, exception.Message.TrimEnd('.'));
 			}
 
 			if (records.Count == 0)
+			{
 				throw Error(sourceName, 1, "the table is empty");
+			}
 
-			string[] headers = records[0].Values;
-			if (headers.Length > 0)
-				headers[0] = headers[0].TrimStart('\uFEFF');
-
-			return new CsvDocument(headers, records.Skip(1).ToList(), sourceName);
+			return new CsvDocument(records[0].Values, records.Skip(1).ToList(), sourceName);
 		}
 
-		private static void AddCsvRecord(List<CsvRow> records, List<string> values, int line)
+		private static string[] TrimmedValues(RD.Csv.CsvRow row)
 		{
-			if (values.Count > 1 || values[0].Length > 0)
-				records.Add(new CsvRow(line, values.ToArray()));
+			string[] values = new string[row.Count];
+			for (int index = 0; index < values.Length; index++)
+				values[index] = row[index].Trim();
+
+			return values;
 		}
 
 		private static ContentValidationException RowError(DataTable table, CsvRow row, string column, string message)
@@ -701,7 +771,9 @@ namespace RD.Corporation.Editor
 				foreach (CsvRow row in rows)
 				{
 					if (row.Values.Length != headers.Length)
+					{
 						throw Error(sourceName, row.Line, $"expected {headers.Length} fields, found {row.Values.Length}");
+					}
 				}
 			}
 		}

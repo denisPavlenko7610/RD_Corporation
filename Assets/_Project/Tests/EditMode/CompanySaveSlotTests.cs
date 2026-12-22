@@ -25,7 +25,9 @@ namespace RD.Corporation.Tests
 		public void DeleteDirectory()
 		{
 			if (Directory.Exists(_directory))
+			{
 				Directory.Delete(_directory, recursive: true);
+			}
 		}
 
 		[UnityTest]

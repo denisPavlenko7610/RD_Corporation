@@ -13,6 +13,7 @@ namespace RD.Corporation.Editor
 	public static class ContentDefinitionsImporter
 	{
 		private const string AssetPath = "Assets/_Project/Settings/Resources/ContentDefinitions.asset";
+		private static readonly RD.Csv.CsvOptions RecordOptions = new(hasHeader: false);
 
 		private static readonly string[] OfficeColumns =
 		{
@@ -63,6 +64,44 @@ namespace RD.Corporation.Editor
 			"art_bp", "qa_bp", "support_bp", "marketing_bp", "build_bp", "research_bp"
 		};
 
+		private static readonly string[] TraitColumns =
+		{
+			"id", "name_key", "min_era_id", "demo", "effect_type", "amount_bp"
+		};
+
+		private static readonly string[] GenreColumns =
+		{
+			"id", "name_key", "min_era_id", "demo", "demand_bp", "gameplay_priority", "tech_priority", "presentation_priority"
+		};
+
+		private static readonly string[] TopicColumns =
+		{
+			"id", "name_key", "min_era_id", "demo"
+		};
+
+		private static readonly string[] AudienceColumns =
+		{
+			"id", "name_key", "demand_bp", "quality_sensitivity_bp", "price_sensitivity_bp", "originality_sensitivity_bp",
+			"trust_sensitivity_bp"
+		};
+
+		private static readonly string[] PlatformColumns =
+		{
+			"id", "name_key", "min_era_id", "demo", "weekly_demand", "commission_bp", "license_cost", "core_fit_bp",
+			"casual_fit_bp", "family_fit_bp", "min_unlocked_compatible_modules", "support_weeks", "required_tech_id"
+		};
+
+		private static readonly string[] ProjectSizeColumns =
+		{
+			"id", "name_key", "min_era_id", "demo", "design_wu", "production_wu", "qa_wu", "upfront_cost", "default_price",
+			"min_team", "recommended_max_team", "lifetime_weeks", "programming_share_bp"
+		};
+
+		private static readonly string[] EraColumns =
+		{
+			"id", "name_key", "start_week", "demand_multiplier_bp", "quality_expectation_bp", "rival_releases_per_month", "demo"
+		};
+
 		[MenuItem("Tools/RD Corporation/Import Content Definitions from GameData")]
 		public static void ImportGameData()
 		{
@@ -71,7 +110,7 @@ namespace RD.Corporation.Editor
 			ContentRegistry registry = ImportFromDirectory(dataDirectory, AssetPath);
 			Debug.Log($"Imported content definitions: {registry.Offices.Count} offices, {registry.Furniture.Count} furniture items, " +
 				$"{registry.FurnitureEffects.Count} effects, {registry.Balance.Count} balance values, {registry.EmployeeNames.Count} employee names " +
-				$"and {registry.Roles.Count} roles.");
+				$"{registry.Roles.Count} roles and {registry.Traits.Count} traits.");
 		}
 
 		[MenuItem("Tools/RD Corporation/Validate Content Definitions")]
@@ -79,7 +118,9 @@ namespace RD.Corporation.Editor
 		{
 			ContentDefinitionsAsset asset = AssetDatabase.LoadAssetAtPath<ContentDefinitionsAsset>(AssetPath);
 			if (asset == null)
+			{
 				throw new ContentValidationException($"Content definitions asset '{AssetPath}' is missing.");
+			}
 
 			ContentRegistry registry = asset.Validate();
 			Debug.Log($"Content definitions are valid: {registry.Offices.Count} offices, {registry.Furniture.Count} furniture items, " +
@@ -89,9 +130,13 @@ namespace RD.Corporation.Editor
 		public static ContentRegistry ImportFromDirectory(string dataDirectory, string assetPath)
 		{
 			if (string.IsNullOrWhiteSpace(dataDirectory))
+			{
 				throw new ArgumentException("A GameData directory is required.", nameof(dataDirectory));
+			}
 			if (string.IsNullOrWhiteSpace(assetPath))
+			{
 				throw new ArgumentException("An asset path is required.", nameof(assetPath));
+			}
 
 			OfficeContentData[] offices = ParseOffices(ReadFile(dataDirectory, "offices.csv"));
 			FurnitureContentData[] furniture = ParseFurnitureCsv(ReadFile(dataDirectory, "furniture.csv"),
@@ -103,9 +148,17 @@ namespace RD.Corporation.Editor
 			BalanceContentData[] balance = ParseBalance(ReadFile(dataDirectory, "balance.csv"));
 			EmployeeNameContentData[] employeeNames = ParseEmployeeNames(ReadFile(dataDirectory, "employee_names.csv"));
 			RoleContentData[] roles = ParseRoles(ReadFile(dataDirectory, "roles.csv"));
+			TraitContentData[] traits = ParseTraits(ReadFile(dataDirectory, "traits.csv"));
+			GenreContentData[] genres = ParseGenres(ReadFile(dataDirectory, "genres.csv"));
+			TopicContentData[] topics = ParseTopics(ReadFile(dataDirectory, "topics.csv"));
+			AudienceContentData[] audiences = ParseAudiences(ReadFile(dataDirectory, "audiences.csv"));
+			PlatformContentData[] platforms = ParsePlatforms(ReadFile(dataDirectory, "platforms.csv"));
+			ProjectSizeContentData[] projectSizes = ParseProjectSizes(ReadFile(dataDirectory, "project_sizes.csv"));
+
+			EraContentData[] eras = ParseEras(ReadFile(dataDirectory, "eras.csv"));
 
 			ContentRegistry importedRegistry = CreateRegistry(offices, furniture, effects, startingFurniture, startingEmployees,
-				workPackages, balance, employeeNames, roles);
+				workPackages, balance, employeeNames, roles, traits, genres, topics, audiences, platforms, projectSizes, eras);
 			EnsureAssetFolder(assetPath);
 			ContentDefinitionsAsset asset = AssetDatabase.LoadAssetAtPath<ContentDefinitionsAsset>(assetPath);
 			if (asset == null)
@@ -113,14 +166,16 @@ namespace RD.Corporation.Editor
 				string projectRoot = Directory.GetParent(Application.dataPath).FullName;
 				string absoluteAssetPath = Path.GetFullPath(Path.Combine(projectRoot, assetPath));
 				if (File.Exists(absoluteAssetPath))
+				{
 					throw new InvalidOperationException($"An asset already exists at '{assetPath}' but is not a content definitions asset.");
+				}
 
 				asset = ScriptableObject.CreateInstance<ContentDefinitionsAsset>();
 				AssetDatabase.CreateAsset(asset, assetPath);
 			}
 
 			asset.ReplaceContents(offices, furniture, effects, startingFurniture, startingEmployees, workPackages, balance, employeeNames,
-				roles);
+				roles, traits, genres, topics, audiences, platforms, projectSizes, eras);
 			asset.Validate();
 			EditorUtility.SetDirty(asset);
 			AssetDatabase.SaveAssets();
@@ -293,6 +348,137 @@ namespace RD.Corporation.Editor
 			return rows;
 		}
 
+		private static TraitContentData[] ParseTraits(string csv)
+		{
+			CsvTable table = ReadTable(csv, "traits.csv", TraitColumns);
+			TraitContentData[] rows = table.Rows.Select(row => new TraitContentData
+			{
+				Id = RequiredString(table, row, "id"),
+				NameKey = RequiredString(table, row, "name_key"),
+				MinimumEraId = RequiredString(table, row, "min_era_id"),
+				Demo = Boolean01(table, row, "demo"),
+				EffectType = TraitEffect(table, row, "effect_type"),
+				AmountBasisPoints = Integer(table, row, "amount_bp")
+			}).ToArray();
+
+			EnsureUnique(rows, "traits.csv", item => item.Id, table.Rows);
+			return rows;
+		}
+
+		public static GenreContentData[] ParseGenres(string csv, string sourceName = "genres.csv")
+		{
+			CsvTable table = ReadTable(csv, sourceName, GenreColumns);
+			GenreContentData[] rows = table.Rows.Select(row => new GenreContentData
+			{
+				Id = RequiredString(table, row, "id"),
+				NameKey = RequiredString(table, row, "name_key"),
+				MinimumEraId = RequiredString(table, row, "min_era_id"),
+				Demo = Boolean01(table, row, "demo"),
+				DemandBasisPoints = Integer(table, row, "demand_bp"),
+				GameplayPriority = Integer(table, row, "gameplay_priority"),
+				TechnologyPriority = Integer(table, row, "tech_priority"),
+				PresentationPriority = Integer(table, row, "presentation_priority")
+			}).ToArray();
+
+			EnsureUnique(rows, sourceName, item => item.Id, table.Rows);
+			return rows;
+		}
+
+		public static TopicContentData[] ParseTopics(string csv, string sourceName = "topics.csv")
+		{
+			CsvTable table = ReadTable(csv, sourceName, TopicColumns);
+			TopicContentData[] rows = table.Rows.Select(row => new TopicContentData
+			{
+				Id = RequiredString(table, row, "id"),
+				NameKey = RequiredString(table, row, "name_key"),
+				MinimumEraId = RequiredString(table, row, "min_era_id"),
+				Demo = Boolean01(table, row, "demo")
+			}).ToArray();
+
+			EnsureUnique(rows, sourceName, item => item.Id, table.Rows);
+			return rows;
+		}
+
+		public static AudienceContentData[] ParseAudiences(string csv, string sourceName = "audiences.csv")
+		{
+			CsvTable table = ReadTable(csv, sourceName, AudienceColumns);
+			AudienceContentData[] rows = table.Rows.Select(row => new AudienceContentData
+			{
+				Id = RequiredString(table, row, "id"),
+				NameKey = RequiredString(table, row, "name_key"),
+				DemandBasisPoints = Integer(table, row, "demand_bp"),
+				QualitySensitivityBasisPoints = Integer(table, row, "quality_sensitivity_bp"),
+				PriceSensitivityBasisPoints = Integer(table, row, "price_sensitivity_bp"),
+				OriginalitySensitivityBasisPoints = Integer(table, row, "originality_sensitivity_bp"),
+				TrustSensitivityBasisPoints = Integer(table, row, "trust_sensitivity_bp")
+			}).ToArray();
+
+			EnsureUnique(rows, sourceName, item => item.Id, table.Rows);
+			return rows;
+		}
+
+		public static PlatformContentData[] ParsePlatforms(string csv, string sourceName = "platforms.csv")
+		{
+			CsvTable table = ReadTable(csv, sourceName, PlatformColumns);
+			PlatformContentData[] rows = table.Rows.Select(row => new PlatformContentData
+			{
+				Id = RequiredString(table, row, "id"),
+				NameKey = RequiredString(table, row, "name_key"),
+				MinimumEraId = RequiredString(table, row, "min_era_id"),
+				Demo = Boolean01(table, row, "demo"),
+				WeeklyDemand = Integer(table, row, "weekly_demand"),
+				CommissionBasisPoints = Integer(table, row, "commission_bp"),
+				LicenseCost = Integer(table, row, "license_cost"),
+				CoreFitBasisPoints = Integer(table, row, "core_fit_bp"),
+				CasualFitBasisPoints = Integer(table, row, "casual_fit_bp"),
+				FamilyFitBasisPoints = Integer(table, row, "family_fit_bp"),
+				MinimumUnlockedCompatibleModules = Integer(table, row, "min_unlocked_compatible_modules"),
+				SupportWeeks = Integer(table, row, "support_weeks"),
+				RequiredTechId = RequiredString(table, row, "required_tech_id")
+			}).ToArray();
+
+			EnsureUnique(rows, sourceName, item => item.Id, table.Rows);
+			return rows;
+		}
+
+		public static EraContentData[] ParseEras(string csv, string sourceName = "eras.csv")
+		{
+			CsvTable table = ReadTable(csv, sourceName, EraColumns);
+			EraContentData[] rows = table.Rows.Select(row => new EraContentData
+			{
+				Id = RequiredString(table, row, "id"),
+				NameKey = RequiredString(table, row, "name_key"),
+				StartWeek = Integer(table, row, "start_week")
+			}).ToArray();
+
+			EnsureUnique(rows, sourceName, item => item.Id, table.Rows);
+			return rows;
+		}
+
+		public static ProjectSizeContentData[] ParseProjectSizes(string csv, string sourceName = "project_sizes.csv")
+		{
+			CsvTable table = ReadTable(csv, sourceName, ProjectSizeColumns);
+			ProjectSizeContentData[] rows = table.Rows.Select(row => new ProjectSizeContentData
+			{
+				Id = RequiredString(table, row, "id"),
+				NameKey = RequiredString(table, row, "name_key"),
+				MinimumEraId = RequiredString(table, row, "min_era_id"),
+				Demo = Boolean01(table, row, "demo"),
+				DesignWorkUnits = Integer(table, row, "design_wu"),
+				ProductionWorkUnits = Integer(table, row, "production_wu"),
+				QaWorkUnits = Integer(table, row, "qa_wu"),
+				UpfrontCost = Integer(table, row, "upfront_cost"),
+				DefaultPrice = Integer(table, row, "default_price"),
+				MinimumTeam = Integer(table, row, "min_team"),
+				RecommendedMaximumTeam = Integer(table, row, "recommended_max_team"),
+				LifetimeWeeks = Integer(table, row, "lifetime_weeks"),
+				ProgrammingShareBasisPoints = Integer(table, row, "programming_share_bp")
+			}).ToArray();
+
+			EnsureUnique(rows, sourceName, item => item.Id, table.Rows);
+			return rows;
+		}
+
 		public static EmployeeNameContentData[] ParseEmployeeNames(string csv, string sourceName = "employee_names.csv")
 		{
 			CsvTable table = ReadTable(csv, sourceName, EmployeeNameColumns);
@@ -305,7 +491,9 @@ namespace RD.Corporation.Editor
 
 			EnsureUnique(rows, sourceName, item => item.Id, table.Rows);
 			if (!rows.Any(item => item.NameKind == "given") || !rows.Any(item => item.NameKind == "family"))
+			{
 				throw new ContentValidationException($"{sourceName}: the table must contain given and family names.");
+			}
 
 			return rows;
 		}
@@ -319,7 +507,14 @@ namespace RD.Corporation.Editor
 			IEnumerable<WorkPackageContentData> workPackages,
 			IEnumerable<BalanceContentData> balance,
 			IEnumerable<EmployeeNameContentData> employeeNames,
-			IEnumerable<RoleContentData> roles
+			IEnumerable<RoleContentData> roles,
+			IEnumerable<TraitContentData> traits,
+			IEnumerable<GenreContentData> genres,
+			IEnumerable<TopicContentData> topics,
+			IEnumerable<AudienceContentData> audiences,
+			IEnumerable<PlatformContentData> platforms,
+			IEnumerable<ProjectSizeContentData> projectSizes,
+			IEnumerable<EraContentData> eras
 		)
 		{
 			return new ContentRegistry(
@@ -331,7 +526,12 @@ namespace RD.Corporation.Editor
 				workPackages.Select(item => item.ToDefinition()),
 				balance.Select(item => item.ToDefinition()),
 				employeeNames.Select(item => item.ToDefinition()),
-				roles.Select(item => item.ToDefinition())
+				roles.Select(item => item.ToDefinition()),
+				traits.Select(item => item.ToDefinition()),
+				new GameDesignCatalog(genres.Select(item => item.ToDefinition()), topics.Select(item => item.ToDefinition()),
+					audiences.Select(item => item.ToDefinition()), platforms.Select(item => item.ToDefinition()),
+					projectSizes.Select(item => item.ToDefinition())),
+				eras.Select(item => item.ToDefinition())
 			);
 		}
 
@@ -339,7 +539,9 @@ namespace RD.Corporation.Editor
 		{
 			List<CsvRecord> records = ParseRecords(csv, sourceName);
 			if (records.Count == 0)
+			{
 				throw new ContentValidationException($"{sourceName}:1: the table is empty.");
+			}
 
 			CsvRecord header = records[0];
 			Dictionary<string, int> columnIndexes = new(StringComparer.Ordinal);
@@ -347,24 +549,34 @@ namespace RD.Corporation.Editor
 			{
 				string column = header.Values[index].Trim().TrimStart('\uFEFF');
 				if (string.IsNullOrWhiteSpace(column))
+				{
 					throw Error(sourceName, header.Line, "column name is empty");
+				}
 				if (!expectedColumns.Contains(column))
+				{
 					throw Error(sourceName, header.Line, $"unknown column '{column}'");
+				}
 				if (!columnIndexes.TryAdd(column, index))
+				{
 					throw Error(sourceName, header.Line, $"duplicate column '{column}'");
+				}
 			}
 
 			foreach (string expectedColumn in expectedColumns)
 			{
 				if (!columnIndexes.ContainsKey(expectedColumn))
+				{
 					throw Error(sourceName, header.Line, $"missing column '{expectedColumn}'");
+				}
 			}
 
 			List<CsvRecord> rows = records.Skip(1).ToList();
 			foreach (CsvRecord row in rows)
 			{
 				if (row.Values.Length != header.Values.Length)
+				{
 					throw Error(sourceName, row.Line, $"expected {header.Values.Length} fields, found {row.Values.Length}");
+				}
 			}
 
 			return new CsvTable(sourceName, columnIndexes, rows);
@@ -373,88 +585,30 @@ namespace RD.Corporation.Editor
 		private static List<CsvRecord> ParseRecords(string csv, string sourceName)
 		{
 			if (csv == null)
+			{
 				throw new ArgumentNullException(nameof(csv));
-
-			List<CsvRecord> records = new();
-			List<string> values = new();
-			StringBuilder value = new();
-			bool insideQuotes = false;
-			bool afterQuote = false;
-			int line = 1;
-			int recordLine = 1;
-			for (int index = 0; index < csv.Length; index++)
-			{
-				char character = csv[index];
-				if (insideQuotes)
-				{
-					if (character == '"')
-					{
-						if (index + 1 < csv.Length && csv[index + 1] == '"')
-						{
-							value.Append('"');
-							index++;
-						}
-						else
-						{
-							insideQuotes = false;
-							afterQuote = true;
-						}
-						continue;
-					}
-
-					value.Append(character);
-					if (character == '\n')
-						line++;
-					continue;
-				}
-
-				if (afterQuote && character != ',' && character != '\r' && character != '\n' && !char.IsWhiteSpace(character))
-					throw Error(sourceName, line, "unexpected character after a quoted field");
-
-				if (character == '"')
-				{
-					if (value.Length != 0)
-						throw Error(sourceName, line, "quote found inside an unquoted field");
-
-					insideQuotes = true;
-					afterQuote = false;
-				}
-				else if (character == ',')
-				{
-					values.Add(value.ToString().Trim());
-					value.Clear();
-					afterQuote = false;
-				}
-				else if (character == '\r' || character == '\n')
-				{
-					values.Add(value.ToString().Trim());
-					value.Clear();
-					if (values.Count > 1 || values[0].Length > 0)
-						records.Add(new CsvRecord(recordLine, values.ToArray()));
-					values.Clear();
-					if (character == '\r' && index + 1 < csv.Length && csv[index + 1] == '\n')
-						index++;
-					line++;
-					recordLine = line;
-					afterQuote = false;
-				}
-				else
-				{
-					value.Append(character);
-				}
 			}
 
-			if (insideQuotes)
-				throw Error(sourceName, recordLine, "quoted field is not terminated");
-
-			if (value.Length > 0 || values.Count > 0)
+			try
 			{
-				values.Add(value.ToString().Trim());
-				if (values.Count > 1 || values[0].Length > 0)
-					records.Add(new CsvRecord(recordLine, values.ToArray()));
+				return RD.Csv.CsvReader.Parse(csv, RecordOptions).Rows
+					.Select(row => new CsvRecord(row.Line, TrimmedValues(row)))
+					.Where(record => record.Values.Length > 1 || record.Values[0].Length > 0)
+					.ToList();
 			}
+			catch (RD.Csv.CsvException exception)
+			{
+				throw Error(sourceName, exception.Line, exception.Message.TrimEnd('.'));
+			}
+		}
 
-			return records;
+		private static string[] TrimmedValues(RD.Csv.CsvRow row)
+		{
+			string[] values = new string[row.Count];
+			for (int index = 0; index < values.Length; index++)
+				values[index] = row[index].Trim();
+
+			return values;
 		}
 
 		private static FurnitureApproachSide ApproachSide(CsvTable table, CsvRecord row, string column) =>
@@ -498,6 +652,23 @@ namespace RD.Corporation.Editor
 				string value => throw Error(table.SourceName, row.Line, $"unknown {column} value '{value}'")
 			};
 
+		private static TraitEffectType TraitEffect(CsvTable table, CsvRecord row, string column) =>
+			RequiredString(table, row, column) switch
+			{
+				"training_speed" => TraitEffectType.TrainingSpeed,
+				"qa_quality" => TraitEffectType.QaQuality,
+				"design_speed" => TraitEffectType.DesignSpeed,
+				"quiet_zone_speed" => TraitEffectType.QuietZoneSpeed,
+				"meeting_synergy" => TraitEffectType.MeetingSynergy,
+				"cross_role_speed" => TraitEffectType.CrossRoleSpeed,
+				"research_speed" => TraitEffectType.ResearchSpeed,
+				"originality" => TraitEffectType.Originality,
+				"forecast_precision" => TraitEffectType.ForecastPrecision,
+				"programming_speed" => TraitEffectType.ProgrammingSpeed,
+				"fatigue_gain" => TraitEffectType.FatigueGain,
+				string value => throw Error(table.SourceName, row.Line, $"unknown {column} value '{value}'")
+			};
+
 		private static WorkResourceKind ResourceKind(CsvTable table, CsvRecord row, string column) =>
 			RequiredString(table, row, column) switch
 			{
@@ -512,7 +683,9 @@ namespace RD.Corporation.Editor
 		{
 			string value = table.Value(row, column);
 			if (string.IsNullOrWhiteSpace(value))
+			{
 				throw Error(table.SourceName, row.Line, $"'{column}' is required");
+			}
 
 			return value;
 		}
@@ -521,7 +694,9 @@ namespace RD.Corporation.Editor
 		{
 			int value = Integer(table, row, column);
 			if (value <= 0)
+			{
 				throw Error(table.SourceName, row.Line, $"'{column}' must be greater than zero");
+			}
 
 			return value;
 		}
@@ -530,7 +705,9 @@ namespace RD.Corporation.Editor
 		{
 			string value = RequiredString(table, row, column);
 			if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int result))
+			{
 				throw Error(table.SourceName, row.Line, $"'{column}' is not a valid 32-bit integer: '{value}'");
+			}
 
 			return result;
 		}
@@ -539,7 +716,9 @@ namespace RD.Corporation.Editor
 		{
 			string value = RequiredString(table, row, column);
 			if (!long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long result))
+			{
 				throw Error(table.SourceName, row.Line, $"'{column}' is not a valid 64-bit integer: '{value}'");
+			}
 
 			return result;
 		}
@@ -559,7 +738,9 @@ namespace RD.Corporation.Editor
 			{
 				string id = getId(rows[index]);
 				if (firstLineById.TryGetValue(id, out int firstLine))
+				{
 					throw Error(sourceName, records[index].Line, $"duplicate ID '{id}' (first declared at line {firstLine})");
+				}
 
 				firstLineById.Add(id, records[index].Line);
 			}
@@ -569,7 +750,9 @@ namespace RD.Corporation.Editor
 		{
 			string path = Path.Combine(dataDirectory, fileName);
 			if (!File.Exists(path))
+			{
 				throw new ContentValidationException($"{path}:1: file is missing");
+			}
 
 			return File.ReadAllText(path, Encoding.UTF8);
 		}
@@ -578,12 +761,16 @@ namespace RD.Corporation.Editor
 		{
 			string folder = Path.GetDirectoryName(assetPath)?.Replace('\\', '/');
 			if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
+			{
 				return;
+			}
 
 			string parent = Path.GetDirectoryName(folder)?.Replace('\\', '/');
 			string folderName = Path.GetFileName(folder);
 			if (string.IsNullOrEmpty(parent) || !AssetDatabase.IsValidFolder(parent))
+			{
 				throw new InvalidOperationException($"The parent asset folder for '{assetPath}' does not exist.");
+			}
 
 			AssetDatabase.CreateFolder(parent, folderName);
 		}

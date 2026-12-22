@@ -11,16 +11,22 @@ namespace RD.Corporation
 		public BalanceCatalog(IEnumerable<BalanceContentDefinition> values)
 		{
 			if (values == null)
+			{
 				throw new ContentValidationException("The 'balance' content table is missing.");
+			}
 
 			Dictionary<string, BalanceContentDefinition> valuesById = new(StringComparer.Ordinal);
 			foreach (BalanceContentDefinition value in values)
 			{
 				if (value == null || string.IsNullOrWhiteSpace(value.Id) || string.IsNullOrWhiteSpace(value.Unit))
+				{
 					throw new ContentValidationException("The balance table contains a record with a missing ID or unit.");
+				}
 
 				if (!valuesById.TryAdd(value.Id, value))
+				{
 					throw new ContentValidationException($"The balance table has duplicate ID '{value.Id}'.");
+				}
 			}
 
 			_valuesById = new ReadOnlyDictionary<string, BalanceContentDefinition>(valuesById);
@@ -31,10 +37,14 @@ namespace RD.Corporation
 		public long GetValue(string id, string expectedUnit)
 		{
 			if (!_valuesById.TryGetValue(id, out BalanceContentDefinition definition))
+			{
 				throw new ContentValidationException($"The balance table is missing required ID '{id}'.");
+			}
 
 			if (!string.Equals(definition.Unit, expectedUnit, StringComparison.Ordinal))
+			{
 				throw new ContentValidationException($"Balance ID '{id}' must use unit '{expectedUnit}', not '{definition.Unit}'.");
+			}
 
 			return definition.Value;
 		}
@@ -43,7 +53,9 @@ namespace RD.Corporation
 		{
 			long value = GetValue(id, expectedUnit);
 			if (value < int.MinValue || value > int.MaxValue)
+			{
 				throw new ContentValidationException($"Balance ID '{id}' is outside the supported integer range.");
+			}
 
 			return (int)value;
 		}
@@ -89,12 +101,52 @@ namespace RD.Corporation
 		public int BaseWorkPerWeek => PositiveInt("base_work_per_week", "WU/week");
 		public int ShortForecastWeeks => PositiveInt("forecast_short", "weeks");
 		public int LongForecastWeeks => PositiveInt("forecast_long", "weeks");
+		public GameCalendar Calendar => new(StartYear, WeeksPerMonth, WeeksPerYear);
+
 		public int SettlementPeriodSeconds => checked(SecondsPerWeek * WeeksPerMonth);
 		public int DebtRepaymentBasisPoints => BasisPoints("debt_repay");
 		public int ContractAdvanceBasisPoints => BasisPoints("contract_advance");
 		public int ContractLatePenaltyBasisPoints => BasisPoints("contract_late_penalty");
 		public int FurnitureResaleBasisPoints => BasisPoints("furniture_resale");
 		public int MentorTrainingSpeedBasisPoints => BasisPoints("mentor_training_speed");
+		public int MentorCapacityCostBasisPoints => _balance.TryGet("mentor_capacity_cost", out _)
+			? BasisPoints("mentor_capacity_cost")
+			: 2000;
+		public int StartingMotivation => Points("starting_motivation");
+		public int StartingFatigue => Points("starting_fatigue");
+		public int FatigueWorkGain => PointRate("fatigue_work_gain");
+		public int FatigueRestRecovery => PointRate("fatigue_rest_recovery");
+		public int MotivationCrunchLoss => PointRate("motivation_crunch_loss");
+		public int CrunchMaximumWeeks => PositiveInt("crunch_max_weeks", "weeks");
+		public int CrunchRateBasisPoints => RateBasisPoints("crunch_rate_bonus");
+		public int MotivationFactorMinimumBasisPoints => RateBasisPoints("motivation_factor_min");
+		public int MotivationFactorMaximumBasisPoints => RateBasisPoints("motivation_factor_max");
+		public int FatigueFactorMinimumBasisPoints => RateBasisPoints("fatigue_factor_min");
+		public int FatigueFactorMaximumBasisPoints => RateBasisPoints("fatigue_factor_max");
+		public int MotivationFactorBasisPoints(int motivation)
+		{
+			int minimum = MotivationFactorMinimumBasisPoints;
+			int maximum = MotivationFactorMaximumBasisPoints;
+			if (minimum > maximum)
+			{
+				throw new ContentValidationException("Motivation factor minimum cannot exceed its maximum.");
+			}
+
+			return minimum + (int)((long)(maximum - minimum) * Math.Clamp(motivation, 0, 100) / 100);
+		}
+
+		public int FatigueFactorBasisPoints(int fatigue)
+		{
+			int minimum = FatigueFactorMinimumBasisPoints;
+			int maximum = FatigueFactorMaximumBasisPoints;
+			if (minimum > maximum)
+			{
+				throw new ContentValidationException("Fatigue factor minimum cannot exceed its maximum.");
+			}
+
+			return maximum - (int)((long)(maximum - minimum) * Math.Clamp(fatigue, 0, 100) / 100);
+		}
+
 		public int ExpansionCost => PositiveInt("office_expansion_cost", "credits");
 		public int ExpansionReputationRequired => NonNegativeInt("office_expansion_reputation", "points");
 		public int MonthlyRent => GetOffice("garage").MonthlyCost;
@@ -111,7 +163,9 @@ namespace RD.Corporation
 		public FurnitureContentDefinition GetFurniture(string id)
 		{
 			if (!_content.TryGetFurniture(id, out FurnitureContentDefinition definition))
+			{
 				throw new ContentValidationException($"The furniture table is missing required ID '{id}'.");
+			}
 
 			return definition;
 		}
@@ -132,7 +186,9 @@ namespace RD.Corporation
 		public OfficeContentDefinition GetOffice(string id)
 		{
 			if (!_content.TryGetOffice(id, out OfficeContentDefinition definition))
+			{
 				throw new ContentValidationException($"The offices table is missing required ID '{id}'.");
+			}
 
 			return definition;
 		}
@@ -147,13 +203,17 @@ namespace RD.Corporation
 				{
 					speeds.Add(speed);
 					if (speed > maximumSpeed / 2)
+					{
 						break;
+					}
 
 					speed *= 2;
 				}
 
 				if (speeds[speeds.Count - 1] != maximumSpeed)
+				{
 					speeds.Add(maximumSpeed);
+				}
 
 				return Array.AsReadOnly(speeds.ToArray());
 			}
@@ -165,7 +225,9 @@ namespace RD.Corporation
 		{
 			int value = _balance.GetInt32(id, unit);
 			if (value <= 0)
+			{
 				throw new ContentValidationException($"Balance ID '{id}' must be greater than zero.");
+			}
 
 			return value;
 		}
@@ -174,7 +236,9 @@ namespace RD.Corporation
 		{
 			int value = _balance.GetInt32(id, unit);
 			if (value < 0)
+			{
 				throw new ContentValidationException($"Balance ID '{id}' cannot be negative.");
+			}
 
 			return value;
 		}
@@ -183,7 +247,42 @@ namespace RD.Corporation
 		{
 			int value = _balance.GetInt32(id, "bp");
 			if (value < 0 || value > 10000)
+			{
 				throw new ContentValidationException($"Balance ID '{id}' must be between 0 and 10000 basis points.");
+			}
+
+			return value;
+		}
+
+		private int Points(string id)
+		{
+			int value = _balance.GetInt32(id, "points");
+			if (value < 0 || value > 100)
+			{
+				throw new ContentValidationException($"Balance ID '{id}' must be between 0 and 100 points.");
+			}
+
+			return value;
+		}
+
+		private int PointRate(string id)
+		{
+			int value = _balance.GetInt32(id, "points/week");
+			if (value < 0 || value > 100)
+			{
+				throw new ContentValidationException($"Balance ID '{id}' must be between 0 and 100 points per week.");
+			}
+
+			return value;
+		}
+
+		private int RateBasisPoints(string id)
+		{
+			int value = _balance.GetInt32(id, "bp");
+			if (value < 0 || value > 20000)
+			{
+				throw new ContentValidationException($"Balance ID '{id}' must be between 0 and 20000 basis points.");
+			}
 
 			return value;
 		}

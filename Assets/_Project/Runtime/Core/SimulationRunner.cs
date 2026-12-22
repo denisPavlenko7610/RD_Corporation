@@ -13,9 +13,13 @@ namespace RD.Corporation
 		{
 			_control = control ?? throw new ArgumentNullException(nameof(control));
 			if (fixedStepDuration <= TimeSpan.Zero)
+			{
 				throw new ArgumentOutOfRangeException(nameof(fixedStepDuration));
+			}
 			if (maxCatchUpStepsPerFrame <= 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(maxCatchUpStepsPerFrame));
+			}
 
 			FixedStepDuration = fixedStepDuration;
 			_fixedStepTicks = fixedStepDuration.Ticks;
@@ -31,11 +35,15 @@ namespace RD.Corporation
 		public int AdvanceFrame(TimeSpan elapsed)
 		{
 			if (elapsed < TimeSpan.Zero)
+			{
 				throw new ArgumentOutOfRangeException(nameof(elapsed));
+			}
 
 			int effectiveSpeedMultiplier = _control.EffectiveSpeedMultiplier;
 			if (effectiveSpeedMultiplier == 0)
+			{
 				return 0;
+			}
 
 			long addedSimulationTicks = checked(elapsed.Ticks * effectiveSpeedMultiplier);
 			long pendingSimulationTicks = checked(_pendingSimulationTicks + addedSimulationTicks);

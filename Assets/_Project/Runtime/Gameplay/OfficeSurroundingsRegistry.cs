@@ -29,20 +29,30 @@ namespace RD.Corporation
 		public IReadOnlyList<string> Validate(ContentRegistry content)
 		{
 			if (content == null)
+			{
 				throw new ArgumentNullException(nameof(content));
+			}
 
 			List<string> errors = new();
 			foreach (OfficeContentDefinition office in content.Offices)
 			{
 				OfficeSurroundingsEntry entry = Find(office.Id);
 				if (entry == null)
+				{
 					errors.Add($"Office '{office.Id}' has no surroundings.");
+				}
 				else if (entry.Prefab == null)
+				{
 					errors.Add($"Office '{office.Id}' surroundings have no prefab.");
+				}
 				else if (entry.Prefab.GetComponentsInChildren<Collider>(true).Length > 0)
+				{
 					errors.Add($"Office '{office.Id}' surroundings must not contain colliders.");
+				}
 				else if (entry.Backdrop.a < 0.99f)
+				{
 					errors.Add($"Office '{office.Id}' backdrop must be opaque.");
+				}
 			}
 
 			return errors;

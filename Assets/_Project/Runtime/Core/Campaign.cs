@@ -12,7 +12,9 @@ namespace RD.Corporation
 		public bool SelectDistrict(District district)
 		{
 			if (!DistrictUnlocked(district, _state.Chapter))
+			{
 				return false;
+			}
 
 			_state.SelectedDistrict = district;
 			RefillBoard();
@@ -50,7 +52,9 @@ namespace RD.Corporation
 					_ => false
 				};
 				if (!complete)
+				{
 					return;
+				}
 
 				_state.Chapter++;
 			}
@@ -60,7 +64,9 @@ namespace RD.Corporation
 		{
 			if (OrderCatalog.DistrictOf(id) != _state.SelectedDistrict
 				|| _state.Orders.Any(order => order.TemplateId == id && order.Stage != OrderStage.Cancelled))
+			{
 				return false;
+			}
 
 			int prior = OrderCatalog.Prerequisite(id);
 			return prior < 0 || _state.Orders.Any(order => order.TemplateId == prior && order.Stage == OrderStage.Released);
@@ -70,13 +76,19 @@ namespace RD.Corporation
 		{
 			if (_state.SelectedDistrict != District.ArtisanYard ||
 				(_state.Reputation >= ExpansionReputation && (_state.Chapter != CampaignChapter.Atelier || ReleasedReuse)))
+			{
 				yield break;
+			}
 
 			foreach (int id in OrderCatalog.Contracts)
+			{
 				if (OrderCatalog.DistrictOf(id) == District.ArtisanYard
 					&& _state.Orders.Any(order => order.TemplateId == id && order.Stage == OrderStage.Released)
 					&& !_state.Orders.Any(order => order.TemplateId == id && (order.Active || order.Stage == OrderStage.Offered)))
+				{
 					yield return id;
+				}
+			}
 		}
 
 		private bool ClientAlreadyWorking(OrderState candidate)
@@ -88,7 +100,9 @@ namespace RD.Corporation
 		private void ReplaceSubscription(OrderState released)
 		{
 			if (!IsClient(released))
+			{
 				return;
+			}
 
 			string client = OrderCatalog.Get(released.TemplateId).ClientKey;
 			foreach (OrderState previous in Clients().Where(order => order != released
@@ -101,9 +115,13 @@ namespace RD.Corporation
 				{
 					ModulePin pin = released.Pins.Find(item => item.Capability == job.Capability);
 					if (pin != null && pin.Version < job.Version)
+					{
 						job.ClientId = released.Id;
+					}
 					else
+					{
 						_state.Operations.Remove(job);
+					}
 				}
 			}
 		}
@@ -120,13 +138,19 @@ namespace RD.Corporation
 			{
 				List<FinanceTransaction> entries = _state.Finance.Transactions.Where(item => item.At == at).ToList();
 				if (!entries.Any(item => item.Reason == CashReason.Payroll) || !entries.Any(item => item.Reason == CashReason.Rent))
+				{
 					break;
+				}
 
 				long net = entries.Where(item => item.Reason is CashReason.Subscription or CashReason.Payroll or CashReason.Rent).Sum(item => item.Amount);
 				if (at == period)
+				{
 					_state.LastOperatingProfit = (int)Math.Clamp(net, int.MinValue, int.MaxValue);
+				}
 				if (net <= 0)
+				{
 					break;
+				}
 
 				_state.PositivePeriods++;
 			}
@@ -137,7 +161,9 @@ namespace RD.Corporation
 			_state.CompletedMigrations = Math.Max(pilots, confirmedPins);
 			UpdateCampaign();
 			if (_state.Chapter != CampaignChapter.Atelier)
+			{
 				RefillBoard();
+			}
 		}
 	}
 }

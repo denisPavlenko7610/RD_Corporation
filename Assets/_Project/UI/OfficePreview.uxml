@@ -8,11 +8,11 @@
                 <ui:Button name="officeQaQueue" class="action rd-button office-qa-queue" style="display: none;"/>
                 <ui:VisualElement name="officeTools" class="tool-rail" picking-mode="Ignore"/>
                 <ui:VisualElement name="officeHeader" class="office-header" picking-mode="Ignore">
+                    <ui:VisualElement class="hud-card" picking-mode="Ignore">
                     <ui:VisualElement class="hud-brand" picking-mode="Ignore">
                         <ui:Label text="RD" class="hud-logo" picking-mode="Ignore"/>
                         <ui:VisualElement class="hud-title" picking-mode="Ignore">
                             <ui:Label text="RD Corporation" class="brand" picking-mode="Ignore"/>
-                            <ui:Label name="clock" class="clock" picking-mode="Ignore"/>
                             <ui:Label name="saveIndicator" class="save-indicator" picking-mode="Ignore"/>
                         </ui:VisualElement>
                     </ui:VisualElement>
@@ -38,6 +38,18 @@
                             <ui:Label name="clockShort" class="stat-value" picking-mode="Ignore"/>
                         </ui:VisualElement>
                     </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="hud-time" picking-mode="Ignore">
+                        <ui:VisualElement class="hud-date" picking-mode="Ignore">
+                            <ui:Label name="clock" class="clock" picking-mode="Ignore"/>
+                            <ui:Label name="era" class="era" picking-mode="Ignore"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="speedControls" class="speed-controls" picking-mode="Ignore"/>
+                    </ui:VisualElement>
+                    <ui:Button name="hudProject" class="hud-project stat-hidden">
+                        <ui:Label name="hudProjectTitle" class="hud-project-title" picking-mode="Ignore"/>
+                        <ui:Label name="hudProjectSub" class="hud-project-sub" picking-mode="Ignore"/>
+                    </ui:Button>
                 </ui:VisualElement>
                 <ui:ScrollView name="officeInbox" class="office-inbox" horizontal-scroller-visibility="Hidden"
                                picking-mode="Ignore">
@@ -104,6 +116,7 @@
                                 <ui:Button name="qa" class="action rd-button rd-button--primary qa-button"/>
                                 <ui:Button name="districtBadge" class="district-button"
                                            icon-image="/Assets/_Project/UI/Icons/pin.png"/>
+                                <ui:VisualElement name="projects" class="orders"/>
                                 <ui:VisualElement name="orders" class="orders"/>
                                 <ui:Label name="activity" class="section"/>
                                 <ui:VisualElement name="ledger" class="ledger-list"/>
@@ -127,6 +140,40 @@
                 <ui:Button name="tab-operations" class="tab" icon-image="/Assets/_Project/UI/Icons/operations.png"/>
                 <ui:Button name="tab-city" class="tab" icon-image="/Assets/_Project/UI/Icons/city.png"/>
             </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="wizard" class="wizard">
+            <ui:VisualElement class="wizard-head">
+                <ui:Label name="wizardTitle" class="panel-title"/>
+                <ui:Button name="wizardClose" class="action rd-button"/>
+            </ui:VisualElement>
+            <ui:ScrollView name="wizardBody" class="wizard-body" horizontal-scroller-visibility="Hidden">
+                <ui:VisualElement class="wizard-column wizard-side">
+                    <ui:Label name="wizardNameLabel" class="section"/>
+                    <ui:TextField name="wizardName" class="wizard-name" max-length="32"/>
+                    <ui:Label name="wizardAudienceLabel" class="section"/>
+                    <ui:VisualElement name="wizardAudiences" class="choices"/>
+                    <ui:Label name="wizardPriceLabel" class="section"/>
+                    <ui:SliderInt name="wizardPrice" low-value="5" high-value="60" class="wizard-slider"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="wizard-column wizard-main">
+                    <ui:Label name="wizardGenreLabel" class="section"/>
+                    <ui:VisualElement name="wizardGenres" class="choices"/>
+                    <ui:Label name="wizardTopicLabel" class="section"/>
+                    <ui:VisualElement name="wizardTopics" class="choices"/>
+                    <ui:Label name="wizardPriorityLabel" class="section"/>
+                    <ui:SliderInt name="wizardGameplay" low-value="0" high-value="100" class="wizard-slider"/>
+                    <ui:SliderInt name="wizardTechnology" low-value="0" high-value="100" class="wizard-slider"/>
+                    <ui:SliderInt name="wizardPresentation" low-value="0" high-value="100" class="wizard-slider"/>
+                    <ui:Label name="wizardTotal" class="muted"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="wizard-column wizard-side">
+                    <ui:Label name="wizardForecastLabel" class="section"/>
+                    <ui:VisualElement name="wizardForecast"/>
+                    <ui:Label name="wizardError" class="wizard-error"/>
+                    <ui:Button name="wizardCreate" class="action rd-button rd-button--primary qa-button"/>
+                    <ui:Button name="wizardDiscard" class="action rd-button ghost"/>
+                </ui:VisualElement>
+            </ui:ScrollView>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

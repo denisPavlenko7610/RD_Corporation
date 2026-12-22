@@ -54,9 +54,13 @@ namespace RD.Corporation
 		public static void Initialize(FinanceState state, long openingCash)
 		{
 			if (state == null)
+			{
 				throw new ArgumentNullException(nameof(state));
+			}
 			if (openingCash < 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(openingCash));
+			}
 
 			state.OpeningCash = openingCash;
 			state.Cash = openingCash;
@@ -70,9 +74,13 @@ namespace RD.Corporation
 		public static long PeriodId(long gameSeconds, long periodSeconds)
 		{
 			if (gameSeconds < 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(gameSeconds));
+			}
 			if (periodSeconds <= 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(periodSeconds));
+			}
 
 			return gameSeconds / periodSeconds;
 		}
@@ -107,13 +115,19 @@ namespace RD.Corporation
 		)
 		{
 			if (debtRepaymentBasisPoints < 0 || debtRepaymentBasisPoints > 10000)
+			{
 				throw new ArgumentOutOfRangeException(nameof(debtRepaymentBasisPoints));
+			}
 			if (amount == 0)
+			{
 				return;
+			}
 
 			if (!TryPrepareReceipt(state, amount, reason, projectId, gameSeconds, periodSeconds,
 				debtRepaymentBasisPoints, out FinancePlan plan))
+			{
 				throw new OverflowException("The receipt would exceed a supported finance balance or transaction ID.");
+			}
 
 			Apply(state, plan);
 		}
@@ -128,12 +142,18 @@ namespace RD.Corporation
 		)
 		{
 			if (amount == 0)
+			{
 				return;
+			}
 			if (state == null)
+			{
 				throw new ArgumentNullException(nameof(state));
+			}
 			EnsureBalances(state);
 			if (!CanSpend(state, amount) || (reason == CashReason.DebtPayment && amount > state.Debt))
+			{
 				throw new InvalidOperationException("The payment is invalid or exceeds available funds.");
+			}
 
 			long cash = checked(state.Cash - amount);
 			long payments = checked(state.Payments + amount);
@@ -166,11 +186,17 @@ namespace RD.Corporation
 		)
 		{
 			if (amount == 0)
+			{
 				return;
+			}
 			if (state == null)
+			{
 				throw new ArgumentNullException(nameof(state));
+			}
 			if (amount < 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(amount));
+			}
 			EnsureBalances(state);
 
 			long paid = Math.Min(amount, state.Cash);
@@ -203,19 +229,25 @@ namespace RD.Corporation
 		public static void UpgradeLegacy(FinanceState state, long periodSeconds)
 		{
 			if (state == null)
+			{
 				throw new ArgumentNullException(nameof(state));
+			}
 			EnsureBalances(state);
 
 			long openingCash = checked(checked(state.Cash - state.Receipts) + state.Payments);
 			if (openingCash < 0)
+			{
 				throw new InvalidOperationException("The legacy finance balances do not reconcile.");
+			}
 
 			state.Transactions ??= new List<FinanceTransaction>();
 			long nextId = 1;
 			foreach (FinanceTransaction transaction in state.Transactions)
 			{
 				if (transaction == null)
+				{
 					throw new InvalidOperationException("The legacy transaction history is invalid.");
+				}
 
 				transaction.Id = nextId;
 				nextId = checked(nextId + 1);
@@ -225,17 +257,25 @@ namespace RD.Corporation
 			state.OpeningCash = openingCash;
 			state.NextTransactionId = nextId;
 			if (state.Transactions.Count > TransactionLimit)
+			{
 				state.Transactions.RemoveRange(0, state.Transactions.Count - TransactionLimit);
+			}
 		}
 
 		public static void RebucketPeriods(FinanceState state, long periodSeconds)
 		{
 			if (state == null)
+			{
 				throw new ArgumentNullException(nameof(state));
+			}
 			if (periodSeconds <= 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(periodSeconds));
+			}
 			if (!IsValid(state))
+			{
 				throw new InvalidOperationException("The finance snapshot is invalid.");
+			}
 
 			foreach (FinanceTransaction transaction in state.Transactions)
 				transaction.PeriodId = PeriodId(transaction.At, periodSeconds);
@@ -246,7 +286,9 @@ namespace RD.Corporation
 			if (state == null || state.Transactions == null || state.Transactions.Count > TransactionLimit ||
 				state.OpeningCash < 0 || state.Cash < 0 || state.Debt < 0 || state.Receipts < 0 || state.Payments < 0 ||
 				state.NextTransactionId < 1)
+			{
 				return false;
+			}
 
 			long previousId = 0;
 			foreach (FinanceTransaction transaction in state.Transactions)
@@ -254,7 +296,9 @@ namespace RD.Corporation
 				if (transaction == null || transaction.Id <= previousId || transaction.Id >= state.NextTransactionId ||
 					transaction.At < 0 || transaction.Amount == 0 || transaction.ProjectId < 0 || transaction.PeriodId < 0 ||
 					!Enum.IsDefined(typeof(CashReason), transaction.Reason))
+				{
 					return false;
+				}
 
 				previousId = transaction.Id;
 			}
@@ -285,7 +329,9 @@ namespace RD.Corporation
 				debtRepaymentBasisPoints > 10000 || state.Cash < 0 || state.Debt < 0 ||
 				state.Receipts < 0 || state.Payments < 0 || projectId < 0 ||
 				!Enum.IsDefined(typeof(CashReason), reason))
+			{
 				return false;
+			}
 
 			try
 			{
@@ -300,9 +346,13 @@ namespace RD.Corporation
 				long nextId = state.NextTransactionId;
 				List<FinanceTransaction> additions = new();
 				if (amount > 0)
+				{
 					additions.Add(CreateTransaction(ref nextId, amount, reason, projectId, gameSeconds, periodSeconds));
+				}
 				if (debtPayment > 0)
+				{
 					additions.Add(CreateTransaction(ref nextId, -debtPayment, CashReason.DebtPayment, 0, gameSeconds, periodSeconds));
+				}
 
 				plan = new FinancePlan(cash, debt, receipts, payments, nextId, Append(state, additions));
 				return true;
@@ -323,7 +373,9 @@ namespace RD.Corporation
 		)
 		{
 			if (nextId < 1 || projectId < 0 || amount == 0 || !Enum.IsDefined(typeof(CashReason), reason))
+			{
 				throw new InvalidOperationException("The finance transaction is invalid.");
+			}
 
 			long id = nextId;
 			nextId = checked(nextId + 1);
@@ -347,7 +399,9 @@ namespace RD.Corporation
 			result.AddRange(additions);
 			int excess = result.Count - TransactionLimit;
 			if (excess > 0)
+			{
 				result.RemoveRange(0, excess);
+			}
 
 			return result;
 		}
@@ -366,7 +420,9 @@ namespace RD.Corporation
 		{
 			if (state.Cash < 0 || state.Debt < 0 || state.Receipts < 0 || state.Payments < 0 ||
 				state.NextTransactionId < 1 || state.Transactions == null)
+			{
 				throw new InvalidOperationException("The finance state is invalid.");
+			}
 		}
 
 		private sealed class FinancePlan

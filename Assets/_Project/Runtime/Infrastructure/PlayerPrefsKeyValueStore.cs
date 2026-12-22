@@ -11,7 +11,9 @@ namespace RD.Corporation
 		public PlayerPrefsKeyValueStore(string prefix)
 		{
 			if (string.IsNullOrWhiteSpace(prefix))
+			{
 				throw new ArgumentException("A settings key prefix is required.", nameof(prefix));
+			}
 
 			_prefix = prefix;
 		}
@@ -47,7 +49,9 @@ namespace RD.Corporation
 		private string GetNamespacedKey(string key)
 		{
 			if (string.IsNullOrWhiteSpace(key))
+			{
 				throw new ArgumentException("A settings key is required.", nameof(key));
+			}
 
 			return _prefix + key;
 		}

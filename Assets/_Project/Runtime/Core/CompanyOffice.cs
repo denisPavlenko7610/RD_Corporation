@@ -20,11 +20,33 @@ namespace RD.Corporation
 		)
 		{
 			if (state == null)
+			{
 				throw new ArgumentNullException(nameof(state));
+			}
 			if (rescueRules == null)
+			{
 				throw new ArgumentNullException(nameof(rescueRules));
+			}
 			if (state.Schema >= Schema)
+			{
 				return;
+			}
+
+			state.Projects ??= new List<ProjectState>();
+			state.Products ??= new List<ProductState>();
+			state.NextProjectId = Math.Max(1, state.NextProjectId);
+			state.NextProductId = Math.Max(1, state.NextProductId);
+			if (state.Schema == Schema - 1)
+			{
+				state.Schema = Schema;
+				return;
+			}
+
+			if (state.Schema == WellbeingSchema)
+			{
+				state.Schema = Schema;
+				return;
+			}
 
 			if (state.Schema == FinanceSchema)
 			{
@@ -36,7 +58,7 @@ namespace RD.Corporation
 				return;
 			}
 
-			if (state.Schema == Schema - 1)
+			if (state.Schema == WellbeingSchema - 1)
 			{
 				state.RandomCursors ??= new List<RandomStreamCursor>();
 				EmployeeCatalog.UpgradePeople(state, balance);
@@ -102,7 +124,9 @@ namespace RD.Corporation
 		private void UpgradeRescueState()
 		{
 			if (!_rescueRules.Enabled)
+			{
 				return;
+			}
 
 			int[] rescueOrderIds = _state.Orders
 				.Where(order => order.TemplateId == OrderCatalog.RescueId && order.Stage == OrderStage.Released)
@@ -118,12 +142,16 @@ namespace RD.Corporation
 			_state.RestructuringEndsAt = 0;
 			_state.RescuesThisCrisis = 0;
 			if (!IsRescueCrisis())
+			{
 				return;
+			}
 
 			_state.RestructuringEndsAt = checked(_state.GameSeconds + _rescueRules.RestructuringSeconds);
 			if (rescueReceipts.Length > 0 && rescueReceipts.Max() <= _state.GameSeconds &&
 				_state.GameSeconds - rescueReceipts.Max() < _rescueRules.RestructuringSeconds)
+			{
 				_state.RescuesThisCrisis = _rescueRules.MaximumPerCrisis;
+			}
 		}
 
 		private static void UpgradeEmployeeIds(CompanyState state)
@@ -156,6 +184,7 @@ namespace RD.Corporation
 			};
 			_state.Modules = new List<ModuleState>();
 			if (hasQa)
+			{
 				_state.Furniture.Add(
 					new FurnitureState
 					{
@@ -164,18 +193,23 @@ namespace RD.Corporation
 						PaidPrice = QaStandCost
 					}
 				);
+			}
 		}
 
 		public PlacementIssue PreviewPlacement(FurnitureKind kind, int x, int z, int rotation, int moveId = 0)
 		{
 			if (!Enum.IsDefined(typeof(FurnitureKind), kind))
+			{
 				return PlacementIssue.Outside;
+			}
 
 			FurnitureState item = moveId == 0
 				? new FurnitureState { Kind = kind, DefinitionId = _balance?.FurnitureId(kind) }
 				: _state.Furniture.Find(value => value.Id == moveId && value.Kind == kind);
 			if (item == null)
+			{
 				return PlacementIssue.MissingItem;
+			}
 
 			return PreviewPlacement(item, x, z, rotation, moveId == 0, moveId, checkCost: moveId == 0);
 		}
@@ -183,7 +217,9 @@ namespace RD.Corporation
 		public OfficeRelocationDraft CreateOfficeRelocationDraft(string targetOfficeId, long expectedRevision = 0)
 		{
 			if (_balance == null || _officeGrid.IsLegacyAndroid)
+			{
 				throw new InvalidOperationException("Office relocation requires a catalog-backed office.");
+			}
 
 			IEnumerable<OfficeRelocationFurniture> furniture = _state.Furniture
 				.Select(item => new OfficeRelocationFurniture(item.Id, true, item.X, item.Z, item.Rotation))
@@ -195,32 +231,48 @@ namespace RD.Corporation
 		public OfficeRelocationPreview PreviewOfficeRelocation(OfficeRelocationDraft draft)
 		{
 			if (_balance == null || _officeGrid.IsLegacyAndroid)
+			{
 				return RelocationPreview(false, "office.relocation_unavailable");
+			}
 
 			if (draft == null || string.IsNullOrWhiteSpace(draft.TargetOfficeId) ||
 				!_balance.Content.TryGetOffice(draft.TargetOfficeId, out OfficeContentDefinition target))
+			{
 				return RelocationPreview(false, "office.unknown", draft: draft);
+			}
 
 			if (string.Equals(_state.OfficeId, target.Id, StringComparison.Ordinal))
+			{
 				return RelocationPreview(false, "office.already_selected", target, draft: draft);
+			}
 
 			if (!IsOfficeUnlocked(target))
+			{
 				return RelocationPreview(false, "office.locked", target, draft: draft);
+			}
 
 			if (!TryBuildRelocationFurniture(draft, out List<FurnitureState> placed, out _, out PlacementIssue issue))
+			{
 				return RelocationPreview(false, "office.relocation_layout_invalid", target, issue, draft, placed);
+			}
 
 			if (_state.Employees.Count > target.Capacity)
+			{
 				return RelocationPreview(false, "office.capacity_exceeded", target, draft: draft, placed: placed);
+			}
 
 			OfficeGridDefinition targetGrid = new(target);
 			if (!HasPowerCapacity(placed, targetGrid))
+			{
 				return RelocationPreview(false, "office.insufficient_power", target,
 					PlacementIssue.InsufficientPower, draft, placed);
+			}
 
 			if (!FinanceSystem.CanSpend(_state.Finance, target.MoveCost))
+			{
 				return RelocationPreview(false, "company.insufficient_funds", target,
 					PlacementIssue.Unaffordable, draft, placed);
+			}
 
 			return RelocationPreview(true, null, target, draft: draft, placed: placed);
 		}
@@ -229,12 +281,16 @@ namespace RD.Corporation
 		{
 			OfficeRelocationPreview preview = PreviewOfficeRelocation(draft);
 			if (!preview.IsValid)
+			{
 				return CommandResult.Rejected(preview.ErrorCode);
+			}
 
 			_balance.Content.TryGetOffice(draft.TargetOfficeId, out OfficeContentDefinition target);
 			if (!TryBuildRelocationFurniture(draft, out List<FurnitureState> placed,
 				out List<FurnitureState> stored, out _))
+			{
 				return CommandResult.Rejected("office.relocation_layout_invalid");
+			}
 
 			Spend(target.MoveCost, CashReason.OfficeMove);
 			_state.OfficeId = target.Id;
@@ -271,17 +327,25 @@ namespace RD.Corporation
 			issue = PlacementIssue.UnknownDefinition;
 			Dictionary<int, FurnitureState> property = new();
 			foreach (FurnitureState item in _state.Furniture.Concat(_state.StoredFurniture))
+			{
 				if (item == null || item.Id <= 0 || !property.TryAdd(item.Id, item))
+				{
 					return false;
+				}
+			}
 
 			if (draft.Items.Count != property.Count)
+			{
 				return false;
+			}
 
 			HashSet<int> seen = new();
 			foreach (OfficeRelocationFurniture item in draft.Items)
 			{
 				if (item == null || !seen.Add(item.FurnitureId) || !property.TryGetValue(item.FurnitureId, out FurnitureState source))
+				{
 					return false;
+				}
 
 				FurnitureState copy = CopyFurniture(source);
 				if (item.IsPlaced)
@@ -292,11 +356,15 @@ namespace RD.Corporation
 					placed.Add(copy);
 				}
 				else
+				{
 					stored.Add(copy);
+				}
 			}
 
 			if (seen.Count != property.Count)
+			{
 				return false;
+			}
 
 			issue = OfficeGrid.Validate(placed, new OfficeGridDefinition(_balance.GetOffice(draft.TargetOfficeId)), _balance.Content);
 			return issue == PlacementIssue.Valid;
@@ -321,7 +389,9 @@ namespace RD.Corporation
 			long powerDraw = _balance == null ? 0 : GetFurniturePowerDraw(placement);
 			string actionTarget = RelocationActionTarget(errorCode);
 			if (actionTarget == null && employeesWithoutDesk.Length > 0)
+			{
 				actionTarget = "team";
+			}
 
 			return new OfficeRelocationPreview(
 				isValid,
@@ -351,7 +421,9 @@ namespace RD.Corporation
 			foreach (FurnitureState item in layout)
 			{
 				if (!_balance.Content.TryGetFurniture(item.DefinitionId, out FurnitureContentDefinition definition))
+				{
 					return -1;
+				}
 
 				powerDraw = checked(powerDraw + definition.PowerDraw);
 			}
@@ -391,20 +463,28 @@ namespace RD.Corporation
 		)
 		{
 			if (!UsesFurnitureDefinitions && !OfficeGrid.IsLegacyKind(item.Kind))
+			{
 				return PlacementIssue.UnknownDefinition;
+			}
 
 			if (checkUnlock)
 			{
 				if (_officeGrid.IsLegacyAndroid && !DistrictUnlocked(OfficeGrid.FurnitureDistrict(item.Kind), _state.Chapter))
+				{
 					return PlacementIssue.Locked;
+				}
 
 				if (!_officeGrid.IsLegacyAndroid && _balance != null)
 				{
 					if (!_balance.TryGetFurniture(item.Kind, out FurnitureContentDefinition definition))
+					{
 						return PlacementIssue.UnknownDefinition;
+					}
 
 					if (!IsFurnitureEraUnlocked(definition))
+					{
 						return PlacementIssue.Locked;
+					}
 				}
 			}
 
@@ -421,10 +501,14 @@ namespace RD.Corporation
 					: OfficeGrid.Validate(plan, _officeGrid, _balance.Content);
 
 			if (issue != PlacementIssue.Valid)
+			{
 				return issue;
+			}
 
 			if (!_officeGrid.IsLegacyAndroid && _balance != null && !HasPowerCapacity(plan))
+			{
 				return PlacementIssue.InsufficientPower;
+			}
 
 			return checkCost && !FinanceSystem.CanSpend(_state.Finance, FurniturePrice(item.Kind))
 				? PlacementIssue.Unaffordable
@@ -443,7 +527,9 @@ namespace RD.Corporation
 		{
 			FurnitureContentDefinition definition = FurnitureDefinition(kind);
 			if (definition == null)
+			{
 				return Array.Empty<FurnitureEffectContentDefinition>();
+			}
 
 			return _balance.Content.FurnitureEffects.Where(effect => effect.FurnitureId == definition.Id).ToArray();
 		}
@@ -452,7 +538,9 @@ namespace RD.Corporation
 		public bool FurnitureAvailable(FurnitureKind kind)
 		{
 			if (!UsesFurnitureDefinitions)
+			{
 				return OfficeGrid.IsLegacyKind(kind) && DistrictUnlocked(OfficeGrid.FurnitureDistrict(kind), _state.Chapter);
+			}
 
 			FurnitureContentDefinition definition = FurnitureDefinition(kind);
 			return definition != null && IsFurnitureEraUnlocked(definition);
@@ -473,11 +561,15 @@ namespace RD.Corporation
 			foreach (FurnitureState placed in layout)
 			{
 				if (!_balance.Content.TryGetFurniture(placed.DefinitionId, out FurnitureContentDefinition definition))
+				{
 					return false;
+				}
 
 				powerDraw += definition.PowerDraw;
 				if (powerDraw > officeGrid.PowerCapacity)
+				{
 					return false;
+				}
 			}
 
 			return true;
@@ -487,7 +579,9 @@ namespace RD.Corporation
 		{
 			if (PreviewPlacement(kind, x, z, rotation) != PlacementIssue.Valid ||
 				_state.NextFurnitureId <= 0 || _state.Furniture.Concat(_state.StoredFurniture).Any(item => item.Id >= _state.NextFurnitureId))
+			{
 				return false;
+			}
 
 			int id = _state.NextFurnitureId;
 			int nextId;
@@ -524,7 +618,9 @@ namespace RD.Corporation
 		internal bool BuildForCommand(FurnitureKind kind, int x, int z, int rotation)
 		{
 			if (!Build(kind, x, z, rotation))
+			{
 				return false;
+			}
 
 			FurnitureState placed = _state.Furniture[^1];
 			_state.FurnitureUndo = new FurnitureUndoState
@@ -539,7 +635,9 @@ namespace RD.Corporation
 		{
 			FurnitureState item = _state.Furniture.Find(value => value.Id == id);
 			if (item == null || PreviewPlacement(item.Kind, x, z, rotation, id) != PlacementIssue.Valid)
+			{
 				return false;
+			}
 
 			_state.FurnitureUndo = null;
 			item.X = x;
@@ -552,11 +650,15 @@ namespace RD.Corporation
 		{
 			FurnitureState item = _state.Furniture.Find(value => value.Id == id);
 			if (item == null)
+			{
 				return false;
+			}
 
 			FurnitureState before = CopyFurniture(item);
 			if (!MoveFurniture(id, x, z, rotation))
+			{
 				return false;
+			}
 
 			_state.FurnitureUndo = new FurnitureUndoState
 			{
@@ -572,11 +674,15 @@ namespace RD.Corporation
 		{
 			FurnitureState item = _state.Furniture.Find(value => value.Id == id);
 			if (item == null)
+			{
 				return PlacementIssue.MissingItem;
+			}
 
 			PlacementIssue removalIssue = FurnitureRemovalIssue(item, confirmActiveResourceShutdown);
 			if (removalIssue != PlacementIssue.Valid)
+			{
 				return removalIssue;
+			}
 
 			FurnitureState before = CopyFurniture(item);
 			_state.FurnitureUndo = null;
@@ -597,7 +703,9 @@ namespace RD.Corporation
 		{
 			FurnitureState item = _state.StoredFurniture.Find(value => value.Id == id);
 			if (item == null || PreviewStoredPlacement(id, x, z, rotation) != PlacementIssue.Valid)
+			{
 				return false;
+			}
 
 			_state.FurnitureUndo = null;
 			_state.StoredFurniture.Remove(item);
@@ -613,11 +721,15 @@ namespace RD.Corporation
 		{
 			FurnitureState item = _state.StoredFurniture.Find(value => value.Id == id);
 			if (item == null)
+			{
 				return false;
+			}
 
 			FurnitureState before = CopyFurniture(item);
 			if (!PlaceStoredFurniture(id, x, z, rotation))
+			{
 				return false;
+			}
 
 			FurnitureState placed = _state.Furniture.Find(value => value.Id == id);
 			_state.FurnitureUndo = new FurnitureUndoState
@@ -634,12 +746,16 @@ namespace RD.Corporation
 		{
 			FurnitureState item = _state.Furniture.Find(value => value.Id == id);
 			if (item == null || FurnitureRemovalIssue(item, confirmActiveResourceShutdown) != PlacementIssue.Valid)
+			{
 				return false;
+			}
 
 			int saleValue = FurnitureSaleValue(item.PaidPrice);
 			if (!FinanceSystem.CanReceive(_state.Finance, saleValue, CashReason.FurnitureSale, 0, _state.GameSeconds,
 				SettlementPeriodSeconds, DebtRepaymentBasisPoints))
+			{
 				return false;
+			}
 
 			Receive(saleValue, CashReason.FurnitureSale, 0);
 			_state.FurnitureUndo = null;
@@ -653,13 +769,17 @@ namespace RD.Corporation
 		{
 			FurnitureUndoState undo = _state.FurnitureUndo;
 			if (undo == null || !Enum.IsDefined(typeof(FurnitureUndoKind), undo.Kind) || undo.After == null)
+			{
 				return false;
+			}
 
 			FurnitureState current = undo.Kind == FurnitureUndoKind.Store
 				? _state.StoredFurniture.Find(value => value.Id == undo.After.Id)
 				: _state.Furniture.Find(value => value.Id == undo.After.Id);
 			if (current == null || !SameFurniture(current, undo.After))
+			{
 				return false;
+			}
 
 			switch (undo.Kind)
 			{
@@ -667,7 +787,9 @@ namespace RD.Corporation
 					int refund = current.PaidPrice;
 					if (!FinanceSystem.CanReceive(_state.Finance, refund, CashReason.FurnitureUndo, 0, _state.GameSeconds,
 						SettlementPeriodSeconds, debtRepaymentBasisPoints: 0))
+					{
 						return false;
+					}
 
 					FinanceSystem.Receive(_state.Finance, refund, CashReason.FurnitureUndo, 0, _state.GameSeconds,
 						SettlementPeriodSeconds, debtRepaymentBasisPoints: 0);
@@ -677,14 +799,18 @@ namespace RD.Corporation
 				case FurnitureUndoKind.Move:
 					if (undo.Before == null || PreviewPlacement(undo.Before.Kind, undo.Before.X, undo.Before.Z,
 						undo.Before.Rotation, undo.Before.Id) != PlacementIssue.Valid)
+					{
 						return false;
+					}
 
 					RestoreFurniture(current, undo.Before);
 					break;
 				case FurnitureUndoKind.Store:
 					if (undo.Before == null || PreviewStoredPlacement(current.Id, undo.Before.X, undo.Before.Z,
 						undo.Before.Rotation) != PlacementIssue.Valid)
+					{
 						return false;
+					}
 
 					_state.StoredFurniture.Remove(current);
 					RestoreFurniture(current, undo.Before);
@@ -693,7 +819,9 @@ namespace RD.Corporation
 					break;
 				case FurnitureUndoKind.Place:
 					if (FurnitureRemovalIssue(current) != PlacementIssue.Valid)
+					{
 						return false;
+					}
 
 					_state.Furniture.Remove(current);
 					RestoreFurniture(current, undo.Before);
@@ -711,11 +839,15 @@ namespace RD.Corporation
 		private PlacementIssue FurnitureRemovalIssue(FurnitureState item, bool confirmActiveResourceShutdown = false)
 		{
 			if (_state.Employees.Any(worker => worker.DeskId == item.Id))
+			{
 				return PlacementIssue.AssignedDesk;
+			}
 
 			if (item.Kind == FurnitureKind.QaStand && _state.Furniture.Count(value => value.Kind == FurnitureKind.QaStand) == 1 &&
 				_state.Orders.Any(order => order.Active && order.Stage == OrderStage.Verification) && !confirmActiveResourceShutdown)
+			{
 				return PlacementIssue.InUse;
+			}
 
 			return PlacementIssue.Valid;
 		}
@@ -748,7 +880,9 @@ namespace RD.Corporation
 		public bool Hire(int employeeId)
 		{
 			if (!EmployeeCatalog.IsKnown(employeeId) || _state.Employees.Any(worker => worker.DefinitionId == employeeId))
+			{
 				return false;
+			}
 
 			EmployeeDefinition candidate = EmployeeCatalog.Get(employeeId);
 			FurnitureState desk = _state.Furniture.Find(item =>
@@ -767,7 +901,9 @@ namespace RD.Corporation
 			if (_state.NextEmployeeId <= 0 || _state.Employees.Any(worker => worker.Id >= _state.NextEmployeeId) ||
 				desk == null || !FinanceSystem.CanSpend(_state.Finance, candidate.Fee) ||
 				!EmployeeCatalog.CanRecruit(candidate, _state.Chapter))
+			{
 				return false;
+			}
 
 			Spend(candidate.Fee, CashReason.Hire);
 			_state.Employees.Add(new EmployeeState
@@ -775,9 +911,12 @@ namespace RD.Corporation
 				Id = _state.NextEmployeeId, DefinitionId = employeeId, DeskId = desk.Id,
 				Name = "Employee " + _state.NextEmployeeId,
 				AvatarId = "avatar_" + (_state.NextEmployeeId % 6 + 1),
+				TraitId = EmployeeCatalog.TraitIdOf(candidate.Trait),
 				Role = candidate.Role,
 				Skill = candidate.Skill,
 				Salary = candidate.Salary,
+				Motivation = _balance?.StartingMotivation ?? 80,
+				Fatigue = _balance?.StartingFatigue ?? 0,
 				SupportDuty = candidate.Role == EmployeeRole.SupportSpecialist
 			});
 			_state.NextEmployeeId = nextEmployeeId;
@@ -793,7 +932,9 @@ namespace RD.Corporation
 			if (candidate == null || desk == null || !EmployeeCatalog.CanRecruit(candidate.Role, _state.Chapter) ||
 				!FinanceSystem.CanSpend(_state.Finance, candidate.Fee) || _state.NextEmployeeId <= 0 ||
 				_state.Employees.Any(worker => worker.Id >= _state.NextEmployeeId))
+			{
 				return false;
+			}
 
 			int nextEmployeeId;
 			try
@@ -813,9 +954,12 @@ namespace RD.Corporation
 				DeskId = desk.Id,
 				Name = candidate.Name,
 				AvatarId = candidate.AvatarId,
+				TraitId = candidate.TraitId,
 				Role = candidate.Role,
 				Skill = candidate.Skill,
 				Salary = candidate.Salary,
+				Motivation = _balance?.StartingMotivation ?? 80,
+				Fatigue = _balance?.StartingFatigue ?? 0,
 				SupportDuty = candidate.Role == EmployeeRole.SupportSpecialist
 			});
 			_state.NextEmployeeId = nextEmployeeId;
@@ -827,9 +971,14 @@ namespace RD.Corporation
 		{
 			EmployeeState worker = FindEmployee(employeeId);
 			if (worker == null)
+			{
 				return false;
+			}
 
 			Charge(MonthlySalary(worker), CashReason.DismissalCompensation);
+			foreach (EmployeeState trainee in _state.Employees.Where(item => item.MentorId == employeeId))
+				trainee.MentorId = 0;
+
 			return _state.Employees.Remove(worker);
 		}
 
@@ -838,7 +987,9 @@ namespace RD.Corporation
 			EmployeeState worker = FindEmployee(employeeId);
 			OrderState order = Find(orderId);
 			if (worker == null || (orderId != 0 && (order == null || !order.Active || EmployeeCatalog.RoleOf(worker) == EmployeeRole.SupportSpecialist)))
+			{
 				return false;
+			}
 
 			worker.OrderId = orderId;
 			worker.SupportDuty = false;
@@ -848,23 +999,58 @@ namespace RD.Corporation
 		public bool Train(int employeeId)
 		{
 			EmployeeState worker = FindEmployee(employeeId);
-			if (worker == null || worker.TrainingEndsAt != 0 || EmployeeCatalog.SkillOf(worker) >= 5)
+			if (worker == null || worker.TrainingEndsAt != 0 || worker.Resting || EmployeeCatalog.SkillOf(worker) >= 5 ||
+				_state.Employees.Any(item => item.MentorId == employeeId && item.TrainingEndsAt > _state.GameSeconds))
+			{
 				return false;
+			}
 
 			int price = EmployeeCatalog.TrainingPrice(worker);
 			if (!FinanceSystem.CanSpend(_state.Finance, price))
+			{
 				return false;
+			}
 
 			FurnitureState desk = _state.Furniture.Find(item => item.Id == worker.DeskId);
-			Dictionary<(int, int), int> nearby = Nearby(desk, _state.Furniture, 2);
-			bool mentor = _state.Employees.Any(item =>
-				item.Id != employeeId &&
-				item.TrainingEndsAt == 0 &&
-				EmployeeCatalog.Get(item.DefinitionId).Trait == EmployeeTrait.Mentor &&
-				nearby.ContainsKey(OfficeGrid.Approach(_state.Furniture.Find(value => value.Id == item.DeskId)))
-			);
+			Dictionary<(int, int), int> nearby = desk == null
+				? new Dictionary<(int, int), int>()
+				: Nearby(desk, _state.Furniture, 2);
+			List<(EmployeeState Worker, int Distance)> nearbyMentors = new();
+			foreach (EmployeeState candidate in _state.Employees)
+			{
+				if (candidate.Id == employeeId || candidate.TrainingEndsAt != 0 ||
+					EmployeeCatalog.TraitIdOf(candidate) != "mentor" ||
+					MentorCapacityUsedBasisPoints(candidate.Id) + MentorCapacityCostBasisPoints > 10000)
+				{
+					continue;
+				}
+
+				FurnitureState mentorDesk = _state.Furniture.Find(item => item.Id == candidate.DeskId);
+				if (mentorDesk != null && IsNearby(nearby, mentorDesk, out int distance) && distance <= 2)
+				{
+					nearbyMentors.Add((candidate, distance));
+				}
+			}
+
+			EmployeeState mentor = nearbyMentors.OrderBy(item => item.Distance).ThenBy(item => item.Worker.Id)
+				.Select(item => item.Worker).FirstOrDefault();
+			TraitContentDefinition mentorTrait = mentor == null ? null : EmployeeCatalog.TraitOf(mentor, _balance?.Content);
+			int trainingSpeedBonus = mentor == null ? 0 : mentorTrait == null
+				? MentorTrainingSpeedBasisPoints
+				: mentorTrait.EffectType == TraitEffectType.TrainingSpeed ? mentorTrait.AmountBasisPoints : 0;
+			long trainingEndsAt;
+			try
+			{
+				trainingEndsAt = checked(_state.GameSeconds + TrainingDurationSeconds(trainingSpeedBonus));
+			}
+			catch (OverflowException)
+			{
+				return false;
+			}
+
 			Spend(price, CashReason.Training);
-			worker.TrainingEndsAt = checked(_state.GameSeconds + TrainingDurationSeconds(mentor));
+			worker.MentorId = mentor?.Id ?? 0;
+			worker.TrainingEndsAt = trainingEndsAt;
 			return true;
 		}
 
@@ -874,7 +1060,9 @@ namespace RD.Corporation
 			if (worker == null ||
 				!_state.Furniture.Any(item => item.Id == deskId && OfficeGrid.IsWorkplace(item.Kind)) ||
 				_state.Employees.Any(item => item.Id != employeeId && item.DeskId == deskId))
+			{
 				return false;
+			}
 
 			worker.DeskId = deskId;
 			return true;
@@ -884,7 +1072,9 @@ namespace RD.Corporation
 		{
 			OrderState order = Find(orderId);
 			if (order == null || order.Stage != OrderStage.Rework || order.ReusedModules == Capability.None)
+			{
 				return false;
+			}
 
 			order.RemainingWork = OrderCatalog.WorkSaved(order.TemplateId, order.ReusedModules);
 			order.ReusedModules = Capability.None;
@@ -906,7 +1096,9 @@ namespace RD.Corporation
 			{
 				ModuleState module = reuse ? LatestModule(capability) : null;
 				if (module != null)
+				{
 					reused |= capability;
+				}
 
 				debt += module?.Debt ?? 5;
 				count++;
@@ -941,11 +1133,15 @@ namespace RD.Corporation
 				}
 
 				if (pin == null)
+				{
 					order.Pins.Add(new ModulePin { Capability = capability, Version = module.Version });
+				}
 
 				order.PlatformModules |= capability;
 				if (order.Rush)
+				{
 					module.Debt = Math.Min(100, module.Debt + (order.QualitySpecialist ? 10 : 15));
+				}
 			}
 		}
 
@@ -955,8 +1151,12 @@ namespace RD.Corporation
 		private static IEnumerable<Capability> Capabilities(Capability mask)
 		{
 			for (int bit = (int)Capability.Slots; bit <= (int)Capability.Sync; bit *= 2)
+			{
 				if (((Capability)bit & mask) != 0)
+				{
 					yield return (Capability)bit;
+				}
+			}
 		}
 
 		private static int Quality(OrderDefinition definition, bool rush, int debt) => Math.Clamp(
@@ -970,12 +1170,16 @@ namespace RD.Corporation
 		private void ClearAssignments(int orderId)
 		{
 			foreach (EmployeeState worker in _state.Employees)
+			{
 				if (worker.OrderId == orderId)
+				{
 					worker.OrderId = 0;
+				}
+			}
 		}
 
 		private IEnumerable<EmployeeState> EligibleWorkers(OrderState order) => _state.Employees.Where(worker =>
-			worker.TrainingEndsAt == 0 && !worker.SupportDuty &&
+			worker.TrainingEndsAt == 0 && !worker.Resting && !worker.SupportDuty &&
 			HasInstalledDesk(worker) &&
 			(worker.OrderId == 0 || worker.OrderId == order.Id) &&
 				EmployeeCatalog.RolePercent(EmployeeCatalog.RoleOf(worker), order.Stage, _balance?.Content) > 0
@@ -986,12 +1190,103 @@ namespace RD.Corporation
 			int baseRate = stage == OrderStage.Development
 				? checked((int)((long)BaseWorkPerWeek * 12500 / 10000))
 				: BaseWorkPerWeek;
-			return baseRate *
+			string workPackageId = EmployeeCatalog.WorkPackageId(stage);
+			long rate = (long)baseRate *
 				(75 + 25 * EmployeeCatalog.SkillOf(worker)) *
 				EmployeeCatalog.RolePercent(EmployeeCatalog.RoleOf(worker), stage, _balance?.Content) *
 				(100 + WorkplaceBonus(worker, stage, stand, _state.Furniture)) /
 				10000;
+			int traitBonus = TraitWorkRateBonusBasisPoints(worker, workPackageId, _state.Furniture);
+			rate = rate * (10000 + traitBonus) / 10000;
+			rate = rate * MentorCapacityRemainingBasisPoints(worker.Id) / 10000;
+			rate = ApplyEmployeeRateFactors(worker, rate);
+			return checked((int)rate);
 		}
+
+		private long ApplyEmployeeRateFactors(EmployeeState worker, long rate)
+		{
+			if (!HasWellbeingRules)
+			{
+				return rate;
+			}
+
+			int motivation = _balance?.MotivationFactorBasisPoints(worker.Motivation)
+				?? 6000 + (int)(5000L * Math.Clamp(worker.Motivation, 0, 100) / 100);
+			int fatigue = _balance?.FatigueFactorBasisPoints(worker.Fatigue)
+				?? 10000 - (int)(4000L * Math.Clamp(worker.Fatigue, 0, 100) / 100);
+			rate = rate * motivation / 10000;
+			rate = rate * fatigue / 10000;
+			if (IsCrunchActive)
+			{
+				rate = rate * (10000 + CrunchRateBasisPoints) / 10000;
+			}
+
+			return rate;
+		}
+
+		private int TraitWorkRateBonusBasisPoints(EmployeeState worker, string workPackageId, List<FurnitureState> layout)
+		{
+			TraitContentDefinition trait = EmployeeCatalog.TraitOf(worker, _balance?.Content);
+			if (trait == null || trait.AmountBasisPoints <= 0)
+			{
+				return 0;
+			}
+
+			int workPackageBonus = EmployeeCatalog.TraitWorkRateBonusBasisPoints(worker, workPackageId, _balance?.Content);
+			return trait.EffectType switch
+			{
+				TraitEffectType.QuietZoneSpeed when IsInEffectZone(worker, layout, FurnitureEffectKind.QuietZone, "human") =>
+					trait.AmountBasisPoints,
+				TraitEffectType.MeetingSynergy when workPackageId == "design" &&
+					IsInEffectZone(worker, layout, FurnitureEffectKind.Synergy, "design") => trait.AmountBasisPoints,
+				_ => workPackageBonus
+			};
+		}
+
+		private bool IsInEffectZone(
+			EmployeeState worker,
+			List<FurnitureState> layout,
+			FurnitureEffectKind kind,
+			string targetId
+		)
+		{
+			if (_balance == null || _officeGrid.IsLegacyAndroid)
+			{
+				return false;
+			}
+
+			FurnitureState desk = layout.Find(item => item.Id == worker.DeskId);
+			if (desk == null)
+			{
+				return false;
+			}
+
+			foreach (FurnitureEffectContentDefinition effect in _balance.Content.FurnitureEffects)
+			{
+				if (effect.Kind != kind || effect.TargetId != targetId)
+				{
+					continue;
+				}
+
+				Dictionary<(int, int), int> nearby = Nearby(desk, layout, effect.RadiusCells);
+				foreach (FurnitureState item in layout)
+				{
+					if (item.DefinitionId == effect.FurnitureId && IsNearby(nearby, item, out int distance) &&
+						distance <= effect.RadiusCells)
+					{
+						return true;
+					}
+				}
+			}
+
+			return false;
+		}
+
+		private int MentorCapacityUsedBasisPoints(int mentorId) => checked(_state.Employees.Count(item =>
+			item.MentorId == mentorId && item.TrainingEndsAt > _state.GameSeconds) * MentorCapacityCostBasisPoints);
+
+		private int MentorCapacityRemainingBasisPoints(int mentorId) =>
+			Math.Max(0, 10000 - MentorCapacityUsedBasisPoints(mentorId));
 
 		public IReadOnlyList<(int Employee, OrderStage Stage, int Delta)> PreviewLayoutEffects(
 			List<FurnitureState> layout
@@ -999,16 +1294,22 @@ namespace RD.Corporation
 		{
 			List<(int, OrderStage, int)> effects = new();
 			foreach (EmployeeState worker in _state.Employees)
+			{
 				for (OrderStage stage = OrderStage.Research; stage <= OrderStage.Verification; stage++)
 				{
 					if (EmployeeCatalog.RolePercent(EmployeeCatalog.RoleOf(worker), stage, _balance?.Content) == 0)
+					{
 						continue;
+					}
 
 					int delta = BestWorkplaceBonus(worker, stage, layout) -
 						BestWorkplaceBonus(worker, stage, _state.Furniture);
 					if (delta != 0)
+					{
 						effects.Add((worker.Id, stage, delta));
+					}
 				}
+			}
 
 			return effects;
 		}
@@ -1016,7 +1317,9 @@ namespace RD.Corporation
 		private int BestWorkplaceBonus(EmployeeState worker, OrderStage stage, List<FurnitureState> layout)
 		{
 			if (stage != OrderStage.Verification)
+			{
 				return WorkplaceBonus(worker, stage, null, layout);
+			}
 
 			return layout.Where(item => item.Kind == FurnitureKind.QaStand && QaSlotCount(item) > 0)
 				.Select(item => WorkplaceBonus(worker, stage, item, layout)).DefaultIfEmpty(0).Max();
@@ -1032,13 +1335,19 @@ namespace RD.Corporation
 			if (_balance != null && !_officeGrid.IsLegacyAndroid)
 			{
 				if (stage != OrderStage.Verification || stand == null || QaSlotCount(stand) == 0)
+				{
 					return 0;
+				}
 
 				int bonusBasisPoints = 0;
 				foreach (FurnitureEffectContentDefinition effect in _balance.Content.FurnitureEffects)
+				{
 					if (effect.FurnitureId == stand.DefinitionId && effect.Kind == FurnitureEffectKind.AdjacencySpeed &&
 						effect.TargetId == "qa_near_dev" && HasNearbyDeveloper(stand, effect.RadiusCells, layout))
+					{
 						bonusBasisPoints = Math.Max(bonusBasisPoints, effect.AmountBasisPoints);
+					}
+				}
 
 				return Math.Min(2500, Math.Max(0, bonusBasisPoints)) / 100;
 			}
@@ -1065,26 +1374,34 @@ namespace RD.Corporation
 				layout.Any(item =>
 					item.Kind == FurnitureKind.MeetingTable && IsNearby(nearby, item, out _)
 				))
+			{
 				bonus += 15;
+			}
 
 			if (stand != null &&
 				_state.Employees.Any(item => EmployeeCatalog.RoleOf(item) == EmployeeRole.Programmer &&
 					IsNearby(Nearby(layout.Find(value => value.Id == item.DeskId), layout, 2), stand, out _)
 				))
+			{
 				bonus += 10;
+			}
 
 			if (definition.Trait == EmployeeTrait.Focus &&
 				layout.Any(item =>
 					item.Kind == FurnitureKind.Partition && Math.Abs(item.X - desk.X) + Math.Abs(item.Z - desk.Z) == 1
 				))
+			{
 				bonus += 10;
+			}
 
 			if (layout.Any(item => IsNearby(nearby, item, out int distance) && distance <= 2 &&
 				((stage == OrderStage.Research && item.Kind == FurnitureKind.PlanningBoard)
 				|| (stage == OrderStage.Development && item.Kind == FurnitureKind.AutomationRack)
 				|| (stage == OrderStage.Verification && item.Kind == FurnitureKind.Archive)
 				|| (definition.Trait == EmployeeTrait.Focus && item.Kind == FurnitureKind.QuietBooth))))
+			{
 				bonus += 8;
+			}
 
 			return Math.Min(25, bonus);
 		}
@@ -1094,15 +1411,21 @@ namespace RD.Corporation
 			foreach (EmployeeState worker in _state.Employees)
 			{
 				if (EmployeeCatalog.RoleOf(worker) != EmployeeRole.Programmer)
+				{
 					continue;
+				}
 
 				FurnitureState desk = layout.Find(item => item.Id == worker.DeskId);
 				if (desk == null)
+				{
 					continue;
+				}
 
 				Dictionary<(int, int), int> nearby = Nearby(desk, layout, radius);
 				if (IsNearby(nearby, stand, out int distance) && distance <= radius)
+				{
 					return true;
+				}
 			}
 
 			return false;
@@ -1111,10 +1434,14 @@ namespace RD.Corporation
 		private int QaSlotCount(FurnitureState item)
 		{
 			if (item == null || item.Kind != FurnitureKind.QaStand)
+			{
 				return 0;
+			}
 
 			if (_balance == null || _officeGrid.IsLegacyAndroid)
+			{
 				return 1;
+			}
 
 			return _balance.TryGetFurniture(item.Kind, out FurnitureContentDefinition definition)
 				? definition.QaSlots
@@ -1134,8 +1461,10 @@ namespace RD.Corporation
 		{
 			List<FurnitureState> slots = new();
 			foreach (FurnitureState item in layout)
+			{
 				for (int slot = 0; slot < QaSlotCount(item); slot++)
 					slots.Add(item);
+			}
 
 			return slots;
 		}
@@ -1143,7 +1472,9 @@ namespace RD.Corporation
 		private Dictionary<(int, int), int> Nearby(FurnitureState origin, IReadOnlyList<FurnitureState> layout, int distance)
 		{
 			if (_officeGrid.IsLegacyAndroid)
+			{
 				return OfficeGrid.Nearby(origin, layout, distance, _state.Expanded);
+			}
 
 			return _balance == null
 				? OfficeGrid.Nearby(origin, layout, distance, _officeGrid)
@@ -1158,13 +1489,57 @@ namespace RD.Corporation
 			{
 				GridCell? approach = OfficeGrid.ApproachCell(item, definition);
 				if (approach.HasValue)
+				{
 					return nearby.TryGetValue((approach.Value.X, approach.Value.Z), out distance);
+				}
 
+				return TryGetNearestAccessibleNeighborDistance(item, definition, nearby, out distance);
+			}
+
+			return nearby.TryGetValue(OfficeGrid.Approach(item), out distance);
+		}
+
+		private static bool TryGetNearestAccessibleNeighborDistance(
+			FurnitureState item,
+			FurnitureContentDefinition definition,
+			Dictionary<(int, int), int> nearby,
+			out int distance
+		)
+		{
+			(int width, int depth) = OfficeGrid.Size(definition, item.Rotation);
+			int nearestDistance = int.MaxValue;
+			for (int x = item.X; x < item.X + width; x++)
+			{
+				if (nearby.TryGetValue((x, item.Z - 1), out int southDistance))
+				{
+					nearestDistance = Math.Min(nearestDistance, southDistance);
+				}
+				if (nearby.TryGetValue((x, item.Z + depth), out int northDistance))
+				{
+					nearestDistance = Math.Min(nearestDistance, northDistance);
+				}
+			}
+
+			for (int z = item.Z; z < item.Z + depth; z++)
+			{
+				if (nearby.TryGetValue((item.X - 1, z), out int westDistance))
+				{
+					nearestDistance = Math.Min(nearestDistance, westDistance);
+				}
+				if (nearby.TryGetValue((item.X + width, z), out int eastDistance))
+				{
+					nearestDistance = Math.Min(nearestDistance, eastDistance);
+				}
+			}
+
+			if (nearestDistance == int.MaxValue)
+			{
 				distance = 0;
 				return false;
 			}
 
-			return nearby.TryGetValue(OfficeGrid.Approach(item), out distance);
+			distance = nearestDistance;
+			return true;
 		}
 	}
 }

@@ -30,9 +30,13 @@ namespace RD.Corporation
 		public FurnitureFootprint(int width, int depth)
 		{
 			if (width <= 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(width));
+			}
 			if (depth <= 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(depth));
+			}
 
 			Width = width;
 			Depth = depth;
@@ -41,7 +45,9 @@ namespace RD.Corporation
 		public (int Width, int Depth) Rotated(int rotation)
 		{
 			if (rotation < 0 || rotation > 3)
+			{
 				throw new ArgumentOutOfRangeException(nameof(rotation));
+			}
 
 			return rotation % 2 == 0 ? (Width, Depth) : (Depth, Width);
 		}
@@ -89,6 +95,21 @@ namespace RD.Corporation
 		Synergy,
 		ForecastPrecision,
 		RestRecovery
+	}
+
+	public enum TraitEffectType
+	{
+		TrainingSpeed,
+		QaQuality,
+		DesignSpeed,
+		QuietZoneSpeed,
+		MeetingSynergy,
+		CrossRoleSpeed,
+		ResearchSpeed,
+		Originality,
+		ForecastPrecision,
+		ProgrammingSpeed,
+		FatigueGain
 	}
 
 	public enum WorkResourceKind
@@ -431,6 +452,27 @@ namespace RD.Corporation
 		}
 	}
 
+	public sealed class TraitContentDefinition
+	{
+		public string Id { get; }
+		public string NameKey { get; }
+		public string MinimumEraId { get; }
+		public bool Demo { get; }
+		public TraitEffectType EffectType { get; }
+		public int AmountBasisPoints { get; }
+
+		public TraitContentDefinition(string id, string nameKey, string minimumEraId, bool demo, TraitEffectType effectType,
+			int amountBasisPoints)
+		{
+			Id = id;
+			NameKey = nameKey;
+			MinimumEraId = minimumEraId;
+			Demo = demo;
+			EffectType = effectType;
+			AmountBasisPoints = amountBasisPoints;
+		}
+	}
+
 	public sealed class ContentValidationException : InvalidOperationException
 	{
 		public ContentValidationException(string message) : base(message) { }
@@ -444,6 +486,7 @@ namespace RD.Corporation
 		private readonly IReadOnlyDictionary<string, RoleContentDefinition> _rolesById;
 		private readonly IReadOnlyDictionary<string, WorkPackageContentDefinition> _workPackagesById;
 		private readonly IReadOnlyDictionary<string, BalanceContentDefinition> _balanceById;
+		private readonly IReadOnlyDictionary<string, TraitContentDefinition> _traitsById;
 
 		public IReadOnlyList<OfficeContentDefinition> Offices { get; }
 		public IReadOnlyList<FurnitureContentDefinition> Furniture { get; }
@@ -456,6 +499,10 @@ namespace RD.Corporation
 		public IReadOnlyList<WorkPackageContentDefinition> WorkPackages { get; }
 		public IReadOnlyList<BalanceContentDefinition> Balance { get; }
 		public IReadOnlyList<EmployeeNameContentDefinition> EmployeeNames { get; }
+		public IReadOnlyList<TraitContentDefinition> Traits { get; }
+		public IReadOnlyList<TraitContentDefinition> DemoTraits { get; }
+		public GameDesignCatalog GameDesign { get; }
+		public IReadOnlyList<EraContentDefinition> Eras { get; }
 
 		public ContentRegistry(
 			IEnumerable<OfficeContentDefinition> offices,
@@ -466,7 +513,10 @@ namespace RD.Corporation
 			IEnumerable<WorkPackageContentDefinition> workPackages,
 			IEnumerable<BalanceContentDefinition> balance,
 			IEnumerable<EmployeeNameContentDefinition> employeeNames = null,
-			IEnumerable<RoleContentDefinition> roles = null
+			IEnumerable<RoleContentDefinition> roles = null,
+			IEnumerable<TraitContentDefinition> traits = null,
+			GameDesignCatalog gameDesign = null,
+			IEnumerable<EraContentDefinition> eras = null
 		)
 		{
 			Offices = CopyWithUniqueIds(offices, "offices", item => item.Id);
@@ -482,16 +532,39 @@ namespace RD.Corporation
 			WorkPackages = CopyWithUniqueIds(workPackages, "work_packages", item => item.Id);
 			Balance = CopyWithUniqueIds(balance, "balance", item => item.Id);
 			EmployeeNames = CopyWithUniqueIds(employeeNames ?? Array.Empty<EmployeeNameContentDefinition>(), "employee_names", item => item.Id);
+			Traits = CopyWithUniqueIds(traits ?? Array.Empty<TraitContentDefinition>(), "traits", item => item.Id);
+			DemoTraits = Array.AsReadOnly(Traits.Where(item => item.Demo).ToArray());
+			GameDesign = gameDesign;
+			Eras = Array.AsReadOnly(CopyWithUniqueIds(eras ?? Array.Empty<EraContentDefinition>(), "eras", item => item.Id)
+				.OrderBy(item => item.StartWeek).ToArray());
+			if (Eras.Count > 0 && (Eras[0].StartWeek != 1 || Eras.Any(item => string.IsNullOrWhiteSpace(item.NameKey)) ||
+				Eras.Select(item => item.StartWeek).Distinct().Count() != Eras.Count))
+			{
+				throw new ContentValidationException("The eras table must start at week 1 and use named, unique start weeks.");
+			}
 			if (EmployeeNames.Any(item => string.IsNullOrWhiteSpace(item.Name) ||
 				item.NameKind is not ("given" or "family")))
+			{
 				throw new ContentValidationException("The employee_names table contains an invalid name or name_kind.");
+			}
 			if (Roles.Any(item => string.IsNullOrWhiteSpace(item.NameKey) || string.IsNullOrWhiteSpace(item.MinimumEraId) ||
 				item.BaseSalary < 0 || item.HireCost < 0 || item.DesignBasisPoints is < 0 or > 20000 ||
 				item.ProgrammingBasisPoints is < 0 or > 20000 || item.ArtBasisPoints is < 0 or > 20000 ||
 				item.QaBasisPoints is < 0 or > 20000 || item.SupportBasisPoints is < 0 or > 20000 ||
 				item.MarketingBasisPoints is < 0 or > 20000 || item.BuildBasisPoints is < 0 or > 20000 ||
 				item.ResearchBasisPoints is < 0 or > 20000))
+			{
 				throw new ContentValidationException("The roles table contains invalid metadata or work-rate basis points.");
+			}
+			if (Traits.Any(item => string.IsNullOrWhiteSpace(item.NameKey) || string.IsNullOrWhiteSpace(item.MinimumEraId) ||
+				!Enum.IsDefined(typeof(TraitEffectType), item.EffectType) || item.AmountBasisPoints is <= -10000 or > 20000))
+			{
+				throw new ContentValidationException("The traits table contains invalid metadata or effect values.");
+			}
+			if (Traits.Count > 0 && StartingEmployees.Any(item => !Traits.Any(trait => trait.Id == item.TraitId)))
+			{
+				throw new ContentValidationException("The starting_employees table references an unknown trait.");
+			}
 
 			_officesById = new ReadOnlyDictionary<string, OfficeContentDefinition>(Offices.ToDictionary(item => item.Id,
 				StringComparer.Ordinal));
@@ -502,6 +575,8 @@ namespace RD.Corporation
 			_workPackagesById = new ReadOnlyDictionary<string, WorkPackageContentDefinition>(WorkPackages.ToDictionary(item => item.Id,
 				StringComparer.Ordinal));
 			_balanceById = new ReadOnlyDictionary<string, BalanceContentDefinition>(Balance.ToDictionary(item => item.Id,
+				StringComparer.Ordinal));
+			_traitsById = new ReadOnlyDictionary<string, TraitContentDefinition>(Traits.ToDictionary(item => item.Id,
 				StringComparer.Ordinal));
 			_rolesById = new ReadOnlyDictionary<string, RoleContentDefinition>(Roles.ToDictionary(item => item.Id,
 				StringComparer.Ordinal));
@@ -517,12 +592,19 @@ namespace RD.Corporation
 		public bool TryGetRole(string id, out RoleContentDefinition definition) => _rolesById.TryGetValue(id, out definition);
 		public bool TryGetWorkPackage(string id, out WorkPackageContentDefinition definition) => _workPackagesById.TryGetValue(id, out definition);
 		public bool TryGetBalance(string id, out BalanceContentDefinition definition) => _balanceById.TryGetValue(id, out definition);
+		public bool TryGetTrait(string id, out TraitContentDefinition definition)
+		{
+			definition = null;
+			return !string.IsNullOrWhiteSpace(id) && _traitsById.TryGetValue(id, out definition);
+		}
 
 		private static IReadOnlyList<T> CopyWithUniqueIds<T>(IEnumerable<T> source, string table, Func<T, string> getId)
 			where T : class
 		{
 			if (source == null)
+			{
 				throw new ContentValidationException($"The '{table}' content table is missing.");
+			}
 
 			List<T> copy = source.ToList();
 			Dictionary<string, int> firstIndexById = new(StringComparer.Ordinal);
@@ -530,14 +612,20 @@ namespace RD.Corporation
 			{
 				T item = copy[index];
 				if (item == null)
+				{
 					throw new ContentValidationException($"The '{table}' table contains a null record at row {index + 2}.");
+				}
 
 				string id = getId(item);
 				if (string.IsNullOrWhiteSpace(id))
+				{
 					throw new ContentValidationException($"The '{table}' table has a missing ID at row {index + 2}.");
+				}
 
 				if (firstIndexById.TryGetValue(id, out int firstIndex))
+				{
 					throw new ContentValidationException($"The '{table}' table has duplicate ID '{id}' at rows {firstIndex + 2} and {index + 2}.");
+				}
 
 				firstIndexById.Add(id, index);
 			}

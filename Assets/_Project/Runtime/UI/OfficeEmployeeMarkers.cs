@@ -116,7 +116,9 @@ namespace RD.Corporation
 				if (pending >= PopThreshold && rested)
 				{
 					if (!_root.ClassListContains("reduce-motion"))
+					{
 						_parts[employeeId].Pop(Mathf.RoundToInt(pending / (float)WorkPerPoint), stage, PopSeconds);
+					}
 
 					_lastPop[employeeId] = now;
 					pending = 0;
@@ -178,7 +180,9 @@ namespace RD.Corporation
 			public void SetLabel(string text)
 			{
 				if (_label.text != text)
+				{
 					_label.text = text;
+				}
 			}
 
 			public void SetStage(string stage, string icon)
@@ -186,7 +190,9 @@ namespace RD.Corporation
 				if (_stage != stage)
 				{
 					if (_stage != null)
+					{
 						_marker.RemoveFromClassList("stage-" + _stage);
+					}
 					_stage = stage;
 					_marker.AddToClassList("stage-" + stage);
 				}
@@ -194,7 +200,9 @@ namespace RD.Corporation
 				if (_iconClass != icon)
 				{
 					if (_iconClass != null)
+					{
 						_icon.RemoveFromClassList(_iconClass);
+					}
 					_iconClass = icon;
 					_icon.AddToClassList(icon);
 				}
@@ -222,11 +230,15 @@ namespace RD.Corporation
 			float width = _layer.layout.width;
 			float height = _layer.layout.height;
 			if (!(width > 0f && height > 0f))
+			{
 				return;
+			}
 
 			_occupied.Clear();
 			Reserve(_tools);
-			Reserve(_header);
+			foreach (VisualElement card in _header.Children())
+				Reserve(card);
+
 			foreach ((int id, Button marker) in _markers)
 			{
 				Vector3 anchor = _layout.EmployeeStatusAnchor(id);
@@ -234,7 +246,9 @@ namespace RD.Corporation
 				bool visible = point.z > 0 && point.x is >= 0.04f and <= 0.96f && point.y is >= 0.05f and <= 0.96f;
 				marker.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
 				if (!visible)
+				{
 					continue;
+				}
 
 				// The label layer occupies the camera viewport, including when the UI renders into a separate texture.
 				float x = point.x * width;
@@ -266,7 +280,9 @@ namespace RD.Corporation
 		private Rect AvoidOverlap(Rect bounds, float layerWidth)
 		{
 			if (!OverlapsMarker(bounds))
+			{
 				return bounds;
+			}
 
 			float upperEdge = float.PositiveInfinity;
 			float leftEdge = float.PositiveInfinity;
@@ -284,7 +300,9 @@ namespace RD.Corporation
 			Rect upwards = bounds;
 			upwards.y = upperEdge - bounds.height - MarkerGap;
 			if (upwards.yMin >= 0f && !OverlapsMarker(upwards))
+			{
 				return upwards;
+			}
 
 			Rect right = bounds;
 			right.x = rightEdge + MarkerGap;
@@ -293,7 +311,9 @@ namespace RD.Corporation
 			bool canPlaceRight = right.xMax <= layerWidth && !OverlapsMarker(right);
 			bool canPlaceLeft = left.xMin >= 0f && !OverlapsMarker(left);
 			if (canPlaceRight && (!canPlaceLeft || right.x - bounds.x <= bounds.x - left.x))
+			{
 				return right;
+			}
 
 			return canPlaceLeft ? left : bounds;
 		}
@@ -301,8 +321,12 @@ namespace RD.Corporation
 		private bool OverlapsMarker(Rect bounds)
 		{
 			foreach (Rect placed in _occupied)
+			{
 				if (bounds.Overlaps(placed))
+				{
 					return true;
+				}
+			}
 
 			return false;
 		}

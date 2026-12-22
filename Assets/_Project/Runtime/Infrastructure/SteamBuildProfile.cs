@@ -56,7 +56,9 @@ namespace RD.Corporation
 		public string GetSaveDirectory(string persistentDataPath)
 		{
 			if (string.IsNullOrWhiteSpace(persistentDataPath))
+			{
 				throw new ArgumentException("A persistent data path is required.", nameof(persistentDataPath));
+			}
 
 			return Path.Combine(Path.GetFullPath(persistentDataPath), "Steam", _edition.ToString());
 		}

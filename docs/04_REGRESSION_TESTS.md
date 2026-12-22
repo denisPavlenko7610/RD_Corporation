@@ -31,3 +31,4 @@
 - Финансовые regression-проверки нового Core покрывают сверку `OpeningCash + receipts - payments = ClosingCash`, распределение до 25% каждого поступления с целочисленным округлением вниз и debt cap, отказ покупок при нулевой кассе и отсутствие отрицательного баланса.
 - Финансовая проекция использует только текущие subscriptions, штат и rent; необязательные future sales/contracts/events явно исключены, а 4/12-недельные horizons и `CompanySession` facade проходят EditMode-проверки. Для projection/UI по-прежнему требуется явно показывать её допущения.
 - Новые сценарии для версионированных EngineVersion, save/load продукта и миграции с QA/rollback добавлять вместе с соответствующими Steam Core-правилами, не подменяя ими перечисленные baseline-тесты прототипа.
+- Аудит 2026-12-22 (Unity 7000.0.0b2): EditMode — **207/207 Passed**; PlayMode — 25 Passed, 4 Skipped, 1 Failed (T157); SimulationHarness — `BaselineMatched=false` (T158); `compilationFailed=false`.

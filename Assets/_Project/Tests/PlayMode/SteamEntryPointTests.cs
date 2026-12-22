@@ -16,7 +16,9 @@ namespace RD.Corporation.Tests
 		public void DestroyEntryPoint()
 		{
 			if (_entryPointObject != null)
+			{
 				Object.DestroyImmediate(_entryPointObject);
+			}
 		}
 
 		[UnityTest]

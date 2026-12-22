@@ -201,7 +201,9 @@ namespace RD.Corporation.Tests
 					for (int rotation = 0; rotation < 4; rotation++)
 					{
 						if (simulation.PreviewPlacement(kind, x, z, rotation) != PlacementIssue.Valid)
+						{
 							continue;
+						}
 
 						Assert.That(simulation.Build(kind, x, z, rotation), Is.True);
 						return;

@@ -27,11 +27,15 @@ namespace RD.Corporation
 		public bool TryGet(string key, object[] arguments, out string text)
 		{
 			if (!(CurrentLocale == "ru" && _russian.TryGetValue(key, out text)) && !_english.TryGetValue(key, out text))
+			{
 				return false;
+			}
 
 			if (arguments.Length > 0)
+			{
 				text = string.Format(CurrentLocale == "ru" ? CultureInfo.GetCultureInfo("ru-RU") : CultureInfo.InvariantCulture,
 					text, arguments);
+			}
 
 			return true;
 		}
@@ -41,7 +45,9 @@ namespace RD.Corporation
 			await Awaitable.MainThreadAsync();
 			cancellationToken.ThrowIfCancellationRequested();
 			if (CurrentLocale == locale)
+			{
 				return;
+			}
 
 			string previous = CurrentLocale;
 			CurrentLocale = locale;
@@ -55,7 +61,9 @@ namespace RD.Corporation
 			{
 				int delimiter = entry.IndexOf('=');
 				if (delimiter > 0)
+				{
 					entries.Add(entry.Substring(0, delimiter).Trim(), entry.Substring(delimiter + 1).Trim());
+				}
 			}
 
 			return entries;

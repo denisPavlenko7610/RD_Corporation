@@ -23,7 +23,9 @@ namespace RD.Corporation
 			_release = Load("Release");
 			AudioCue room = Load("RoomTone");
 			if (room != null)
+			{
 				_room = _service.Play(room);
+			}
 			SetVolume(volume);
 		}
 
@@ -44,7 +46,9 @@ namespace RD.Corporation
 		private void Play(AudioCue cue)
 		{
 			if (cue == null || _gain <= 0f || !_service.TryPlay(cue, out AudioVoiceHandle handle))
+			{
 				return;
+			}
 
 			_effects.RemoveAll(effect => !effect.IsValid);
 			handle.FadeTo(_gain, 0f);

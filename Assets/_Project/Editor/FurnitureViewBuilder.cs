@@ -78,7 +78,9 @@ namespace RD.Corporation.Editor
 				throw new ContentValidationException($"Furniture view registry '{RegistryPath}' is missing.");
 			IReadOnlyList<string> errors = registry.Validate(LoadContent());
 			if (errors.Count > 0)
+			{
 				throw new ContentValidationException("Furniture views are invalid:\n" + string.Join("\n", errors));
+			}
 
 			Debug.Log($"Furniture views are valid: {registry.Entries.Count} prefabs.");
 		}
@@ -102,22 +104,30 @@ namespace RD.Corporation.Editor
 				build(parts);
 
 				if (!FurnitureViewRegistry.TryGetMeshBounds(root.transform, visual, out Bounds bounds))
+				{
 					throw new ContentValidationException($"Furniture view '{definition.PrefabId}' produced no meshes.");
+				}
 
 				BoxCollider collider = root.AddComponent<BoxCollider>();
 				collider.size = new Vector3(definition.Width, bounds.max.y, definition.Depth);
 				collider.center = new Vector3(0, bounds.max.y / 2f, 0);
 
 				if (definition.ApproachSide != FurnitureApproachSide.None)
+				{
 					Anchor(root.transform, FurnitureViewRegistry.ApproachAnchorName,
 						FurnitureViewRegistry.ApproachPosition(definition.Width, definition.Depth));
+				}
 				if (parts.WorkAnchor.HasValue)
+				{
 					Anchor(root.transform, "WorkAnchor", parts.WorkAnchor.Value);
+				}
 
 				string path = $"{PrefabFolder}/{definition.Id}.prefab";
 				GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path, out bool success);
 				if (!success)
+				{
 					throw new IOException($"Could not save furniture view '{path}'.");
+				}
 
 				return saved;
 			}
@@ -137,7 +147,9 @@ namespace RD.Corporation.Editor
 		private static void EnsureFolder(string folder)
 		{
 			if (AssetDatabase.IsValidFolder(folder))
+			{
 				return;
+			}
 
 			string parent = Path.GetDirectoryName(folder)?.Replace('\\', '/');
 			EnsureFolder(parent);
@@ -178,8 +190,10 @@ namespace RD.Corporation.Editor
 			parts.Model("chairDesk", new Vector3(0, 0, 0.22f), new Vector3(0.36f, 0.6f, 0.36f), 0);
 			parts.Box(new Vector3(0, 0.27f, -0.55f), new Vector3(0.72f, 0.5f, 0.42f), "honey-oak");
 			for (int index = 0; index < 3; index++)
+			{
 				parts.Box(new Vector3(-0.22f + index * 0.22f, 0.53f, -0.55f), new Vector3(0.12f, 0.02f, 0.2f),
 					index == 1 ? "deep-teal" : "blue-glass");
+			}
 			parts.WorkAnchor = new Vector3(0, 0, 0.22f);
 		}
 
@@ -187,8 +201,10 @@ namespace RD.Corporation.Editor
 		{
 			parts.Box(new Vector3(0, 0.72f, 0), new Vector3(1.3f, 0.06f, 0.92f), "honey-oak");
 			foreach (float x in new[] { -0.56f, 0.56f })
-			foreach (float z in new[] { -0.36f, 0.36f })
-				parts.Box(new Vector3(x, 0.345f, z), new Vector3(0.07f, 0.69f, 0.07f), "deep-teal");
+			{
+				foreach (float z in new[] { -0.36f, 0.36f })
+					parts.Box(new Vector3(x, 0.345f, z), new Vector3(0.07f, 0.69f, 0.07f), "deep-teal");
+			}
 			parts.Box(new Vector3(-0.2f, 0.76f, -0.1f), new Vector3(0.3f, 0.02f, 0.22f), "blue-glass");
 			parts.Box(new Vector3(0.3f, 0.79f, 0.12f), new Vector3(0.08f, 0.08f, 0.08f), "warm-plaster");
 			foreach (float x in new[] { -0.36f, 0.36f })
@@ -210,8 +226,10 @@ namespace RD.Corporation.Editor
 			parts.Box(new Vector3(0, 0.62f, 0.05f), new Vector3(0.7f, 0.03f, 0.08f), "deep-teal");
 			string[] notes = { "honey-oak", "woven-teal", "qa-accent", "light-oak", "honey-oak" };
 			for (int index = 0; index < notes.Length; index++)
+			{
 				parts.Box(new Vector3(-0.3f + index * 0.15f, 0.88f + (index % 2) * 0.16f, 0.075f), new Vector3(0.11f, 0.1f, 0.01f),
 					notes[index]);
+			}
 		}
 
 		private static void BuildKitchen(ViewParts parts)
@@ -241,8 +259,10 @@ namespace RD.Corporation.Editor
 		private static void BuildSofa(ViewParts parts)
 		{
 			foreach (float x in new[] { -0.84f, 0.84f })
-			foreach (float z in new[] { -0.3f, 0.3f })
-				parts.Box(new Vector3(x, 0.03f, z), new Vector3(0.06f, 0.06f, 0.06f), "deep-teal");
+			{
+				foreach (float z in new[] { -0.3f, 0.3f })
+					parts.Box(new Vector3(x, 0.03f, z), new Vector3(0.06f, 0.06f, 0.06f), "deep-teal");
+			}
 			parts.Box(new Vector3(0, 0.2f, 0), new Vector3(1.82f, 0.28f, 0.74f), "woven-teal");
 			parts.Box(new Vector3(0, 0.56f, 0.27f), new Vector3(1.82f, 0.46f, 0.2f), "woven-teal");
 			foreach (float x in new[] { -0.86f, 0.86f })
@@ -268,8 +288,10 @@ namespace RD.Corporation.Editor
 			parts.Model("computerKeyboard", new Vector3(-0.08f, top, 0.57f), new Vector3(0.3f, 0.04f, 0.1f), 180);
 			string[] books = { "honey-oak", "qa-accent", "deep-teal" };
 			for (int index = 0; index < books.Length; index++)
+			{
 				parts.Box(new Vector3(0.3f, top + 0.025f + index * 0.05f, 0.72f), new Vector3(0.2f - index * 0.02f, 0.045f, 0.26f),
 					books[index]);
+			}
 			parts.Model("chairDesk", new Vector3(0, 0, 0.22f), new Vector3(0.36f, 0.6f, 0.36f), 0);
 			parts.Model("pottedPlant", new Vector3(-0.3f, 0, -0.62f), new Vector3(0.22f, 0.4f, 0.22f), 0);
 			parts.WorkAnchor = new Vector3(0, 0, 0.22f);
@@ -321,7 +343,9 @@ namespace RD.Corporation.Editor
 			private Material Material(string name)
 			{
 				if (_materials.TryGetValue(name, out Material material))
+				{
 					return material;
+				}
 
 				string path = $"{PaletteFolder}/{name}.mat";
 				material = AssetDatabase.LoadAssetAtPath<Material>(path) ??

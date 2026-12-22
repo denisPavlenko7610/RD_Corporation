@@ -27,6 +27,10 @@ namespace RD.Corporation
 		private OfficePanels _panels;
 		private OfficeOrderBoard _board;
 		private OfficeTutorial _tutorial;
+		private OfficeProjectCard _projectCard;
+		private OfficeTimeControls _time;
+		private OfficeGameWizard _wizard;
+		private OfficeProjectList _projectList;
 		private CompanySession _session;
 		private ILocalizationService _text;
 		private ISettingsService _settings;
@@ -157,12 +161,18 @@ namespace RD.Corporation
 			_root.Q<Button>("officeQaQueue").clicked += () =>
 			{
 				if (_busy || _paused || _qaWaitingOrder == 0)
+				{
 					return;
+				}
 
 				if (_qaMissing)
+				{
 					_panels.SelectTab("build");
+				}
 				else
+				{
 					OpenOrder(_qaWaitingOrder);
+				}
 			};
 			_root.Q<Button>("reportDismiss").clicked += () =>
 			{
@@ -195,6 +205,19 @@ namespace RD.Corporation
 					_panels.SelectTab
 				);
 				_root.Q<Button>("districtBadge").clicked += _panels.OpenCity;
+				_projectCard = new OfficeProjectCard(_root, _text, OpenOrder);
+				_time = new OfficeTimeControls(_root, _text, _session, SimulationTimeConfig.Load().Balance,
+					SteamBuildProfile.Active.MaximumEraCount);
+				_wizard = new OfficeGameWizard(_root, _text, SimulationTimeConfig.Load().Balance, _session.ForecastProject,
+					CreateProject, open =>
+					{
+						if (open)
+						{
+							SetSettingsOpen(false);
+						}
+						_time.SetMenuOpen(open);
+					});
+				_projectList = new OfficeProjectList(_root, _text, Execute, _wizard.Open);
 				if (Camera.main != null)
 				{
 					OfficeCameraControls camera = new(
@@ -237,6 +260,11 @@ namespace RD.Corporation
 
 		private void Update()
 		{
+			if (_session?.Ready == true && !_paused && !_busy)
+			{
+				_time?.ReadHotkeys(_wizard.IsOpen || _root.Q("deskPanel").ClassListContains("desk-settings-open"));
+			}
+
 			double now = _clock.Now;
 			if (_activeTimeOnly && _session?.Ready == true)
 			{
@@ -246,20 +274,28 @@ namespace RD.Corporation
 			}
 
 			if (_paused || _busy || _session?.Ready != true || now < _nextRefresh)
+			{
 				return;
+			}
 
 			_nextRefresh = now + 1;
 			if (now >= _nextSave)
+			{
 				Checkpoint(offline: false, showReport: false);
+			}
 			else
+			{
 				_ = _session.QuerySnapshot;
+			}
 		}
 
 		private void OnApplicationFocus(bool focused)
 		{
 			_applicationFocused = focused;
 			if (_clock != null)
+			{
 				_lastSimulationFrameTime = _clock.Now;
+			}
 
 			UpdateSimulationFocusPause();
 		}
@@ -268,35 +304,49 @@ namespace RD.Corporation
 		{
 			_applicationSuspended = paused;
 			if (_clock != null)
+			{
 				_lastSimulationFrameTime = _clock.Now;
+			}
 
 			UpdateSimulationFocusPause();
 			if (_paused == paused)
+			{
 				return;
+			}
 
 			_paused = paused;
 			_audio?.SetPaused(paused);
 			if (_session?.Ready == true)
 			{
 				if (paused)
+				{
 					SaveBeforeSuspend();
+				}
 				else if (_activeTimeOnly)
+				{
 					ResumeActiveSession();
+				}
 				else
+				{
 					Checkpoint(offline: true, showReport: true);
+				}
 			}
 		}
 
 		private void UpdateSimulationFocusPause()
 		{
 			if (_activeTimeOnly && _session?.UsesSimulationRunner == true)
+			{
 				_session.SetPauseReason(SimulationPauseReason.Focus, _applicationSuspended || !_applicationFocused);
+			}
 		}
 
 		private bool WantsToQuit()
 		{
 			if (_allowQuitAfterSave || _session?.Ready != true)
+			{
 				return true;
+			}
 
 			if (_quitSaveFailed)
 			{
@@ -305,7 +355,9 @@ namespace RD.Corporation
 			}
 
 			if (_quitSaveInProgress)
+			{
 				return false;
+			}
 
 			_quitSaveInProgress = true;
 			SaveBeforeQuit();
@@ -371,7 +423,9 @@ namespace RD.Corporation
 					ShowReport(report, false);
 				}
 				if (!_paused && !_busy)
+				{
 					Refresh();
+				}
 			}
 			catch (OperationCanceledException) when (this == null) { }
 			catch (Exception exception)
@@ -381,10 +435,16 @@ namespace RD.Corporation
 			}
 		}
 
-		private async void Execute(CompanyCommand command)
+		private void Execute(CompanyCommand command) => Execute(command, null);
+
+		private void CreateProject(CreateProjectCommand command) => Execute(command, _wizard.Complete);
+
+		private async void Execute(CompanyCommand command, Action<CommandResult> completed)
 		{
 			if (_busy || _paused || _session?.Ready != true)
+			{
 				return;
+			}
 
 			_busy = true;
 			SetDeskEnabled(false);
@@ -393,8 +453,11 @@ namespace RD.Corporation
 				CommandResult result = await _session.ExecuteAsync(command, destroyCancellationToken);
 				_board.ResetCancellation();
 				SetStatus(result.Succeeded ? string.Empty : _text.Get("rejected"));
+				completed?.Invoke(result);
 				if (result.Succeeded)
+				{
 					_audio?.Confirm();
+				}
 				_nextSave = _clock.Now + 1;
 			}
 			catch (OperationCanceledException) when (this == null) { }
@@ -417,7 +480,9 @@ namespace RD.Corporation
 		private async void ManageSave(bool reset)
 		{
 			if (_busy || _paused || _session?.Ready != true)
+			{
 				return;
+			}
 
 			_busy = true;
 			SetDeskEnabled(false);
@@ -436,6 +501,7 @@ namespace RD.Corporation
 					_lastCash = -1;
 					_ledgerVersion = (-1, -1);
 					_tutorial.RestartForNewCompany(_session.QuerySnapshot);
+					_wizard.Discard();
 					SetStatus(string.Empty);
 				}
 				else
@@ -469,13 +535,18 @@ namespace RD.Corporation
 		{
 			VisualElement desk = _root.Q("deskPanel");
 			if (desk.ClassListContains("desk-settings-open") == open)
+			{
 				return;
+			}
 
 			SetResetConfirmation(false);
 			desk.EnableInClassList("desk-settings-open", open);
+			_time?.SetMenuOpen(open);
 			_root.Q<Button>("settings").text = _text.Get(open ? "settingsDone" : "settings");
 			if (open)
+			{
 				_root.Q<ScrollView>("settingsPanel").scrollOffset = Vector2.zero;
+			}
 		}
 
 		private void SetResetConfirmation(bool shown)
@@ -485,11 +556,15 @@ namespace RD.Corporation
 			_root.Q<Button>("askResetSave").SetEnabled(!shown);
 			_root.Q<Button>("saveNow").SetEnabled(!shown);
 			if (shown)
+			{
 				confirmation.schedule.Execute(() =>
 				{
 					if (confirmation.ClassListContains("is-open"))
+					{
 						_root.Q<ScrollView>("settingsPanel").ScrollTo(confirmation);
+					}
 				});
+			}
 		}
 
 		private void SetSaveSettingsStatus(string key)
@@ -504,7 +579,9 @@ namespace RD.Corporation
 		{
 			CompanyQuerySnapshot snapshot = _session.QuerySnapshot;
 			if (snapshot != null)
+			{
 				RenderSnapshot(snapshot, force: true);
+			}
 		}
 
 		private void RenderSnapshot(CompanyQuerySnapshot snapshot) => RenderSnapshot(snapshot, force: false);
@@ -512,16 +589,24 @@ namespace RD.Corporation
 		private void RenderSnapshot(CompanyQuerySnapshot snapshot, bool force)
 		{
 			if (snapshot == null || (!force && snapshot.Revision == _renderedRevision))
+			{
 				return;
+			}
 
 			_renderedRevision = snapshot.Revision;
 			CompanyAdvanceSnapshot report = snapshot.Report;
 			bool released = false;
 			foreach (CompanyOrderSnapshot order in snapshot.Orders)
+			{
 				if (order.Stage == OrderStage.Released)
+				{
 					released |= _heardReleases.Add(order.Id);
+				}
+			}
 			if (released && !_paused)
+			{
 				_audio?.Release();
+			}
 
 			ShowStats(snapshot, report);
 			Button qa = _root.Q<Button>("qa");
@@ -539,9 +624,15 @@ namespace RD.Corporation
 
 			_root.Q<Button>("districtBadge").text = _text.Get("boardDistrict", _text.Get("district-" + snapshot.SelectedDistrict));
 			_board.Render(snapshot, report);
+			_projectCard.Render(snapshot, report);
+			_projectList.Render(snapshot);
+			_wizard.Render(snapshot);
+			_time.Render(snapshot.GameSeconds);
 			_tutorial?.Observe(snapshot);
 			if (_ledgerVersion == (snapshot.Receipts, snapshot.Payments))
+			{
 				return;
+			}
 
 			_ledgerVersion = (snapshot.Receipts, snapshot.Payments);
 			VisualElement ledger = _root.Q("ledger");
@@ -565,11 +656,11 @@ namespace RD.Corporation
 			_root.Q<Label>("reputation").text = state.Reputation.ToString();
 			_root.Q<Label>("debt").text = _text.Get("priceChip", state.Debt);
 			_root.Q<Label>("staff").text = $"{report.FreeWorkers}/{state.Employees.Count}";
-			_root.Q<Label>("clock").text = _text.Get("officeClock", state.GameSeconds / 60, state.GameSeconds % 60);
-			_root.Q<Label>("clockShort").text = $"{state.GameSeconds / 60:00}:{state.GameSeconds % 60:00}";
 			_root.Q("statDebt").EnableInClassList("stat-hidden", state.Debt <= 0);
 			if (!_root.ClassListContains("reduce-motion") && _lastCash >= 0 && state.Cash != _lastCash)
+			{
 				OfficeUi.Pulse(_root.Q("statCash"), state.Cash > _lastCash ? "stat-gain" : "stat-loss", 700);
+			}
 
 			_lastCash = state.Cash;
 		}
@@ -577,7 +668,9 @@ namespace RD.Corporation
 		private void ShowReport(CompanyAdvanceSnapshot report, bool recovered, CompanyQuerySnapshot snapshot = null)
 		{
 			if (!recovered && !report.ClockRolledBack && report.Seconds < 60 && report.Released.Count == 0)
+			{
 				return;
+			}
 
 			_returnReport = report;
 			_returnSnapshot = snapshot ?? _session.QuerySnapshot;
@@ -589,40 +682,54 @@ namespace RD.Corporation
 		private void RenderReturnReport()
 		{
 			if (_returnReport == null)
+			{
 				return;
+			}
 
 			CompanyAdvanceSnapshot report = _returnReport;
 			CompanyQuerySnapshot state = _returnSnapshot;
 			List<string> lines = new();
 			if (_recoveredSave)
+			{
 				lines.Add(_text.Get("recovered"));
+			}
 
 			if (report.ClockRolledBack)
+			{
 				lines.Add(_text.Get("rollback"));
+			}
 
 			if (report.Seconds > 0)
 			{
 				lines.Add(_text.Get("offline", report.Seconds / 60, report.Seconds % 60, report.Income, report.Spending));
 				lines.Add(_text.Get("reportWorkers", report.FreeWorkers, state.Employees.Count));
 				if (report.WaitingSupport > 0)
+				{
 					lines.Add(_text.Get("offlineSupport", report.WaitingSupport));
+				}
 			}
 
 			string[] releases = state.Orders.Where(order => report.Released.Contains(order.Id))
 				.Select(order => _text.Get(OrderCatalog.Get(order.TemplateId).ClientKey)).ToArray();
 			if (releases.Length > 0)
+			{
 				lines.Add(_text.Get("offlineReleased", string.Join(", ", releases)));
+			}
 
 			foreach (OrderBlock block in report.Blocked.Where(item => item.Reason != BlockReason.None))
 			{
 				CompanyOrderSnapshot order = state.Orders.FirstOrDefault(item => item.Id == block.OrderId);
 				if (order.Id != 0)
+				{
 					lines.Add(_text.Get("reportBlock", _text.Get(OrderCatalog.Get(order.TemplateId).ClientKey),
 						_text.Get(OfficeUi.BlockReasonKey(block.Reason))));
+				}
 			}
 
 			if (report.SkippedSeconds > 0)
+			{
 				lines.Add(_text.Get("cap"));
+			}
 
 			_root.Q<Label>("reportTitle").text = _text.Get("reportTitle");
 			_root.Q<Label>("reportSummary").text = string.Join("\n", lines);
@@ -636,10 +743,14 @@ namespace RD.Corporation
 			bool hasOperations = state.Notice != null || report.WaitingSupport > 0;
 			inboxAction.style.display = _returnReport == null && hasOperations ? DisplayStyle.Flex : DisplayStyle.None;
 			if (hasOperations)
+			{
 				inboxAction.text = _text.Get(state.Notice != null ? "openEvent" : "openSupport", report.WaitingSupport);
+			}
 
 			if (_returnReport == null)
+			{
 				return;
+			}
 
 			OrderBlock blocker = report.Blocked.Where(item =>
 					item.Reason is BlockReason.QaStand or BlockReason.NoWorker or BlockReason.NoDesk or BlockReason.Rework)
@@ -675,18 +786,26 @@ namespace RD.Corporation
 			_qaMissing = !state.HasQaStand;
 			queue.style.display = waiting.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
 			if (waiting.Length > 0)
+			{
 				queue.text = _text.Get(_qaMissing ? "officeQaMissing" : "officeQaWaiting", waiting.Length);
+			}
 		}
 
 		private void OpenReportDestination()
 		{
 			if (_reportTab == null || _paused || _busy)
+			{
 				return;
+			}
 
 			if (_reportTab == "orders")
+			{
 				OpenOrder(_reportOrderId);
+			}
 			else
+			{
 				_panels.SelectTab(_reportTab);
+			}
 
 			DismissReport();
 			Refresh();
@@ -697,7 +816,9 @@ namespace RD.Corporation
 		private void OpenEmployee(int id)
 		{
 			if (!_busy && !_paused)
+			{
 				OpenPanelItem("team", "team", "employee-" + id);
+			}
 		}
 
 		private void OpenOrder(int id) => OpenPanelItem("orders", "ordersPane", "order-" + id);
@@ -710,7 +831,9 @@ namespace RD.Corporation
 			{
 				VisualElement card = pane.Q(cardName);
 				if (card != null)
+				{
 					pane.ScrollTo(card);
+				}
 			});
 		}
 
@@ -736,7 +859,9 @@ namespace RD.Corporation
 				RenderReturnReport();
 				_ledgerVersion = (-1, -1);
 				if (_session.Ready)
+				{
 					Refresh();
+				}
 
 				SetStatus(string.Empty);
 			}
@@ -756,7 +881,9 @@ namespace RD.Corporation
 			float requestedScale = Mathf.Min(width / referenceWidth, height / referenceHeight);
 			float scale = Mathf.Clamp(requestedScale, 1f, 1.5f);
 			if (!Mathf.Approximately(_panelSettings.scale, scale))
+			{
 				_panelSettings.scale = scale;
+			}
 		}
 
 		// Each office brings its own backdrop; the camera and the panel gutters share it so the scene reads as one picture.
@@ -767,11 +894,15 @@ namespace RD.Corporation
 			{
 				VisualElement gutter = _root.Q(name);
 				if (gutter != null && gutter.style.backgroundColor != colour)
+				{
 					gutter.style.backgroundColor = colour;
+				}
 			}
 
 			if (backdrop.HasValue && Camera.main != null)
+			{
 				Camera.main.backgroundColor = backdrop.Value;
+			}
 		}
 
 		private void ApplyMotionPreference(bool reduced)
@@ -788,7 +919,9 @@ namespace RD.Corporation
 		{
 			if (!_paused && target is VisualElement element &&
 				(element as Button ?? element.GetFirstAncestorOfType<Button>()) is { enabledInHierarchy: true })
+			{
 				_audio?.Click();
+			}
 		}
 
 		private void ApplyLanguage()
@@ -820,7 +953,9 @@ namespace RD.Corporation
 		{
 			OfficeActionButton button = _root.Q<OfficeActionButton>(name);
 			if (button == null)
+			{
 				return;
+			}
 
 			string label = _text.Get(key);
 			button.SetLabel(label);
@@ -845,11 +980,15 @@ namespace RD.Corporation
 		private void RenderSaveStatus(CompanySaveStatus status)
 		{
 			if (_root == null || _text == null)
+			{
 				return;
+			}
 
 			Label indicator = _root.Q<Label>("saveIndicator");
 			if (indicator == null)
+			{
 				return;
+			}
 
 			string key = status switch
 			{
@@ -880,7 +1019,9 @@ namespace RD.Corporation
 
 			_root?.UnregisterCallback<GeometryChangedEvent>(OnPanelGeometryChanged);
 			if (_panelSettings != null)
+			{
 				_panelSettings.scale = _previousPanelScale;
+			}
 
 			_audio?.Dispose();
 			_tutorial?.Dispose();

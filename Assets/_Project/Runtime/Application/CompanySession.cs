@@ -96,7 +96,9 @@ namespace RD.Corporation
 				? OfficeGridDefinition.LegacyAndroid
 				: new OfficeGridDefinition(balance.GetOffice("garage")));
 			if (secondsPerWeek <= 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(secondsPerWeek));
+			}
 
 			_secondsPerWeek = secondsPerWeek;
 			if (useSimulationRunner)
@@ -119,6 +121,8 @@ namespace RD.Corporation
 
 		public bool SimulationPaused => _simulationControl?.IsPaused ?? false;
 
+		public SimulationPauseReason PauseReasons => _simulationControl?.PauseReasons ?? SimulationPauseReason.None;
+
 		public void SetSpeed(int speedMultiplier)
 		{
 			RequireSimulationControl().SetSpeed(speedMultiplier);
@@ -133,18 +137,26 @@ namespace RD.Corporation
 		public int AdvanceFrame(TimeSpan elapsed)
 		{
 			if (elapsed < TimeSpan.Zero)
+			{
 				throw new ArgumentOutOfRangeException(nameof(elapsed));
+			}
 
 			if (_simulationRunner == null || !Ready)
+			{
 				return 0;
+			}
 
 			int steps = _simulationRunner.AdvanceFrame(elapsed);
 			if (steps == 0)
+			{
 				return 0;
+			}
 
 			long stepTicks = _simulationRunner.FixedStepDuration.Ticks;
 			if (stepTicks % TimeSpan.TicksPerSecond != 0)
+			{
 				throw new InvalidOperationException("The simulation runner must use whole-second fixed steps.");
+			}
 
 			long stepSeconds = stepTicks / TimeSpan.TicksPerSecond;
 			for (int step = 0; step < steps; step++)
@@ -177,7 +189,9 @@ namespace RD.Corporation
 				{
 					ThrowIfDisposed();
 					if (!Ready)
+					{
 						return null;
+					}
 
 					AdvanceProjection(CurrentUtcSeconds(), offline: false);
 					return _querySnapshot;
@@ -221,9 +235,13 @@ namespace RD.Corporation
 				}
 
 				if (requiresSave)
+				{
 					await CommitAsync(state, operationToken);
+				}
 				else
+				{
 					SetState(state, operationToken);
+				}
 
 				EnsureActive(operationToken);
 				SetRecovered(recovered, operationToken);
@@ -242,6 +260,13 @@ namespace RD.Corporation
 				: OrderCatalog.Get(order.TemplateId).DueSeconds * 2L;
 			return CompanyForecaster.Estimate(
 				state, orderId, reuse, horizonSeconds, _rescueRules, _balance, OfficeGridFor(state));
+		}
+
+		public ProjectForecast ForecastProject(GameDesignRecipe recipe)
+		{
+			_ = QuerySnapshot;
+			CompanyState state = RequireSnapshot();
+			return _balance == null ? null : ProjectForecaster.Estimate(state, recipe, _balance);
 		}
 
 		public CompanyFinanceForecast FinanceForecast(int horizonWeeks)
@@ -265,8 +290,10 @@ namespace RD.Corporation
 				? _previewSimulation.PreviewPlacement(kind, x, z, rotation, moveId)
 				: _previewSimulation.PreviewStoredPlacement(moveId, x, z, rotation);
 			if (issue != PlacementIssue.Valid)
+			{
 				return new FurniturePlacementPreview(_querySnapshot.Revision, issue,
 					Array.Empty<(int, int)>(), Array.Empty<CompanyLayoutEffectSnapshot>());
+			}
 
 			List<FurnitureState> layout = previewState.Furniture
 				.Where(item => item.Id != moveId)
@@ -313,12 +340,16 @@ namespace RD.Corporation
 		public OfficeRelocationPreview PreviewOfficeRelocation(OfficeRelocationDraft draft)
 		{
 			if (draft == null)
+			{
 				throw new ArgumentNullException(nameof(draft));
+			}
 
 			_ = QuerySnapshot;
 			if (draft.ExpectedRevision != _querySnapshot.Revision)
+			{
 				return new OfficeRelocationPreview(false, "office.stale_placement", 0,
 					_previewSimulation.MonthlyRentCost, 0, _previewState.Employees.Count, 0, PlacementIssue.Valid);
+			}
 
 			return _previewSimulation.PreviewOfficeRelocation(draft);
 		}
@@ -346,7 +377,9 @@ namespace RD.Corporation
 		public async Awaitable<CommandResult> ExecuteAsync(CompanyCommand command, CancellationToken token = default)
 		{
 			if (command == null)
+			{
 				throw new ArgumentNullException(nameof(command));
+			}
 
 			using CancellationTokenSource linked = LinkToken(token);
 			CancellationToken operationToken = linked.Token;
@@ -357,16 +390,22 @@ namespace RD.Corporation
 				if ((command is BuildFurnitureCommand || command is MoveFurnitureCommand ||
 					command is PlaceStoredFurnitureCommand || command is RelocateOfficeCommand) &&
 					command.ExpectedRevision == null)
+				{
 					return CommandResult.Rejected("office.revision_required");
+				}
 
 				if (command.ExpectedRevision is long expectedRevision && expectedRevision != _querySnapshot.Revision)
+				{
 					return CommandResult.Rejected("office.stale_placement", expectedRevision, _querySnapshot.Revision);
+				}
 
 				CompanyState next = _save.Copy(_previewState);
 				CompanySimulation simulation = new(next, _rescueRules, _balance, OfficeGridFor(next));
 				CommandResult result = simulation.ExecuteCommand(command);
 				if (!result.Succeeded)
+				{
 					return result;
+				}
 
 				try
 				{
@@ -375,7 +414,9 @@ namespace RD.Corporation
 				catch
 				{
 					if (Ready && command is not RelocateOfficeCommand)
+					{
 						SetPendingProjection(next, operationToken);
+					}
 
 					throw;
 				}
@@ -412,7 +453,9 @@ namespace RD.Corporation
 				long utc = CurrentUtcSeconds();
 				bool timestampChanged = utc > preview.UtcSeconds;
 				if (!timestampChanged && !_previewDirty && !_saveRetryPending)
+				{
 					return;
+				}
 
 				CompanyState next = _save.Copy(preview);
 				next.UtcSeconds = Math.Max(next.UtcSeconds, utc);
@@ -430,7 +473,9 @@ namespace RD.Corporation
 			{
 				EnsureActive(operationToken);
 				if (!Ready)
+				{
 					throw new InvalidOperationException("Open the company first.");
+				}
 
 				long utc = CurrentUtcSeconds();
 				CompanyState fresh = CompanySimulation.Create(utc, (int)utc, _balance, _officeGrid);
@@ -447,7 +492,9 @@ namespace RD.Corporation
 			lock (_lifecycleLock)
 			{
 				if (_disposed != 0)
+				{
 					return;
+				}
 
 				_lifetime.Cancel();
 				Volatile.Write(ref _disposed, 1);
@@ -517,13 +564,17 @@ namespace RD.Corporation
 		private void ThrowIfDisposed()
 		{
 			if (Volatile.Read(ref _disposed) != 0)
+			{
 				throw new ObjectDisposedException(nameof(CompanySession));
+			}
 		}
 
 		private long CurrentUtcSeconds()
 		{
 			if (_simulationRunner == null)
+			{
 				return _utcNow();
+			}
 
 			lock (_lifecycleLock)
 			{
@@ -583,9 +634,11 @@ namespace RD.Corporation
 		private bool AutosaveIsDue()
 		{
 			lock (_lifecycleLock)
+			{
 				return _state != null &&
 					_previewState.GameSeconds / _secondsPerWeek >
 					_state.GameSeconds / _secondsPerWeek;
+			}
 		}
 
 		private void SetPendingProjection(CompanyState state, CancellationToken token)
@@ -605,7 +658,9 @@ namespace RD.Corporation
 		private void SetSaveStatus(CompanySaveStatus status)
 		{
 			if (SaveStatus == status)
+			{
 				return;
+			}
 
 			SaveStatus = status;
 			SaveStatusChanged?.Invoke(status);
@@ -626,7 +681,9 @@ namespace RD.Corporation
 					_lastReport = report;
 					_previewDirty |= stateChanged;
 					if (stateChanged && SaveStatus != CompanySaveStatus.Failed)
+					{
 						SetSaveStatus(CompanySaveStatus.Unsaved);
+					}
 
 					PublishSnapshot();
 				}
@@ -643,7 +700,9 @@ namespace RD.Corporation
 				_lastReport = report;
 				ResetProjectionState(_state, token);
 				if (publish)
+				{
 					PublishSnapshot(token);
+				}
 			}
 		}
 
@@ -676,7 +735,9 @@ namespace RD.Corporation
 		private OfficeGridDefinition OfficeGridFor(CompanyState state)
 		{
 			if (_balance == null || _officeGrid.IsLegacyAndroid)
+			{
 				return _officeGrid;
+			}
 
 			string officeId = string.IsNullOrWhiteSpace(state.OfficeId) ? "garage" : state.OfficeId;
 			return new OfficeGridDefinition(_balance.GetOffice(officeId));

@@ -3,7 +3,8 @@
   "rootNamespace": "RD.Corporation.Editor",
   "references": [
     "RD.Corporation.Core",
-    "RD.Corporation.Runtime"
+    "RD.Corporation.Runtime",
+    "RD.Csv"
   ],
   "includePlatforms": [
     "Editor"

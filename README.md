@@ -1,6 +1,7 @@
 # RD Corporation
 
-Одиночный idle-тайкун про студию, которая превращает разовые заказы в собственную программную платформу. Механики и
+Одиночный 3D-тайкун про игровую студию для Windows/Steam: создание и выпуск игр, команда, технологии и офис с комнатами по
+отделам ([ADR-003](docs/ADR-003-studio-loop-and-rooms.md)). Время идёт только в запущенной игре. Механики и
 правила описаны в [GDD](docs/01_GDD.md); единый реестр задач T/LD/UI — в [Tasks](docs/Tasks.md).
 
 ## Запуск проекта
@@ -23,14 +24,16 @@
 
 | Путь                          | Назначение                                             |
 |-------------------------------|--------------------------------------------------------|
-| `Assets/Scenes`               | Стартовая сцена Unity                                  |
 | `Assets/Settings`             | Конфигурации URP для мобильных устройств и ПК          |
 | `Assets/UnityTemplates`       | Общие сборки и утилиты UnityTemplates                  |
 | `Packages`, `ProjectSettings` | Зависимости и настройки Unity                          |
 | `Assets/_Project`             | Код симуляции, сцена офиса, UI Toolkit, мебель и тесты |
 | `Tools`, `docs`               | Подключение зависимостей и проектная документация      |
 
-## MVP P3
+## Текущий прототип (MVP P3)
+
+Прототип старше нынешнего направления: в нём выполняются клиентские заказы бизнес-софта, а создания игр ещё нет. Порядок
+перехода — в [Tasks](docs/Tasks.md#queue).
 
 Откройте [OfficePreview](Assets/_Project/Scenes/OfficePreview.unity) и запустите Play. Новый профиль начнёт с карточки обучения. Кнопка «Обучение» рядом с масштабом камеры открывает обзор шагов после завершения или пропуска.
 
@@ -54,5 +57,5 @@
 EditMode и PlayMode можно запустить в Unity Test Runner. Тесты проверяют планировку, найм, переиспользование, расширение, миграцию клиентов и сохранений, выплаты, офлайн-прогресс и переключение языка.
 
 Мебель в сцене взята из Kenney Furniture Kit 1.0. Условия CC0 сохранены вместе с
-моделями. [Kenney Furniture Kit](https://kenney.nl/assets/furniture-kit) · [Лицензия набора](Assets/_Project/Art/KenneyFurniture/License.txt)
-Сотрудники используют модели Quaternius Ultimate Animated Character Pack под CC0. [Ultimate Animated Character Pack](https://quaternius.com/packs/ultimatedanimatedcharacter) · [Лицензия](Assets/_Project/Art/QuaterniusEmployees/License.txt)
+моделями. [Kenney Furniture Kit](https://kenney.nl/assets/furniture-kit) · [Лицензия набора](Assets/_Project/Art/Packs/KenneyFurniture/License.txt)
+Сотрудники используют модели Quaternius Ultimate Animated Character Pack под CC0. [Ultimate Animated Character Pack](https://quaternius.com/packs/ultimatedanimatedcharacter) · [Лицензия](Assets/_Project/Art/Characters/QuaterniusEmployees/License.txt)

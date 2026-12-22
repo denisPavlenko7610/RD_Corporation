@@ -88,12 +88,18 @@ namespace RD.Corporation
 		public async Awaitable WriteAsync(CompanyState state, long revision, CancellationToken token = default)
 		{
 			if (state == null)
+			{
 				throw new ArgumentNullException(nameof(state));
+			}
 			if (revision < 1)
+			{
 				throw new ArgumentOutOfRangeException(nameof(revision));
+			}
 			ValidateFinanceForWrite(state);
 			if (!_revisionLoaded)
+			{
 				await LoadAsync(token);
+			}
 
 			CompanyStateDto dto = CompanyStateDto.FromState(state);
 			dto.SnapshotRevision = revision;
@@ -105,7 +111,9 @@ namespace RD.Corporation
 					token.ThrowIfCancellationRequested();
 					token.ThrowIfCancellationRequested();
 					if (revision <= _snapshotRevision)
+					{
 						throw new InvalidOperationException("The company snapshot revision is stale.");
+					}
 
 					if (_replaceInvalidPrimary)
 					{
@@ -129,9 +137,13 @@ namespace RD.Corporation
 		{
 			ValidateFinanceForWrite(state);
 			if (revision < 1)
+			{
 				throw new ArgumentOutOfRangeException(nameof(revision));
+			}
 			if (!_revisionLoaded)
+			{
 				await LoadAsync(token);
+			}
 
 			string candidateSlot = "reset-" + Guid.NewGuid().ToString("N");
 			string candidatePath = Path.Combine(_directory, candidateSlot + ".json");
@@ -144,7 +156,9 @@ namespace RD.Corporation
 				{
 					token.ThrowIfCancellationRequested();
 					if (revision <= _snapshotRevision)
+					{
 						throw new InvalidOperationException("The company snapshot revision is stale.");
+					}
 
 					await _storage.WriteAsync(candidateSlot, payload, token);
 					await Awaitable.BackgroundThreadAsync();
@@ -152,7 +166,9 @@ namespace RD.Corporation
 
 					// Keep the active company until the fresh snapshot is durable. Its backup must never restore erased progress.
 					if (!File.Exists(_primaryPath))
+					{
 						throw new FileNotFoundException("The active company save could not be replaced.", _primaryPath);
+					}
 
 					File.Delete(_primaryPath + ".bak");
 					File.Replace(candidatePath, _primaryPath, null);
@@ -185,12 +201,16 @@ namespace RD.Corporation
 		{
 			CompanyStateDto dto = _serializer.Deserialize<CompanyStateDto>(payload);
 			if (dto == null)
+			{
 				throw new InvalidSaveDataException("The company snapshot is empty.");
+			}
 			revision = dto.SnapshotRevision;
 
 			CompanyState state = dto.ToState();
 			if (state.Schema > CompanySimulation.Schema)
+			{
 				throw new NotSupportedException($"Save schema {state.Schema} requires a newer version of the game.");
+			}
 
 			if (state.Schema < 1 ||
 				state.GameSeconds < 0 ||
@@ -205,10 +225,14 @@ namespace RD.Corporation
 				state.NextOrderId < 2 ||
 				state.Orders == null ||
 				state.Finance.Transactions == null)
+			{
 				throw new InvalidSaveDataException("The company snapshot is invalid.");
+			}
 
-			if (state.Schema == CompanySimulation.Schema && !FinanceSystem.IsValid(state.Finance))
+			if (state.Schema >= CompanySimulation.WellbeingSchema && !FinanceSystem.IsValid(state.Finance))
+			{
 				throw new InvalidSaveDataException("The finance snapshot is invalid.");
+			}
 
 			HashSet<int> orderIds = new();
 			foreach (OrderState order in state.Orders)
@@ -222,35 +246,61 @@ namespace RD.Corporation
 					order.Priority < 0 ||
 					order.Priority > 2 ||
 					order.RemainingWork < 0 ||
+					order.QualityBonusBasisPoints < 0 || order.QualityBonusBasisPoints > 20000 ||
 					(order.Stage is OrderStage.Research or OrderStage.Development or OrderStage.Verification) !=
 					(order.RemainingWork > 0) ||
 					!OrderCatalog.IsKnown(order.TemplateId))
+				{
 					throw new InvalidSaveDataException("An order in the company snapshot is invalid.");
+				}
+			}
+
+			if (state.Schema >= CompanySimulation.Schema && !ProjectRules.IsValid(state, _content?.GameDesign))
+			{
+				throw new InvalidSaveDataException("The project snapshot is invalid.");
 			}
 
 			if (state.Schema >= 2)
+			{
 				ValidateOffice(state);
+			}
 			if (state.Schema >= 3)
+			{
 				ValidateOperations(state);
+			}
 			if (state.Schema >= 5)
+			{
 				ValidateRandomCursors(state);
-			if (state.Schema == CompanySimulation.Schema && (!Enum.IsDefined(typeof(CampaignChapter), state.Chapter)
+			}
+			if (state.Schema >= CompanySimulation.WellbeingSchema && (!Enum.IsDefined(typeof(CampaignChapter), state.Chapter)
 				|| !CompanySimulation.DistrictUnlocked(state.SelectedDistrict, state.Chapter)
 				|| state.PositivePeriods < 0 || state.PositivePeriods > 2 || state.CompletedMigrations < 0
 				|| state.RestructuringEndsAt < 0 || state.RescueCooldownEndsAt < 0 ||
+				(state.Schema >= CompanySimulation.WellbeingSchema && (state.CrunchEndsAt < 0 ||
+					state.CrunchEndsAt > 0 && state.CrunchEndsAt <= state.GameSeconds)) ||
 				state.RescuesThisCrisis < 0 || state.RescuesThisCrisis > 1000
 				|| state.Orders.Any(order => order.Superseded && order.Stage != OrderStage.Released)))
+			{
 				throw new InvalidSaveDataException("The campaign snapshot is invalid.");
+			}
 
 			return state;
 		}
 
-		private static void ValidateFinanceForWrite(CompanyState state)
+		private void ValidateFinanceForWrite(CompanyState state)
 		{
 			if (state == null)
+			{
 				throw new ArgumentNullException(nameof(state));
-			if (state.Schema == CompanySimulation.Schema && !FinanceSystem.IsValid(state.Finance))
+			}
+			if (state.Schema >= CompanySimulation.WellbeingSchema && !FinanceSystem.IsValid(state.Finance))
+			{
 				throw new InvalidSaveDataException("The finance snapshot is invalid.");
+			}
+			if (state.Schema >= CompanySimulation.Schema && !ProjectRules.IsValid(state, _content?.GameDesign))
+			{
+				throw new InvalidSaveDataException("The project snapshot is invalid.");
+			}
 		}
 
 		private static void ValidateRandomCursors(CompanyState state)
@@ -258,7 +308,9 @@ namespace RD.Corporation
 			if (state.RandomCursors == null ||
 				state.RandomCursors.Any(item => item == null || !Enum.IsDefined(typeof(RandomStream), item.Stream) || item.Cursor < 0) ||
 				state.RandomCursors.Select(item => item.Stream).Distinct().Count() != state.RandomCursors.Count)
+			{
 				throw new InvalidSaveDataException("The random stream cursors are invalid.");
+			}
 		}
 
 		private static void ValidateOperations(CompanyState state)
@@ -276,32 +328,46 @@ namespace RD.Corporation
 				|| state.Operations.Select(job => job.Id).Distinct().Count() != state.Operations.Count
 				|| (state.Notice != null && (!Enum.IsDefined(typeof(OfficeEventKind), state.Notice.Kind) || state.Notice.ExpiresAt <= state.GameSeconds
 					|| (state.Notice.OrderId != 0 && !state.Orders.Any(order => order.Id == state.Notice.OrderId)))))
+			{
 				throw new InvalidSaveDataException("The operations snapshot is invalid.");
+			}
 		}
 
 		private void ValidateOffice(CompanyState state)
 		{
 			if (state.Furniture == null || state.StoredFurniture == null || state.Employees == null || state.Modules == null ||
-				(state.Schema >= CompanySimulation.Schema && (state.Candidates == null || state.NextCandidateId < 1)))
+				(state.Schema >= CompanySimulation.EmployeeMarketSchema && (state.Candidates == null || state.NextCandidateId < 1)))
+			{
 				throw new InvalidSaveDataException("The office layout is invalid.");
+			}
 
 			if (_content != null)
+			{
 				foreach (FurnitureState item in state.Furniture.Concat(state.StoredFurniture))
+				{
 					if (item != null && string.IsNullOrWhiteSpace(item.DefinitionId) &&
 						CompanyBalance.TryGetFurnitureDefinitionId(item.Kind, out string definitionId) &&
 						_content.TryGetFurniture(definitionId, out _))
+					{
 						item.DefinitionId = definitionId;
+					}
+				}
+			}
 
 			int maximumPaidPrice = 650;
 			if (_content != null && _content.Furniture.Count > 0)
+			{
 				maximumPaidPrice = Math.Max(maximumPaidPrice, _content.Furniture.Max(item => item.Cost));
+			}
 			FurnitureState[] allFurniture = state.Furniture.Concat(state.StoredFurniture).ToArray();
 			OfficeGridDefinition officeGrid = _officeGrid;
 			if (!_officeGrid.IsLegacyAndroid && _content != null)
 			{
 				string officeId = string.IsNullOrWhiteSpace(state.OfficeId) ? "garage" : state.OfficeId;
 				if (!_content.TryGetOffice(officeId, out OfficeContentDefinition office))
+				{
 					throw new InvalidSaveDataException("The selected office is invalid.");
+				}
 
 				officeGrid = new OfficeGridDefinition(office);
 			}
@@ -319,13 +385,19 @@ namespace RD.Corporation
 					(_content != null && (string.IsNullOrWhiteSpace(item.DefinitionId) || !_content.TryGetFurniture(item.DefinitionId, out _)))
 				) ||
 				allFurniture.Select(item => item.Id).Distinct().Count() != allFurniture.Length)
+			{
 				throw new InvalidSaveDataException("The office furniture inventory is invalid.");
+			}
 
 			if (state.HasQaStand != state.Furniture.Any(item => item.Kind == FurnitureKind.QaStand))
+			{
 				throw new InvalidSaveDataException("The office QA resource state is invalid.");
+			}
 
 			if (!IsValidFurnitureUndo(state))
+			{
 				throw new InvalidSaveDataException("The furniture undo snapshot is invalid.");
+			}
 
 			PlacementIssue layoutIssue = officeGrid.IsLegacyAndroid
 				? OfficeGrid.Validate(state.Furniture, state.Expanded)
@@ -338,7 +410,9 @@ namespace RD.Corporation
 					? (long)definition.PowerDraw
 					: long.MaxValue);
 			if (layoutIssue != PlacementIssue.Valid || powerDraw > officeGrid.PowerCapacity)
+			{
 				throw new InvalidSaveDataException("The office layout is invalid.");
+			}
 
 			HashSet<int> workers = new();
 			HashSet<int> desks = new();
@@ -353,24 +427,41 @@ namespace RD.Corporation
 					!allFurniture.Any(item => item.Id == worker.DeskId && OfficeGrid.IsWorkplace(item.Kind)) ||
 					worker.Skill < 0 ||
 					worker.Skill > 5 ||
-					(state.Schema >= CompanySimulation.Schema && (string.IsNullOrWhiteSpace(worker.Name) ||
+					(state.Schema >= CompanySimulation.EmployeeMarketSchema && (string.IsNullOrWhiteSpace(worker.Name) ||
 						string.IsNullOrWhiteSpace(worker.AvatarId) || !Enum.IsDefined(typeof(EmployeeRole), worker.Role) || worker.Salary < 0)) ||
 					worker.TrainingEndsAt < 0 ||
 					(worker.TrainingEndsAt != 0 && worker.TrainingEndsAt <= state.GameSeconds) ||
+					worker.MentorId < 0 ||
+					(state.Schema >= CompanySimulation.WellbeingSchema && (worker.Motivation < 0 || worker.Motivation > 100 ||
+						worker.Fatigue < 0 || worker.Fatigue > 100 ||
+						worker.Resting && worker.Fatigue == 0 ||
+						worker.CrunchWorkedThisWeek && !worker.WorkedThisWeek)) ||
 					(worker.OrderId != 0 && !state.Orders.Any(item => item.Id == worker.OrderId && item.Active)))
+				{
 					throw new InvalidSaveDataException("An employee in the company snapshot is invalid.");
+				}
 			}
 
-			if (state.Schema >= CompanySimulation.Schema)
+			if (state.Schema >= CompanySimulation.EmployeeMarketSchema)
 			{
 				HashSet<int> candidates = new();
 				foreach (EmployeeCandidateState candidate in state.Candidates)
+				{
 					if (candidate == null || candidate.Id <= 0 || candidate.Id >= state.NextCandidateId ||
 						!candidates.Add(candidate.Id) || !EmployeeCatalog.IsKnown(candidate.DefinitionId) ||
 						string.IsNullOrWhiteSpace(candidate.Name) || string.IsNullOrWhiteSpace(candidate.AvatarId) ||
+						(state.Schema >= CompanySimulation.WellbeingSchema && !EmployeeCatalog.IsKnownTraitId(candidate.TraitId, _content)) ||
 						!Enum.IsDefined(typeof(EmployeeRole), candidate.Role) || candidate.Skill < 1 || candidate.Skill > 5 ||
 						candidate.Salary < 0 || candidate.Fee < 0)
+					{
 						throw new InvalidSaveDataException("A candidate in the company snapshot is invalid.");
+					}
+				}
+			}
+
+			if (state.Schema >= CompanySimulation.WellbeingSchema)
+			{
+				ValidateMentorship(state);
 			}
 
 			HashSet<(Capability, int)> modules = new();
@@ -386,17 +477,42 @@ namespace RD.Corporation
 					item.RecipeDebt > 100 ||
 					((item.ReusedModules | item.PlatformModules) & ~OrderCatalog.Requirements(item.TemplateId)) != 0
 				))
+			{
 				throw new InvalidSaveDataException("The module library is invalid.");
+			}
+		}
+
+		private void ValidateMentorship(CompanyState state)
+		{
+			int capacityCost = _content == null ? 2000 : new CompanyBalance(_content).MentorCapacityCostBasisPoints;
+			if (capacityCost is < 0 or > 10000 || state.Employees.Any(worker =>
+				!EmployeeCatalog.IsKnownTraitId(worker.TraitId, _content) ||
+				(worker.MentorId != 0 && (worker.MentorId == worker.Id || worker.TrainingEndsAt <= state.GameSeconds ||
+					!state.Employees.Any(mentor => mentor.Id == worker.MentorId &&
+						EmployeeCatalog.TraitIdOf(mentor) == "mentor" && mentor.TrainingEndsAt == 0)))))
+			{
+				throw new InvalidSaveDataException("The employee trait or mentorship state is invalid.");
+			}
+
+			if (state.Employees.Where(worker => worker.MentorId != 0).GroupBy(worker => worker.MentorId)
+				.Any(group => (long)group.Count() * capacityCost > 10000))
+			{
+				throw new InvalidSaveDataException("The mentor capacity allocation is invalid.");
+			}
 		}
 
 		private static bool IsValidFurnitureUndo(CompanyState state)
 		{
 			FurnitureUndoState undo = state.FurnitureUndo;
 			if (undo == null)
+			{
 				return true;
+			}
 
 			if (!Enum.IsDefined(typeof(FurnitureUndoKind), undo.Kind) || !IsValidUndoItem(undo.After))
+			{
 				return false;
+			}
 
 			FurnitureState placed = state.Furniture.Find(item => item.Id == undo.After.Id);
 			FurnitureState stored = state.StoredFurniture.Find(item => item.Id == undo.After.Id);

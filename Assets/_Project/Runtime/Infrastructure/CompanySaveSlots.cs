@@ -80,7 +80,9 @@ namespace RD.Corporation
 		)
 		{
 			if (string.IsNullOrWhiteSpace(profileDirectory))
+			{
 				throw new ArgumentException("A save profile directory is required.", nameof(profileDirectory));
+			}
 
 			_slotsDirectory = Path.Combine(Path.GetFullPath(profileDirectory), "Slots");
 			_officeGrid = officeGrid ?? OfficeGridDefinition.LegacyAndroid;
@@ -92,7 +94,9 @@ namespace RD.Corporation
 			try
 			{
 				using (await _operationGate.EnterAsync(token))
+				{
 					return await ReadSlotsAsync(token);
+				}
 			}
 			finally
 			{
@@ -103,9 +107,13 @@ namespace RD.Corporation
 		public async Awaitable<CompanySaveSlot> CreateSlotAsync(string name, CompanyState state, long utcSeconds, CancellationToken token = default)
 		{
 			if (state == null)
+			{
 				throw new ArgumentNullException(nameof(state));
+			}
 			if (utcSeconds < 0 || utcSeconds > MaximumTimestampSeconds)
+			{
 				throw new ArgumentOutOfRangeException(nameof(utcSeconds));
+			}
 
 			string normalizedName = ValidateName(name);
 			try
@@ -115,7 +123,9 @@ namespace RD.Corporation
 					IReadOnlyList<CompanySaveSlot> slots = await ReadSlotsAsync(token);
 					CompanySaveSlot empty = slots.FirstOrDefault(slot => slot.Status == CompanySaveSlotStatus.Empty);
 					if (empty == null)
+					{
 						throw new CompanySaveSlotsFullException();
+					}
 
 					string directory = GetSlotDirectory(empty.Id);
 					CompanySave save = new(directory, _officeGrid, _content);
@@ -142,7 +152,9 @@ namespace RD.Corporation
 		public async Awaitable<CompanySave> OpenSlotAsync(string slotId, long utcSeconds, bool confirmBackupRecovery, CancellationToken token = default)
 		{
 			if (utcSeconds < 0 || utcSeconds > MaximumTimestampSeconds)
+			{
 				throw new ArgumentOutOfRangeException(nameof(utcSeconds));
+			}
 
 			GetSlotIndex(slotId);
 			try
@@ -152,14 +164,20 @@ namespace RD.Corporation
 					string directory = GetSlotDirectory(slotId);
 					SlotMetadata metadata = await ReadMetadataAsync(directory, slotId, token);
 					if (metadata == null)
+					{
 						throw new FileNotFoundException($"Save slot '{slotId}' is empty.");
+					}
 
 					CompanySave save = new(directory, _officeGrid, _content);
 					(CompanyState state, bool recovered) = await save.LoadAsync(token);
 					if (state == null)
+					{
 						throw new FileNotFoundException($"Save slot '{slotId}' has no valid company snapshot.");
+					}
 					if (recovered && !confirmBackupRecovery)
+					{
 						throw new CompanySaveRecoveryRequiredException(slotId);
+					}
 
 					metadata.LastOpenedUtcSeconds = utcSeconds;
 					await WriteMetadataAsync(directory, metadata, token);
@@ -185,7 +203,9 @@ namespace RD.Corporation
 		public async Awaitable DeleteSlotAsync(string slotId, bool confirmDelete, CancellationToken token = default)
 		{
 			if (!confirmDelete)
+			{
 				throw new InvalidOperationException("Deleting a company save slot requires explicit confirmation.");
+			}
 
 			GetSlotIndex(slotId);
 			try
@@ -194,13 +214,17 @@ namespace RD.Corporation
 				{
 					CompanySaveSlot slot = await InspectSlotAsync(slotId, token);
 					if (!slot.CanDelete)
+					{
 						throw new InvalidOperationException("An empty company save slot cannot be deleted.");
+					}
 
 					await Awaitable.BackgroundThreadAsync();
 					token.ThrowIfCancellationRequested();
 					string directory = GetSlotDirectory(slotId);
 					if (Directory.Exists(directory))
+					{
 						Directory.Delete(directory, recursive: true);
+					}
 				}
 			}
 			finally
@@ -288,19 +312,27 @@ namespace RD.Corporation
 		{
 			FileSaveStorage storage = new(directory);
 			if (!await storage.ExistsAsync(MetadataStorageSlot, token))
+			{
 				return null;
+			}
 
 			string payload = await storage.ReadAsync(MetadataStorageSlot, token);
 			await Awaitable.MainThreadAsync();
 			SlotMetadata metadata = _serializer.Deserialize<SlotMetadata>(payload);
 			if (metadata == null)
+			{
 				throw new InvalidSaveDataException("The company slot metadata is empty.");
+			}
 			if (metadata.Schema > MetadataSchema)
+			{
 				throw new NotSupportedException($"Save slot metadata schema {metadata.Schema} requires a newer version of the game.");
+			}
 			if (metadata.Schema != MetadataSchema || metadata.Id != slotId || !IsValidName(metadata.Name) ||
 				metadata.CreatedUtcSeconds < 0 || metadata.CreatedUtcSeconds > MaximumTimestampSeconds ||
 				metadata.LastOpenedUtcSeconds < 0 || metadata.LastOpenedUtcSeconds > MaximumTimestampSeconds)
+			{
 				throw new InvalidSaveDataException("The company slot metadata is invalid.");
+			}
 
 			return metadata;
 		}
@@ -333,7 +365,9 @@ namespace RD.Corporation
 			for (int index = 0; index < SlotIds.Length; index++)
 			{
 				if (string.Equals(SlotIds[index], slotId, StringComparison.Ordinal))
+				{
 					return index;
+				}
 			}
 
 			throw new ArgumentException("The company save slot ID is invalid.", nameof(slotId));
@@ -343,7 +377,9 @@ namespace RD.Corporation
 		{
 			string normalizedName = name?.Trim();
 			if (!IsValidName(normalizedName))
+			{
 				throw new ArgumentException($"Company names must contain 1 to {MaximumNameLength} non-control characters.", nameof(name));
+			}
 
 			return normalizedName;
 		}

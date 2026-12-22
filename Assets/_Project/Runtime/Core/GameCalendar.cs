@@ -26,13 +26,19 @@ namespace RD.Corporation
 		public GameCalendar(int startYear, int weeksPerMonth, int weeksPerYear)
 		{
 			if (startYear < 1)
+			{
 				throw new ArgumentOutOfRangeException(nameof(startYear));
+			}
 
 			if (weeksPerMonth < 1)
+			{
 				throw new ArgumentOutOfRangeException(nameof(weeksPerMonth));
+			}
 
 			if (weeksPerYear < 1 || weeksPerYear % weeksPerMonth != 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(weeksPerYear));
+			}
 
 			StartYear = startYear;
 			WeeksPerMonth = weeksPerMonth;
@@ -48,7 +54,9 @@ namespace RD.Corporation
 		public GameDate GetDate(long completedWeeks)
 		{
 			if (completedWeeks < 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(completedWeeks));
+			}
 
 			long yearOffset = completedWeeks / WeeksPerYear;
 			long year = checked(StartYear + yearOffset);

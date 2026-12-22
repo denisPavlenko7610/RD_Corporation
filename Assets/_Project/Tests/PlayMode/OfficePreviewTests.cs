@@ -34,7 +34,9 @@ namespace RD.Corporation.Tests
 			PlayerPrefs.DeleteKey("rd.corporation." + _profile + ".tutorial.office-intro-v1");
 			string directory = Path.Combine(Application.persistentDataPath, _profile);
 			if (Directory.Exists(directory))
+			{
 				Directory.Delete(directory, recursive: true);
+			}
 		}
 
 		[UnityTest]
@@ -111,7 +113,9 @@ namespace RD.Corporation.Tests
 					{
 						Button tab = root.Q<Button>("tab-build");
 						if (tab.text != label)
+						{
 							Submit(root.Q<Button>("language"));
+						}
 
 						yield return WaitUntil(() => tab.text == label);
 
@@ -234,6 +238,8 @@ namespace RD.Corporation.Tests
 			Button dismissalButton = root.Q<Button>("dismiss-3");
 			int dismissalClickCount = 0;
 			dismissalButton.clicked += () => dismissalClickCount++;
+			dismissalButton.Focus();
+			yield return null;
 			Submit(dismissalButton);
 			yield return WaitUntil(
 				() => root.Q<Button>("dismiss-3")?.text == "Confirm dismissal",
@@ -268,6 +274,68 @@ namespace RD.Corporation.Tests
 			Assert.That(afterDismissal.Finance.Cash, Is.EqualTo(cashBeforeDismissal - monthlySalary));
 			Assert.That(afterDismissal.Orders.Single(item => item.Id == 1).Active, Is.True);
 			Assert.That(FinanceSystem.IsValid(afterDismissal.Finance), Is.True);
+		}
+
+		[UnityTest]
+		public IEnumerator TrainingStartsFromTheTeamPanel()
+		{
+			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
+			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "6,000 cr", "Initial company balance did not load.");
+
+			Submit(root.Q<Button>("tab-team"));
+			VisualElement employeeCard = root.Q<VisualElement>("employee-1");
+			Assert.That(employeeCard.Query<Label>().ToList().Any(item => item.text.Contains("5% faster")), Is.True);
+			Button train = root.Q<Button>("train-1");
+			Assert.That(train.enabledInHierarchy, Is.True);
+			Submit(train);
+			yield return WaitUntil(() =>
+			{
+				CompanyState state = ReadProfile();
+				return state.Employees.Any(item => item.Id == 1 && item.TrainingEndsAt > state.GameSeconds) &&
+					!root.Q<Button>("train-1").enabledInHierarchy;
+			}, "Training did not start or the Team action stayed enabled.");
+
+			CompanyState trained = ReadProfile();
+			Assert.That(trained.Finance.Transactions.Count(item => item.Reason == CashReason.Training), Is.EqualTo(1));
+		}
+
+		[UnityTest]
+		public IEnumerator TeamPanelCanRestAnEmployeeAndToggleTeamCrunch()
+		{
+			long utc = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+			CompanyState state = CompanySimulation.Create(utc, 42);
+			CompanySimulation simulation = new(state);
+			Assert.That(simulation.Accept(1), Is.True);
+			Assert.That(simulation.Assign(1, 1), Is.True);
+			state.Employees.Single(item => item.Id == 2).Fatigue = 25;
+			string profilePath = Path.Combine(Application.persistentDataPath, _profile);
+			Directory.CreateDirectory(profilePath);
+			File.WriteAllText(Path.Combine(profilePath, "company.json"), JsonUtility.ToJson(state));
+
+			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
+			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+			yield return WaitUntil(() => root.Q<Label>("budget").text == "6,400 cr", "Company profile did not load.");
+			Submit(root.Q<Button>("tab-team"));
+
+			Button rest = root.Q<Button>("rest-2");
+			Button crunch = root.Q<Button>("team-crunch");
+			Assert.That(rest.enabledInHierarchy, Is.True);
+			Assert.That(crunch.enabledInHierarchy, Is.True);
+			Submit(rest);
+			yield return WaitUntil(() => ReadProfile().Employees.Single(item => item.Id == 2).Resting,
+				"Rest action did not update the employee state.");
+			yield return WaitUntil(() => root.Q<Button>("rest-2").text == "Resume work",
+				"Rest action did not update its Team panel label.");
+
+			Submit(root.Q<Button>("team-crunch"));
+			yield return WaitUntil(() => ReadProfile().CrunchEndsAt > ReadProfile().GameSeconds &&
+				root.Q<Button>("team-crunch").text == "End team crunch",
+				"Team crunch did not start or update its Team panel action.");
+			Submit(root.Q<Button>("team-crunch"));
+			yield return WaitUntil(() => ReadProfile().CrunchEndsAt == 0 &&
+				root.Q<Button>("team-crunch").text == "Start team crunch",
+				"Team crunch did not stop or update its Team panel action.");
 		}
 
 		[UnityTest]
@@ -717,9 +785,15 @@ namespace RD.Corporation.Tests
 
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 			VisualElement root = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-			yield return WaitUntil(() => root.Q<Button>("office-employee-1")?.text == "Research");
+			yield return WaitUntil(
+				() => root.Q<Button>("office-employee-1")?.text == "Research",
+				() => $"Expected employee marker label Research, got '{root.Q<Button>("office-employee-1")?.text ?? "<missing>"}'."
+			);
 			Button marker = root.Q<Button>("office-employee-1");
-			yield return WaitUntil(() => marker.worldBound.width > 0);
+			yield return WaitUntil(
+				() => marker.worldBound.width > 0,
+				() => $"Expected employee marker to be visible, got bounds {marker.worldBound}."
+			);
 			AssertFits(root.Q("officeEmployees"), marker);
 			Assert.That(marker.tooltip, Does.Contain("Mira Bell"));
 			Assert.That(root.Q<Button>("office-employee-2").text, Is.EqualTo("Available"));
@@ -729,7 +803,10 @@ namespace RD.Corporation.Tests
 			Assert.That(root.Q("employee-1"), Is.Not.Null);
 
 			Submit(root.Q<Button>("language"));
-			yield return WaitUntil(() => marker.text == "Исследует");
+			yield return WaitUntil(
+				() => marker.text == "Исследует",
+				() => $"Expected Russian task label, got '{marker.text}'."
+			);
 		}
 
 		[UnityTest]
@@ -817,7 +894,9 @@ namespace RD.Corporation.Tests
 		private void AssignProfile(Scene scene, LoadSceneMode mode)
 		{
 			if (scene.path != ScenePath)
+			{
 				return;
+			}
 
 			OfficePreview preview = UnityEngine.Object.FindAnyObjectByType<OfficePreview>();
 			SerializedObject settings = new(preview);

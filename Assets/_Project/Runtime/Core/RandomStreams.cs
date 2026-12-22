@@ -24,13 +24,21 @@ namespace RD.Corporation
 		public static int NextInt(CompanyState state, RandomStream stream, int exclusiveMax)
 		{
 			if (state == null)
+			{
 				throw new ArgumentNullException(nameof(state));
+			}
 			if (!Enum.IsDefined(typeof(RandomStream), stream))
+			{
 				throw new ArgumentOutOfRangeException(nameof(stream));
+			}
 			if (exclusiveMax <= 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(exclusiveMax));
+			}
 			if (state.RandomCursors == null)
+			{
 				throw new InvalidOperationException("The company has no random stream cursor collection.");
+			}
 
 			RandomStreamCursor cursor = state.RandomCursors.Find(item => item.Stream == stream);
 			if (cursor == null)
@@ -40,7 +48,9 @@ namespace RD.Corporation
 			}
 
 			if (cursor.Cursor < 0)
+			{
 				throw new InvalidOperationException("A random stream cursor cannot be negative.");
+			}
 
 			long nextCursor = checked(cursor.Cursor + 1);
 			ulong value = unchecked((ulong)(uint)state.Seed)

@@ -33,7 +33,9 @@ namespace RD.Corporation
 		public async Awaitable<bool> StartSessionAsync(CompanySaveSlot slot, CompanySave save)
 		{
 			if (_busy || _transitioning || _readyForOffice || slot == null || !slot.CanOpen || save == null)
+			{
 				return false;
+			}
 
 			_busy = true;
 			_entryPoint?.SessionTransitionStarted();
@@ -49,7 +51,9 @@ namespace RD.Corporation
 				);
 				CompanyAdvanceSnapshot report = await session.OpenAsync(_lifetime.Token, advanceOffline: false);
 				if (!Application.CanStreamedLevelBeLoaded(OfficeSceneName))
+				{
 					throw new InvalidOperationException($"The office scene '{OfficeSceneName}' is not included in the active build.");
+				}
 
 				_session = session;
 				_openReport = report;
@@ -58,7 +62,9 @@ namespace RD.Corporation
 				UnsubscribeFromEntryPoint();
 				AsyncOperation operation = SceneManager.LoadSceneAsync(OfficeSceneName, LoadSceneMode.Single);
 				if (operation == null)
+				{
 					throw new InvalidOperationException($"The office scene '{OfficeSceneName}' could not be loaded.");
+				}
 
 				return true;
 			}
@@ -126,7 +132,9 @@ namespace RD.Corporation
 			_settingsPrefix = string.IsNullOrWhiteSpace(settingsPrefix) ? profile.SettingsPrefix : settingsPrefix;
 			_lifetime = new CancellationTokenSource();
 			if (_entryPoint == null)
+			{
 				return;
+			}
 
 			_entryPoint.NewGameRequested += OnSessionRequested;
 			_entryPoint.ContinueRequested += OnSessionRequested;
@@ -141,7 +149,9 @@ namespace RD.Corporation
 		private void UnsubscribeFromEntryPoint()
 		{
 			if (_entryPoint == null)
+			{
 				return;
+			}
 
 			_entryPoint.NewGameRequested -= OnSessionRequested;
 			_entryPoint.ContinueRequested -= OnSessionRequested;
@@ -162,7 +172,9 @@ namespace RD.Corporation
 			_session?.Dispose();
 			_session = null;
 			if (this != null)
+			{
 				Destroy(gameObject);
+			}
 		}
 
 		private void OnDestroy()

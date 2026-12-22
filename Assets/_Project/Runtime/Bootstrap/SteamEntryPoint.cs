@@ -82,7 +82,9 @@ namespace RD.Corporation
 			TextAsset english = Resources.Load<TextAsset>("SteamMenu.en");
 			TextAsset russian = Resources.Load<TextAsset>("SteamMenu.ru");
 			if (english == null || russian == null)
+			{
 				throw new InvalidOperationException("Steam menu localization resources are missing.");
+			}
 
 			PreviewLocalization provider = new(english.text, russian.text, _settings.Get(_language));
 			_text = new LocalizationService(provider);
@@ -131,7 +133,9 @@ namespace RD.Corporation
 		private void OnDestroy()
 		{
 			if (_text != null)
+			{
 				_text.LocaleChanged -= OnLocaleChanged;
+			}
 			_sessionConsumer?.OnEntryPointDestroyed();
 		}
 
@@ -305,7 +309,9 @@ namespace RD.Corporation
 			OpenRequest request = _pendingOpenRequest;
 			ClearConfirmation();
 			if (slot == null || action == ConfirmationAction.None)
+			{
 				return;
+			}
 
 			_busy = true;
 			try
@@ -346,7 +352,9 @@ namespace RD.Corporation
 		private async Awaitable RefreshSlotsAsync()
 		{
 			if (_sessionTransitionPending || _saveSlots == null || _slotList == null)
+			{
 				return;
+			}
 
 			try
 			{
@@ -423,7 +431,9 @@ namespace RD.Corporation
 		private void UpdateCreateButton()
 		{
 			if (_createSlotButton == null || _companyName == null)
+			{
 				return;
+			}
 
 			string name = _companyName.value?.Trim();
 			bool validName = !string.IsNullOrWhiteSpace(name) && name.Length <= CompanySaveSlots.MaximumNameLength && !name.Any(char.IsControl);
@@ -452,7 +462,9 @@ namespace RD.Corporation
 		private string FormatTimestamp(long utcSeconds)
 		{
 			if (utcSeconds <= 0)
+			{
 				return _text.Get("never");
+			}
 
 			try
 			{
@@ -504,7 +516,9 @@ namespace RD.Corporation
 		private void UpdateText()
 		{
 			if (_root == null)
+			{
 				return;
+			}
 
 			_root.Q<Label>("title").text = _text.Get("title");
 			_root.Q<Label>("tagline").text = _text.Get("tagline");
@@ -520,13 +534,21 @@ namespace RD.Corporation
 			_root.Q<Button>("cancel-action").text = _text.Get("cancel");
 			_slotPanelTitle.text = _text.Get(_slotPanelTitleKey);
 			if (_pendingConfirmation == ConfirmationAction.Recover && _pendingSlot != null)
+			{
 				_confirmationMessage.text = _text.Get("recoveryConfirmation", _pendingSlot.Name);
+			}
 			else if (_pendingConfirmation == ConfirmationAction.Delete && _pendingSlot != null)
+			{
 				_confirmationMessage.text = _text.Get("deleteConfirmation", GetSlotDisplayName(_pendingSlot));
+			}
 			if (_pendingConfirmation == ConfirmationAction.Recover)
+			{
 				_confirmActionButton.text = _text.Get("confirmRecovery");
+			}
 			else if (_pendingConfirmation == ConfirmationAction.Delete)
+			{
 				_confirmActionButton.text = _text.Get("confirmDelete");
+			}
 
 			_status.text = _statusKey == null
 				? _text.Get("continueUnavailable")

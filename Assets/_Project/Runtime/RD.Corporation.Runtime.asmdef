@@ -11,6 +11,7 @@
     "RD.Tutorials",
     "RD.Timers",
     "RD.MapCamera",
-    "RD.Foundation.Spatial"
+    "RD.Foundation.Spatial",
+    "Unity.InputSystem"
   ]
 }

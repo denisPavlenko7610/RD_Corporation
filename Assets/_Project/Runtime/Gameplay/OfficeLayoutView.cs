@@ -45,8 +45,12 @@ namespace RD.Corporation
 				template.SetActive(false);
 
 			foreach (Transform item in office)
+			{
 				if (item.name is "Lounge rug" or "pottedPlant")
+				{
 					item.gameObject.SetActive(false);
+				}
+			}
 
 			DressRearWall(office.Find("pottedPlant"));
 		}
@@ -81,7 +85,9 @@ namespace RD.Corporation
 			}
 
 			if (plantTemplate == null)
+			{
 				return;
+			}
 
 			GameObject shelf = Primitive(
 				PrimitiveType.Cube,
@@ -107,7 +113,9 @@ namespace RD.Corporation
 			_depth = state.OfficeDepth;
 			RenderSurroundings(state.OfficeId);
 			if (state.ShowsLegacyAnnex && _annex == null)
+			{
 				RenderAnnex();
+			}
 			else if (!state.ShowsLegacyAnnex && _annex != null)
 			{
 				_annex.SetActive(false);
@@ -150,9 +158,13 @@ namespace RD.Corporation
 				_employeePoses.TryGetValue(worker.Id, out (AnimationClip Idle, AnimationClip Sitting) poses);
 				AnimationClip pose = active ? poses.Sitting ?? poses.Idle : poses.Idle;
 				if (character != null && pose != null)
+				{
 					pose.SampleAnimation(character.gameObject, active ? pose.length * 0.85f : 0f);
+				}
 				else
+				{
 					figure.transform.localScale = active ? Vector3.one : new Vector3(0.9f, 0.9f, 0.9f);
+				}
 			}
 		}
 
@@ -191,7 +203,9 @@ namespace RD.Corporation
 				? null
 				: $"{item.Kind}:{footprint?.PrefabId}:{item.X}:{item.Z}:{item.Rotation}:{issue}/{string.Join(",", route)}";
 			if (_placement == key)
+			{
 				return;
+			}
 
 			_placement = key;
 			foreach (GameObject marker in _markers)
@@ -201,7 +215,9 @@ namespace RD.Corporation
 			OwnedObjects.Destroy(_ghost);
 			_ghost = null;
 			if (item == null)
+			{
 				return;
+			}
 
 			Color color = issue == PlacementIssue.Valid
 				? new Color(0.31f, 0.71f, 0.56f)
@@ -209,21 +225,31 @@ namespace RD.Corporation
 			CompanyFootprintSnapshot cells = footprint ?? default;
 			for (int x = cells.X; x < cells.X + cells.Width; x++)
 			for (int z = cells.Z; z < cells.Z + cells.Depth; z++)
+			{
 				if (x >= 0 && x < _columns && z >= 0 && z < _depth)
+				{
 					Mark(x, z, color, 0.92f);
+				}
+			}
 
 			int approachX = cells.Approach?.X ?? -1;
 			int approachZ = cells.Approach?.Z ?? -1;
 			foreach ((int x, int z) in route)
+			{
 				if ((x, z) != (approachX, approachZ))
+				{
 					Mark(x, z, new Color(0.86f, 0.72f, 0.36f), 0.15f);
+				}
+			}
 
 			if (cells.Approach.HasValue &&
 				approachX >= 0 &&
 				approachX < _columns &&
 				approachZ >= 0 &&
 				approachZ < _depth)
+			{
 				Mark(approachX, approachZ, color, 0.28f);
+			}
 
 			ShowGhost(cells, item.Rotation, color);
 		}
@@ -232,7 +258,9 @@ namespace RD.Corporation
 		private void ShowGhost(CompanyFootprintSnapshot cells, int rotation, Color color)
 		{
 			if (_views == null || cells.PrefabId == null || !_views.TryGetPrefab(cells.PrefabId, out GameObject prefab))
+			{
 				return;
+			}
 
 			_ghost = Object.Instantiate(prefab, _root, false);
 			_ghost.name = "Placement ghost";
@@ -268,7 +296,9 @@ namespace RD.Corporation
 		private void RenderSurroundings(string officeId)
 		{
 			if (_sceneryOfficeId == officeId && (_scenery != null || officeId == null))
+			{
 				return;
+			}
 
 			_sceneryOfficeId = officeId;
 			OwnedObjects.Destroy(_scenery);
@@ -276,7 +306,9 @@ namespace RD.Corporation
 			Backdrop = null;
 			OfficeSurroundingsEntry entry = officeId == null ? null : _surroundings?.Find(officeId);
 			if (entry?.Prefab == null)
+			{
 				return;
+			}
 
 			_scenery = Object.Instantiate(entry.Prefab, _root, false);
 			_scenery.name = "Office surroundings";
@@ -373,6 +405,7 @@ namespace RD.Corporation
 					Box(0.7f, 0.42f, 0.2f, 0.08f, 0.84f, 0.3f, dark);
 					Box(0, 0.76f, 0.2f, 1.7f, 0.62f, 0.12f, light);
 					for (int index = 0; index < 3; index++)
+					{
 						Box(
 							-0.47f + index * 0.44f,
 							0.77f + (index % 2) * 0.12f,
@@ -382,6 +415,7 @@ namespace RD.Corporation
 							0.02f,
 							index == 1 ? oak : sea
 						);
+					}
 					break;
 
 				case FurnitureKind.QuietBooth:
@@ -426,7 +460,9 @@ namespace RD.Corporation
 			GameObject figure = new($"Employee {worker.Id}");
 			figure.transform.SetParent(_root, false);
 			if (TryCreateCharacter(worker.Id, worker.DefinitionId, figure.transform))
+			{
 				return figure;
+			}
 
 			Color shirt = worker.Role switch
 			{
@@ -468,7 +504,9 @@ namespace RD.Corporation
 				});
 			GameObject source = Resources.Load<GameObject>(path);
 			if (source == null)
+			{
 				return false;
+			}
 
 			AnimationClip[] clips = Resources.LoadAll<AnimationClip>(path);
 			_employeePoses[employeeId] =
@@ -513,7 +551,9 @@ namespace RD.Corporation
 		private static Color EmployeeColor(int employeeId, Material material)
 		{
 			if (material == null)
+			{
 				return Color.white;
+			}
 
 			if (material.name == "Skin")
 			{

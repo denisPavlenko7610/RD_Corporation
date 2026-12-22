@@ -37,6 +37,7 @@ namespace RD.Corporation
 		public int CompletedMigrations;
 		public long RestructuringEndsAt;
 		public long RescueCooldownEndsAt;
+		public long CrunchEndsAt;
 		public int RescuesThisCrisis;
 		public bool IsBankrupt;
 		public int NextOperationId = 1;
@@ -50,7 +51,9 @@ namespace RD.Corporation
 			{
 				Notices.Clear();
 				if (value != null)
+				{
 					Notices.Add(value);
+				}
 			}
 		}
 		public List<OfficeOperation> Operations = new();
@@ -64,6 +67,10 @@ namespace RD.Corporation
 		public List<EmployeeCandidateState> Candidates = new();
 		public List<ModuleState> Modules = new();
 		public List<OrderState> Orders = new();
+		public int NextProjectId = 1;
+		public int NextProductId = 1;
+		public List<ProjectState> Projects = new();
+		public List<ProductState> Products = new();
 	}
 
 	[Serializable]
@@ -82,6 +89,7 @@ namespace RD.Corporation
 		public Capability PlatformModules;
 		public int RecipeDebt;
 		public bool QualitySpecialist;
+		public int QualityBonusBasisPoints;
 		public List<ModulePin> Pins = new();
 		public int SupportBacklog;
 		public int DeadlineBonus;

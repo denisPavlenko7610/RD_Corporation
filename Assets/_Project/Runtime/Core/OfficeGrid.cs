@@ -120,15 +120,25 @@ namespace RD.Corporation
 		private OfficeGridDefinition(int width, int depth, GridCell entrance, int entranceRotation, int powerCapacity, bool legacyAndroid)
 		{
 			if (width <= 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(width));
+			}
 			if (depth <= 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(depth));
+			}
 			if (entrance.X < 0 || entrance.X >= width || entrance.Z < 0 || entrance.Z >= depth)
+			{
 				throw new ArgumentOutOfRangeException(nameof(entrance));
+			}
 			if (entranceRotation < 0 || entranceRotation > 3)
+			{
 				throw new ArgumentOutOfRangeException(nameof(entranceRotation));
+			}
 			if (powerCapacity < 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(powerCapacity));
+			}
 
 			Width = width;
 			Depth = depth;
@@ -184,7 +194,9 @@ namespace RD.Corporation
 		public static (int Width, int Depth) Size(FurnitureKind kind, int rotation)
 		{
 			if (rotation < 0 || rotation > 3)
+			{
 				throw new ArgumentOutOfRangeException(nameof(rotation));
+			}
 
 			(int width, int depth) = kind switch
 			{
@@ -200,7 +212,9 @@ namespace RD.Corporation
 		public static (int Width, int Depth) Size(FurnitureContentDefinition definition, int rotation)
 		{
 			if (definition == null)
+			{
 				throw new ArgumentNullException(nameof(definition));
+			}
 
 			return definition.Footprint.Rotated(rotation);
 		}
@@ -208,7 +222,9 @@ namespace RD.Corporation
 		public static int Price(FurnitureContentDefinition definition)
 		{
 			if (definition == null)
+			{
 				throw new ArgumentNullException(nameof(definition));
+			}
 
 			return definition.Cost;
 		}
@@ -216,7 +232,9 @@ namespace RD.Corporation
 		public static (int X, int Z) Approach(FurnitureState item)
 		{
 			if (item == null)
+			{
 				throw new ArgumentNullException(nameof(item));
+			}
 
 			(int width, int depth) = Size(item.Kind, item.Rotation);
 			return item.Rotation switch
@@ -231,14 +249,22 @@ namespace RD.Corporation
 		public static GridCell? ApproachCell(FurnitureState item, FurnitureContentDefinition definition)
 		{
 			if (item == null)
+			{
 				throw new ArgumentNullException(nameof(item));
+			}
 			if (definition == null)
+			{
 				throw new ArgumentNullException(nameof(definition));
+			}
 
 			if (definition.ApproachSide == FurnitureApproachSide.None)
+			{
 				return null;
+			}
 			if (definition.ApproachSide != FurnitureApproachSide.South)
+			{
 				throw new ContentValidationException($"Furniture '{definition.Id}' has an unsupported approach side.");
+			}
 
 			(int width, int depth) = Size(definition, item.Rotation);
 			return item.Rotation switch
@@ -257,7 +283,9 @@ namespace RD.Corporation
 		)
 		{
 			if (item == null)
+			{
 				throw new ArgumentNullException(nameof(item));
+			}
 
 			if (definition != null)
 			{
@@ -274,7 +302,9 @@ namespace RD.Corporation
 		public static bool Covers(FurnitureState item, int x, int z)
 		{
 			if (item == null)
+			{
 				throw new ArgumentNullException(nameof(item));
+			}
 
 			(int width, int depth) = Size(item.Kind, item.Rotation);
 			return x >= item.X && z >= item.Z && x - item.X < width && z - item.Z < depth;
@@ -283,7 +313,9 @@ namespace RD.Corporation
 		public static bool Covers(FurnitureState item, int x, int z, FurnitureContentDefinition definition)
 		{
 			if (item == null)
+			{
 				throw new ArgumentNullException(nameof(item));
+			}
 
 			(int width, int depth) = Size(definition, item.Rotation);
 			return x >= item.X && z >= item.Z && x - item.X < width && z - item.Z < depth;
@@ -296,11 +328,17 @@ namespace RD.Corporation
 		)
 		{
 			if (furniture == null)
+			{
 				throw new ArgumentNullException(nameof(furniture));
+			}
 			if (grid == null)
+			{
 				throw new ArgumentNullException(nameof(grid));
+			}
 			if (content == null)
+			{
 				throw new ArgumentNullException(nameof(content));
+			}
 
 			HashSet<(int X, int Z)> reserved = new();
 			HashSet<(int X, int Z)> blocked = new();
@@ -309,22 +347,32 @@ namespace RD.Corporation
 			{
 				if (item == null || string.IsNullOrWhiteSpace(item.DefinitionId) ||
 					!content.TryGetFurniture(item.DefinitionId, out FurnitureContentDefinition definition))
+				{
 					return PlacementIssue.UnknownDefinition;
+				}
 				if (item.Rotation < 0 || item.Rotation > 3)
+				{
 					return PlacementIssue.Outside;
+				}
 
 				(int width, int depth) = Size(definition, item.Rotation);
 				if (!grid.Contains(item.X, item.Z) || !grid.Contains(item.X + width - 1, item.Z + depth - 1))
+				{
 					return PlacementIssue.Outside;
+				}
 
 				for (int x = item.X; x < item.X + width; x++)
 				for (int z = item.Z; z < item.Z + depth; z++)
 				{
 					if ((x, z) == (grid.Entrance.X, grid.Entrance.Z) || !reserved.Add((x, z)))
+					{
 						return PlacementIssue.Occupied;
+					}
 
 					if (definition.BlocksWalk)
+					{
 						blocked.Add((x, z));
+					}
 				}
 
 				definitions.Add(item, definition);
@@ -335,7 +383,9 @@ namespace RD.Corporation
 			{
 				GridCell? approach = ApproachCell(entry.Key, entry.Value);
 				if (approach.HasValue && !reachable.ContainsKey((approach.Value.X, approach.Value.Z)))
+				{
 					return PlacementIssue.NoAccess;
+				}
 			}
 
 			return PlacementIssue.Valid;
@@ -344,24 +394,36 @@ namespace RD.Corporation
 		public static PlacementIssue Validate(IReadOnlyList<FurnitureState> furniture, OfficeGridDefinition grid)
 		{
 			if (furniture == null)
+			{
 				throw new ArgumentNullException(nameof(furniture));
+			}
 			if (grid == null)
+			{
 				throw new ArgumentNullException(nameof(grid));
+			}
 
 			HashSet<(int X, int Z)> occupied = new();
 			foreach (FurnitureState item in furniture)
 			{
 				if (item == null || !Enum.IsDefined(typeof(FurnitureKind), item.Kind) || item.Rotation < 0 || item.Rotation > 3)
+				{
 					return PlacementIssue.Outside;
+				}
 
 				(int width, int depth) = Size(item.Kind, item.Rotation);
 				if (!grid.Contains(item.X, item.Z) || !grid.Contains(item.X + width - 1, item.Z + depth - 1))
+				{
 					return PlacementIssue.Outside;
+				}
 
 				for (int x = item.X; x < item.X + width; x++)
 				for (int z = item.Z; z < item.Z + depth; z++)
+				{
 					if ((x, z) == (grid.Entrance.X, grid.Entrance.Z) || !occupied.Add((x, z)))
+					{
 						return PlacementIssue.Occupied;
+					}
+				}
 			}
 
 			Dictionary<(int, int), int> reachable = Walk(grid.Entrance, occupied, grid.Width * grid.Depth, grid);
@@ -378,16 +440,24 @@ namespace RD.Corporation
 			foreach (FurnitureState item in furniture)
 			{
 				if (!Enum.IsDefined(typeof(FurnitureKind), item.Kind) || item.Rotation < 0 || item.Rotation > 3)
+				{
 					return PlacementIssue.Outside;
+				}
 
 				(int width, int depth) = Size(item.Kind, item.Rotation);
 				if (item.X < 0 || item.X > Columns(expanded) - width || (item.X < Width && item.X + width > Width) || item.Z < 0 || item.Z > Depth - depth)
+				{
 					return PlacementIssue.Outside;
+				}
 
 				for (int x = item.X; x < item.X + width; x++)
 				for (int z = item.Z; z < item.Z + depth; z++)
+				{
 					if ((x, z) == Entrance || !occupied.Add((x, z)))
+					{
 						return PlacementIssue.Occupied;
+					}
+				}
 			}
 
 			Dictionary<(int, int), int> reachable = WalkLegacy(Entrance, occupied, Columns(expanded) * Depth, expanded);
@@ -414,20 +484,32 @@ namespace RD.Corporation
 		)
 		{
 			if (origin == null)
+			{
 				throw new ArgumentNullException(nameof(origin));
+			}
 			if (furniture == null)
+			{
 				throw new ArgumentNullException(nameof(furniture));
+			}
 			if (grid == null)
+			{
 				throw new ArgumentNullException(nameof(grid));
+			}
 			if (content == null)
+			{
 				throw new ArgumentNullException(nameof(content));
+			}
 			if (string.IsNullOrWhiteSpace(origin.DefinitionId) ||
 				!content.TryGetFurniture(origin.DefinitionId, out FurnitureContentDefinition definition))
+			{
 				return new Dictionary<(int, int), int>();
+			}
 
 			GridCell? approach = ApproachCell(origin, definition);
 			if (!approach.HasValue || !grid.Contains(approach.Value.X, approach.Value.Z))
+			{
 				return new Dictionary<(int, int), int>();
+			}
 
 			HashSet<(int, int)> blocked = Blocked(furniture, content);
 			return Walk(approach.Value, blocked, distance, grid);
@@ -451,11 +533,17 @@ namespace RD.Corporation
 		)
 		{
 			if (origin == null)
+			{
 				throw new ArgumentNullException(nameof(origin));
+			}
 			if (furniture == null)
+			{
 				throw new ArgumentNullException(nameof(furniture));
+			}
 			if (grid == null)
+			{
 				throw new ArgumentNullException(nameof(grid));
+			}
 
 			(int x, int z) approach = Approach(origin);
 			return grid.Contains(approach.x, approach.z)
@@ -468,12 +556,16 @@ namespace RD.Corporation
 		public static IReadOnlyList<(int X, int Z)> Route(FurnitureState item, IReadOnlyList<FurnitureState> layout, bool expanded)
 		{
 			if (item.Kind == FurnitureKind.Partition)
+			{
 				return Array.Empty<(int, int)>();
+			}
 
 			(int X, int Z) cell = Approach(item);
 			Dictionary<(int, int), int> reachable = WalkLegacy(Entrance, Occupied(layout), Columns(expanded) * Depth, expanded);
 			if (!reachable.TryGetValue(cell, out int distance))
+			{
 				return Array.Empty<(int, int)>();
+			}
 
 			List<(int, int)> path = new() { cell };
 			while (distance > 0)
@@ -496,21 +588,33 @@ namespace RD.Corporation
 		)
 		{
 			if (item == null)
+			{
 				throw new ArgumentNullException(nameof(item));
+			}
 			if (layout == null)
+			{
 				throw new ArgumentNullException(nameof(layout));
+			}
 			if (grid == null)
+			{
 				throw new ArgumentNullException(nameof(grid));
+			}
 			if (item.Kind == FurnitureKind.Partition)
+			{
 				return Array.Empty<(int, int)>();
+			}
 
 			(int X, int Z) cell = Approach(item);
 			if (!grid.Contains(cell.X, cell.Z))
+			{
 				return Array.Empty<(int, int)>();
+			}
 
 			Dictionary<(int, int), int> reachable = Walk(grid.Entrance, Occupied(layout), grid.Width * grid.Depth, grid);
 			if (!reachable.TryGetValue(cell, out int distance))
+			{
 				return Array.Empty<(int, int)>();
+			}
 
 			List<(int, int)> path = new() { cell };
 			while (distance > 0)
@@ -534,26 +638,40 @@ namespace RD.Corporation
 		)
 		{
 			if (item == null)
+			{
 				throw new ArgumentNullException(nameof(item));
+			}
 			if (layout == null)
+			{
 				throw new ArgumentNullException(nameof(layout));
+			}
 			if (grid == null)
+			{
 				throw new ArgumentNullException(nameof(grid));
+			}
 			if (content == null)
+			{
 				throw new ArgumentNullException(nameof(content));
+			}
 			if (string.IsNullOrWhiteSpace(item.DefinitionId) ||
 				!content.TryGetFurniture(item.DefinitionId, out FurnitureContentDefinition definition))
+			{
 				return Array.Empty<(int, int)>();
+			}
 
 			GridCell? approach = ApproachCell(item, definition);
 			if (!approach.HasValue || !grid.Contains(approach.Value.X, approach.Value.Z))
+			{
 				return Array.Empty<(int, int)>();
+			}
 
 			HashSet<(int, int)> blocked = Blocked(layout, content);
 			Dictionary<(int, int), int> reachable = Walk(grid.Entrance, blocked, grid.Width * grid.Depth, grid);
 			(int X, int Z) destination = (approach.Value.X, approach.Value.Z);
 			if (!reachable.TryGetValue(destination, out int distance))
+			{
 				return Array.Empty<(int, int)>();
+			}
 
 			List<(int, int)> path = new() { destination };
 			while (distance > 0)
@@ -580,7 +698,9 @@ namespace RD.Corporation
 				if (item == null || string.IsNullOrWhiteSpace(item.DefinitionId) ||
 					!content.TryGetFurniture(item.DefinitionId, out FurnitureContentDefinition definition) ||
 					!definition.BlocksWalk)
+				{
 					continue;
+				}
 
 				(int width, int depth) = Size(definition, item.Rotation);
 				for (int x = item.X; x < item.X + width; x++)
@@ -617,7 +737,9 @@ namespace RD.Corporation
 			{
 				int next = distances[cell] + 1;
 				if (next > limit)
+				{
 					continue;
+				}
 
 				Visit(cell.X + 1, cell.Z);
 				Visit(cell.X - 1, cell.Z);
@@ -633,7 +755,9 @@ namespace RD.Corporation
 						z >= Depth ||
 						occupied.Contains((x, z)) ||
 						!distances.TryAdd((x, z), next))
+					{
 						return;
+					}
 
 					pending.Enqueue((x, z));
 				}
@@ -656,7 +780,9 @@ namespace RD.Corporation
 			{
 				int next = distances[(cell.X, cell.Z)] + 1;
 				if (next > limit)
+				{
 					continue;
+				}
 
 				Visit(cell.X - 1, cell.Z);
 				Visit(cell.X + 1, cell.Z);
@@ -666,7 +792,9 @@ namespace RD.Corporation
 				void Visit(int x, int z)
 				{
 					if (!grid.Contains(x, z) || occupied.Contains((x, z)) || !distances.TryAdd((x, z), next))
+					{
 						return;
+					}
 
 					pending.Enqueue(new GridCell(x, z));
 				}

@@ -44,6 +44,22 @@ namespace RD.Corporation.Tests
 		}
 
 		[Test]
+		public void DuplicatePrimaryKeyReportsFileLineAndStableRecordId()
+		{
+			Dictionary<string, string> files = LoadGameDataFiles();
+			string[] rows = files["offices.csv"].Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+			string duplicateId = rows[1].Split(',')[0];
+			rows[2] = rows[1];
+			files["offices.csv"] = string.Join("\n", rows);
+
+			ContentValidationException exception = Assert.Throws<ContentValidationException>(() =>
+				GameDataContentValidator.ValidateFiles(files));
+
+			Assert.That(exception.Message, Does.Contain($"offices.csv:3 (ID '{duplicateId}')"));
+			Assert.That(exception.Message, Does.Contain($"duplicate primary key '{duplicateId}'"));
+		}
+
+		[Test]
 		public void MissingLocalizationKeyReportsStableRecordId()
 		{
 			Dictionary<string, string> files = LoadGameDataFiles();

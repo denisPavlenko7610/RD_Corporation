@@ -15,10 +15,14 @@ namespace RD.Corporation
 			long[] completed = scenarios.Where(item => item.EtaSeconds.HasValue)
 				.Select(item => item.EtaSeconds.Value).ToArray();
 			if (completed.Length > 0)
+			{
 				EarliestEtaSeconds = completed.Min();
+			}
 
 			if (completed.Length == scenarios.Length)
+			{
 				LatestEtaSeconds = completed.Max();
+			}
 		}
 
 		public long HorizonSeconds { get; }
@@ -77,11 +81,17 @@ namespace RD.Corporation
 		)
 		{
 			if (state == null)
+			{
 				throw new ArgumentNullException(nameof(state));
+			}
 			if (rescueRules == null)
+			{
 				throw new ArgumentNullException(nameof(rescueRules));
+			}
 			if (horizonSeconds <= 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(horizonSeconds));
+			}
 
 			CompanyForecastScenario[] scenarios =
 			{
@@ -107,15 +117,21 @@ namespace RD.Corporation
 			CompanySimulation simulation = new(state, rescueRules, balance, officeGrid);
 			CommandResult accepted = simulation.ExecuteCommand(new AcceptOrderCommand(orderId, reuse: reuse));
 			if (!accepted.Succeeded)
+			{
 				return new CompanyForecastScenario(priority, null, BlockReason.None, false, accepted.ErrorCode);
+			}
 
 			if (!simulation.SetPriority(orderId, priority))
+			{
 				return new CompanyForecastScenario(priority, null, BlockReason.None, false, "order.priority_rejected");
+			}
 
 			AdvanceReport report = simulation.Advance(horizonSeconds);
 			FinanceTransaction release = state.Finance.Transactions.LastOrDefault(item => item.Reason == CashReason.Release && item.ProjectId == orderId);
 			if (release != null)
+			{
 				return new CompanyForecastScenario(priority, checked(release.At - startSeconds), BlockReason.None, false, null);
+			}
 
 			BlockReason blocker = report.Blocked.FirstOrDefault(item => item.OrderId == orderId).Reason;
 			return new CompanyForecastScenario(priority, null, blocker, true, null);
@@ -149,6 +165,7 @@ namespace RD.Corporation
 				CompletedMigrations = state.CompletedMigrations,
 				RestructuringEndsAt = state.RestructuringEndsAt,
 				RescueCooldownEndsAt = state.RescueCooldownEndsAt,
+				CrunchEndsAt = state.CrunchEndsAt,
 				RescuesThisCrisis = state.RescuesThisCrisis,
 				IsBankrupt = state.IsBankrupt,
 				NextOperationId = state.NextOperationId,
@@ -193,9 +210,16 @@ namespace RD.Corporation
 					Skill = item.Skill,
 					Name = item.Name,
 					AvatarId = item.AvatarId,
+					TraitId = item.TraitId,
 					Role = item.Role,
 					Salary = item.Salary,
 					TrainingEndsAt = item.TrainingEndsAt,
+					MentorId = item.MentorId,
+					Motivation = item.Motivation,
+					Fatigue = item.Fatigue,
+					Resting = item.Resting,
+					WorkedThisWeek = item.WorkedThisWeek,
+					CrunchWorkedThisWeek = item.CrunchWorkedThisWeek,
 					SupportDuty = item.SupportDuty
 				}),
 				Candidates = CloneList(state.Candidates, item => new EmployeeCandidateState
@@ -204,6 +228,7 @@ namespace RD.Corporation
 					DefinitionId = item.DefinitionId,
 					Name = item.Name,
 					AvatarId = item.AvatarId,
+					TraitId = item.TraitId,
 					Role = item.Role,
 					Skill = item.Skill,
 					Salary = item.Salary,
@@ -230,11 +255,30 @@ namespace RD.Corporation
 					PlatformModules = item.PlatformModules,
 					RecipeDebt = item.RecipeDebt,
 					QualitySpecialist = item.QualitySpecialist,
+					QualityBonusBasisPoints = item.QualityBonusBasisPoints,
 					Pins = CloneList(item.Pins, pin => new ModulePin { Capability = pin.Capability, Version = pin.Version }),
 					SupportBacklog = item.SupportBacklog,
 					DeadlineBonus = item.DeadlineBonus,
 					Superseded = item.Superseded,
 					LegacyOffer = item.LegacyOffer
+				}),
+				NextProjectId = state.NextProjectId,
+				NextProductId = state.NextProductId,
+				Projects = CloneList(state.Projects, item => new ProjectState
+				{
+					Id = item.Id,
+					Title = item.Title,
+					Stage = item.Stage,
+					Recipe = item.Recipe?.Copy(),
+					ProductId = item.ProductId
+				}),
+				Products = CloneList(state.Products, item => new ProductState
+				{
+					Id = item.Id,
+					ProjectId = item.ProjectId,
+					Title = item.Title,
+					ReleasedAt = item.ReleasedAt,
+					Status = item.Status
 				}),
 			};
 		}

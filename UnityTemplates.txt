@@ -10,4 +10,5 @@ Modules/Framework/Localization
 Modules/Framework/Tutorials
 Modules/Presentation/Haptics
 Modules/Strategy/MapCamera
+Modules/Framework/Csv
 EditorTools

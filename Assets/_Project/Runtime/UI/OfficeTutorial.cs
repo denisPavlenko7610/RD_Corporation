@@ -52,7 +52,9 @@ namespace RD.Corporation
 		{
 			_state = state;
 			if (_service.Start(_definition) && (state.HasQaStand || state.Orders.Any(order => order.Active || Released(order))))
+			{
 				_service.CompleteCurrentStep();
+			}
 
 			Observe(state);
 		}
@@ -128,7 +130,9 @@ namespace RD.Corporation
 		private void Act()
 		{
 			if (!_service.TryGetCurrentStep(out TutorialStepState step))
+			{
 				return;
+			}
 
 			if (_replay)
 			{
@@ -174,7 +178,9 @@ namespace RD.Corporation
 		private VisualElement Target(string id)
 		{
 			if (id == "qa")
+			{
 				return HasShortcut() && Visible(_root.Q<Button>("qa")) ? _root.Q<Button>("qa") : _root.Q<Button>("tab-build");
+			}
 
 			if (id is "order" or "reuse")
 			{
@@ -199,8 +205,12 @@ namespace RD.Corporation
 		private static bool Visible(VisualElement element)
 		{
 			for (VisualElement current = element; current != null; current = current.parent)
+			{
 				if (current.style.display == DisplayStyle.None)
+				{
 					return false;
+				}
+			}
 
 			return element != null;
 		}
@@ -229,7 +239,9 @@ namespace RD.Corporation
 		private void Highlight(VisualElement target)
 		{
 			if (_highlight == target)
+			{
 				return;
+			}
 
 			_pulse?.Pause();
 			_highlight?.RemoveFromClassList("tutorial-focus");
@@ -237,7 +249,9 @@ namespace RD.Corporation
 			_highlight = target;
 			_highlight?.AddToClassList("tutorial-focus");
 			if (_highlight != null)
+			{
 				_pulse = _highlight.schedule.Execute(() => _highlight?.ToggleInClassList("tutorial-pulse")).Every(800);
+			}
 		}
 
 		private static bool Released(CompanyOrderSnapshot order) =>
@@ -252,7 +266,9 @@ namespace RD.Corporation
 			_pulse?.Pause();
 			_root.Q<OfficeActionButton>("tutorialHelp")?.Dispose();
 			if (_service.IsActive)
+			{
 				_service.Cancel();
+			}
 
 			UnityEngine.Object.Destroy(_definition);
 		}

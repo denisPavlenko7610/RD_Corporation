@@ -921,31 +921,31 @@ MonoBehaviour:
   - Id: starting_motivation
     Value: 80
     Unit: points
-    Source: proposal
+    Source: gdd
   - Id: starting_fatigue
     Value: 0
     Unit: points
-    Source: proposal
+    Source: gdd
   - Id: fatigue_work_gain
     Value: 5
     Unit: points/week
-    Source: proposal
+    Source: gdd
   - Id: fatigue_rest_recovery
     Value: 20
     Unit: points/week
-    Source: proposal
+    Source: gdd
   - Id: motivation_crunch_loss
     Value: 8
     Unit: points/week
-    Source: proposal
+    Source: gdd
   - Id: crunch_max_weeks
     Value: 2
     Unit: weeks
-    Source: proposal
+    Source: gdd
   - Id: crunch_rate_bonus
     Value: 2500
     Unit: bp
-    Source: proposal
+    Source: gdd
   - Id: mentor_training_speed
     Value: 1500
     Unit: bp
@@ -1367,3 +1367,363 @@ MonoBehaviour:
     MarketingBasisPoints: 6500
     BuildBasisPoints: 6500
     ResearchBasisPoints: 7000
+  _traits:
+  - Id: mentor
+    NameKey: trait.mentor
+    MinimumEraId: indie
+    Demo: 1
+    EffectType: 0
+    AmountBasisPoints: 1500
+  - Id: perfectionist
+    NameKey: trait.perfectionist
+    MinimumEraId: indie
+    Demo: 1
+    EffectType: 1
+    AmountBasisPoints: 800
+  - Id: prototyper
+    NameKey: trait.prototyper
+    MinimumEraId: indie
+    Demo: 1
+    EffectType: 2
+    AmountBasisPoints: 1000
+  - Id: quiet
+    NameKey: trait.quiet
+    MinimumEraId: indie
+    Demo: 1
+    EffectType: 3
+    AmountBasisPoints: 1000
+  - Id: social
+    NameKey: trait.social
+    MinimumEraId: indie
+    Demo: 1
+    EffectType: 4
+    AmountBasisPoints: 500
+  - Id: adaptive
+    NameKey: trait.adaptive
+    MinimumEraId: indie
+    Demo: 1
+    EffectType: 5
+    AmountBasisPoints: 500
+  - Id: veteran
+    NameKey: trait.veteran
+    MinimumEraId: professional
+    Demo: 0
+    EffectType: 6
+    AmountBasisPoints: 800
+  - Id: creative
+    NameKey: trait.creative
+    MinimumEraId: professional
+    Demo: 0
+    EffectType: 7
+    AmountBasisPoints: 800
+  - Id: analyst
+    NameKey: trait.analyst
+    MinimumEraId: professional
+    Demo: 0
+    EffectType: 8
+    AmountBasisPoints: 800
+  - Id: optimizer
+    NameKey: trait.optimizer
+    MinimumEraId: professional
+    Demo: 0
+    EffectType: 9
+    AmountBasisPoints: 800
+  - Id: steady
+    NameKey: trait.steady
+    MinimumEraId: professional
+    Demo: 0
+    EffectType: 10
+    AmountBasisPoints: -1000
+  - Id: experimenter
+    NameKey: trait.experimenter
+    MinimumEraId: professional
+    Demo: 0
+    EffectType: 6
+    AmountBasisPoints: 1000
+  _genres:
+  - Id: puzzle
+    NameKey: genre.puzzle
+    MinimumEraId: indie
+    Demo: 1
+    DemandBasisPoints: 10000
+    GameplayPriority: 35
+    TechnologyPriority: 25
+    PresentationPriority: 40
+  - Id: simulation
+    NameKey: genre.simulation
+    MinimumEraId: indie
+    Demo: 1
+    DemandBasisPoints: 10000
+    GameplayPriority: 40
+    TechnologyPriority: 40
+    PresentationPriority: 20
+  - Id: strategy
+    NameKey: genre.strategy
+    MinimumEraId: indie
+    Demo: 1
+    DemandBasisPoints: 9000
+    GameplayPriority: 45
+    TechnologyPriority: 35
+    PresentationPriority: 20
+  - Id: adventure
+    NameKey: genre.adventure
+    MinimumEraId: indie
+    Demo: 1
+    DemandBasisPoints: 10500
+    GameplayPriority: 45
+    TechnologyPriority: 20
+    PresentationPriority: 35
+  - Id: rpg
+    NameKey: genre.rpg
+    MinimumEraId: professional
+    Demo: 0
+    DemandBasisPoints: 11500
+    GameplayPriority: 45
+    TechnologyPriority: 25
+    PresentationPriority: 30
+  - Id: action
+    NameKey: genre.action
+    MinimumEraId: professional
+    Demo: 0
+    DemandBasisPoints: 12500
+    GameplayPriority: 30
+    TechnologyPriority: 40
+    PresentationPriority: 30
+  - Id: management
+    NameKey: genre.management
+    MinimumEraId: indie
+    Demo: 0
+    DemandBasisPoints: 9500
+    GameplayPriority: 45
+    TechnologyPriority: 40
+    PresentationPriority: 15
+  - Id: casual
+    NameKey: genre.casual
+    MinimumEraId: indie
+    Demo: 0
+    DemandBasisPoints: 11000
+    GameplayPriority: 40
+    TechnologyPriority: 15
+    PresentationPriority: 45
+  - Id: racing
+    NameKey: genre.racing
+    MinimumEraId: professional
+    Demo: 0
+    DemandBasisPoints: 9500
+    GameplayPriority: 25
+    TechnologyPriority: 45
+    PresentationPriority: 30
+  - Id: horror
+    NameKey: genre.horror
+    MinimumEraId: professional
+    Demo: 0
+    DemandBasisPoints: 9000
+    GameplayPriority: 35
+    TechnologyPriority: 25
+    PresentationPriority: 40
+  _topics:
+  - Id: space
+    NameKey: topic.space
+    MinimumEraId: indie
+    Demo: 1
+  - Id: fantasy
+    NameKey: topic.fantasy
+    MinimumEraId: indie
+    Demo: 1
+  - Id: detective
+    NameKey: topic.detective
+    MinimumEraId: indie
+    Demo: 1
+  - Id: survival
+    NameKey: topic.survival
+    MinimumEraId: indie
+    Demo: 1
+  - Id: farm
+    NameKey: topic.farm
+    MinimumEraId: indie
+    Demo: 1
+  - Id: city
+    NameKey: topic.city
+    MinimumEraId: indie
+    Demo: 1
+  - Id: business
+    NameKey: topic.business
+    MinimumEraId: indie
+    Demo: 1
+  - Id: robots
+    NameKey: topic.robots
+    MinimumEraId: indie
+    Demo: 1
+  - Id: sports
+    NameKey: topic.sports
+    MinimumEraId: indie
+    Demo: 0
+  - Id: history
+    NameKey: topic.history
+    MinimumEraId: indie
+    Demo: 0
+  - Id: nature
+    NameKey: topic.nature
+    MinimumEraId: indie
+    Demo: 0
+  - Id: cyberpunk
+    NameKey: topic.cyberpunk
+    MinimumEraId: professional
+    Demo: 0
+  - Id: magic
+    NameKey: topic.magic
+    MinimumEraId: indie
+    Demo: 0
+  - Id: postapocalypse
+    NameKey: topic.postapocalypse
+    MinimumEraId: professional
+    Demo: 0
+  - Id: logistics
+    NameKey: topic.logistics
+    MinimumEraId: indie
+    Demo: 0
+  - Id: ocean
+    NameKey: topic.ocean
+    MinimumEraId: indie
+    Demo: 0
+  _audiences:
+  - Id: casual
+    NameKey: audience.casual
+    DemandBasisPoints: 11000
+    QualitySensitivityBasisPoints: 8000
+    PriceSensitivityBasisPoints: 12000
+    OriginalitySensitivityBasisPoints: 10000
+    TrustSensitivityBasisPoints: 9000
+  - Id: core
+    NameKey: audience.core
+    DemandBasisPoints: 10000
+    QualitySensitivityBasisPoints: 12500
+    PriceSensitivityBasisPoints: 9000
+    OriginalitySensitivityBasisPoints: 12000
+    TrustSensitivityBasisPoints: 11000
+  - Id: family
+    NameKey: audience.family
+    DemandBasisPoints: 9500
+    QualitySensitivityBasisPoints: 9000
+    PriceSensitivityBasisPoints: 11500
+    OriginalitySensitivityBasisPoints: 11000
+    TrustSensitivityBasisPoints: 10000
+  _platforms:
+  - Id: deskbox
+    NameKey: platform.deskbox
+    MinimumEraId: indie
+    Demo: 1
+    WeeklyDemand: 200
+    CommissionBasisPoints: 2500
+    LicenseCost: 0
+    CoreFitBasisPoints: 10000
+    CasualFitBasisPoints: 10000
+    FamilyFitBasisPoints: 10000
+    MinimumUnlockedCompatibleModules: 0
+    SupportWeeks: 24
+    RequiredTechId: '-'
+  - Id: pocketos
+    NameKey: platform.pocketos
+    MinimumEraId: indie
+    Demo: 0
+    WeeklyDemand: 240
+    CommissionBasisPoints: 3000
+    LicenseCost: 300
+    CoreFitBasisPoints: 8000
+    CasualFitBasisPoints: 12000
+    FamilyFitBasisPoints: 11500
+    MinimumUnlockedCompatibleModules: 2
+    SupportWeeks: 28
+    RequiredTechId: input
+  - Id: homestation
+    NameKey: platform.homestation
+    MinimumEraId: professional
+    Demo: 0
+    WeeklyDemand: 320
+    CommissionBasisPoints: 3000
+    LicenseCost: 1200
+    CoreFitBasisPoints: 12500
+    CasualFitBasisPoints: 8500
+    FamilyFitBasisPoints: 11000
+    MinimumUnlockedCompatibleModules: 3
+    SupportWeeks: 48
+    RequiredTechId: rendering
+  - Id: streamgrid
+    NameKey: platform.streamgrid
+    MinimumEraId: ai
+    Demo: 0
+    WeeklyDemand: 350
+    CommissionBasisPoints: 1500
+    LicenseCost: 1600
+    CoreFitBasisPoints: 11000
+    CasualFitBasisPoints: 10000
+    FamilyFitBasisPoints: 9000
+    MinimumUnlockedCompatibleModules: 4
+    SupportWeeks: 48
+    RequiredTechId: networking
+  _projectSizes:
+  - Id: tiny
+    NameKey: size.tiny
+    MinimumEraId: indie
+    Demo: 1
+    DesignWorkUnits: 12
+    ProductionWorkUnits: 32
+    QaWorkUnits: 12
+    UpfrontCost: 600
+    DefaultPrice: 10
+    MinimumTeam: 1
+    RecommendedMaximumTeam: 3
+    LifetimeWeeks: 24
+    ProgrammingShareBasisPoints: 5000
+  - Id: small
+    NameKey: size.small
+    MinimumEraId: professional
+    Demo: 0
+    DesignWorkUnits: 24
+    ProductionWorkUnits: 70
+    QaWorkUnits: 25
+    UpfrontCost: 1800
+    DefaultPrice: 20
+    MinimumTeam: 2
+    RecommendedMaximumTeam: 6
+    LifetimeWeeks: 36
+    ProgrammingShareBasisPoints: 5500
+  - Id: medium
+    NameKey: size.medium
+    MinimumEraId: professional
+    Demo: 0
+    DesignWorkUnits: 48
+    ProductionWorkUnits: 160
+    QaWorkUnits: 60
+    UpfrontCost: 6000
+    DefaultPrice: 30
+    MinimumTeam: 4
+    RecommendedMaximumTeam: 12
+    LifetimeWeeks: 48
+    ProgrammingShareBasisPoints: 6000
+  - Id: large
+    NameKey: size.large
+    MinimumEraId: hybrid
+    Demo: 0
+    DesignWorkUnits: 90
+    ProductionWorkUnits: 360
+    QaWorkUnits: 140
+    UpfrontCost: 18000
+    DefaultPrice: 40
+    MinimumTeam: 8
+    RecommendedMaximumTeam: 24
+    LifetimeWeeks: 72
+    ProgrammingShareBasisPoints: 6500
+  _eras:
+  - Id: indie
+    NameKey: era.indie
+    StartWeek: 1
+  - Id: professional
+    NameKey: era.professional
+    StartWeek: 97
+  - Id: ai
+    NameKey: era.ai
+    StartWeek: 337
+  - Id: hybrid
+    NameKey: era.hybrid
+    StartWeek: 673

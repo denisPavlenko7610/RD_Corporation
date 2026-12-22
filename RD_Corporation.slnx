@@ -11,6 +11,11 @@
     <BuildType Name="StandaloneWindows64+Tests" />
   </Configurations>
   <Folder Name="/Packages/" />
+  <Project Path="Assets/RD/DependencyInjection/Editor/RD.DependencyInjection.Editor.gen.csproj" />
+  <Project Path="Assets/RD/DependencyInjection/Runtime/RD.DependencyInjection.gen.csproj" />
+  <Project Path="Assets/RD/Tween/Foundation/RD.Tween.Internal.gen.csproj" />
+  <Project Path="Assets/RD/Tween/Runtime/RD.Tween.gen.csproj" />
+  <Project Path="Assets/RD/Tween/UGUI/RD.Tween.UGUI.gen.csproj" />
   <Project Path="Assets/UnityTemplates/EditorTools/Editor/RD.EditorTools.Editor.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Foundation/Runtime/Pause/RD.Pause.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Foundation/Runtime/RD.Foundation.gen.csproj" />
@@ -25,6 +30,7 @@
   <Project Path="Assets/UnityTemplates/Modules/Framework/Addressables/Runtime/RD.Addressables.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Modules/Framework/Attributes/Editor/RD.Attributes.Editor.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Modules/Framework/Attributes/Runtime/RD.Attributes.gen.csproj" />
+  <Project Path="Assets/UnityTemplates/Modules/Framework/Csv/Runtime/RD.Csv.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Modules/Framework/Localization/Runtime/RD.Localization.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Modules/Framework/Tutorials/Editor/RD.Tutorials.Editor.gen.csproj" />
   <Project Path="Assets/UnityTemplates/Modules/Framework/Tutorials/Runtime/RD.Tutorials.gen.csproj" />

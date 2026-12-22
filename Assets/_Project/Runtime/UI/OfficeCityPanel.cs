@@ -45,7 +45,9 @@ namespace RD.Corporation
 				chapter.Add(Goal(done, text));
 
 			if (goals.Count > 0)
+			{
 				chapter.Add(OfficeUi.Meter(goals.Count(goal => goal.Done) / (float)goals.Count, "good", tall: true));
+			}
 
 			panel.Add(Detail(_text.Get("districtHeading"), "section"));
 			foreach (District district in Enum.GetValues(typeof(District)))
@@ -74,7 +76,9 @@ namespace RD.Corporation
 					Button browse = Action("district-" + district, _text.Get(selected ? "selectedDistrict" : "openDistrict"), () =>
 					{
 						if (!selected)
+						{
 							_commit(new SelectDistrictCommand(district));
+						}
 
 						SelectTab("orders");
 					}, true);

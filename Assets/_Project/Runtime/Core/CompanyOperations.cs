@@ -14,7 +14,9 @@ namespace RD.Corporation
 		{
 			if (_state.Expanded || !FinanceSystem.CanSpend(_state.Finance, ExpansionCost) ||
 				_state.Reputation < ExpansionReputationRequired)
+			{
 				return false;
+			}
 
 			Spend(ExpansionCost, CashReason.Expansion);
 			_state.Expanded = true;
@@ -26,20 +28,83 @@ namespace RD.Corporation
 		{
 			EmployeeState worker = FindEmployee(employeeId);
 			if (worker == null || (enabled && !CanSupport(EmployeeCatalog.RoleOf(worker))))
+			{
 				return false;
+			}
 
 			worker.SupportDuty = enabled;
 			if (enabled)
+			{
 				worker.OrderId = 0;
+			}
 
 			return true;
 		}
+
+		public bool SetEmployeeResting(int employeeId, bool resting)
+		{
+			if (!HasWellbeingRules)
+			{
+				return false;
+			}
+
+			EmployeeState worker = FindEmployee(employeeId);
+			if (worker == null || worker.TrainingEndsAt != 0 || worker.Resting == resting ||
+				(resting && worker.Fatigue <= 0))
+			{
+				return false;
+			}
+
+			worker.Resting = resting;
+			return true;
+		}
+
+		public bool SetTeamCrunch(bool enabled)
+		{
+			if (enabled)
+			{
+				if (!CanStartTeamCrunch)
+				{
+					return false;
+				}
+
+				long duration;
+				long endsAt;
+				try
+				{
+					duration = checked((long)CrunchMaximumWeeks * EffectiveSecondsPerWeek);
+					endsAt = checked(_state.GameSeconds + duration);
+				}
+				catch (OverflowException)
+				{
+					return false;
+				}
+
+				_state.CrunchEndsAt = endsAt;
+				return true;
+			}
+
+			if (!IsCrunchActive)
+			{
+				return false;
+			}
+
+			_state.CrunchEndsAt = 0;
+			return true;
+		}
+
+		private bool HasCrunchEligibleWorker() => _state.Employees.Any(worker =>
+			worker.TrainingEndsAt == 0 && !worker.Resting && HasInstalledDesk(worker) &&
+			(worker.SupportDuty || _state.Orders.Any(order => order.Id == worker.OrderId && order.Active))
+		);
 
 		public bool Stabilize(Capability capability)
 		{
 			ModuleState source = LatestModule(capability);
 			if (source == null || (source.Debt == 0 && _state.Chapter < CampaignChapter.DistrictPlatform) || _state.Operations.Any(job => job.Capability == capability && job.ClientId == 0))
+			{
 				return false;
+			}
 
 			_state.Operations.Add(new OfficeOperation
 			{
@@ -57,7 +122,9 @@ namespace RD.Corporation
 		{
 			OfficeEvent notice = _state.Notice;
 			if (notice == null || notice.ExpiresAt <= _state.GameSeconds)
+			{
 				return false;
+			}
 
 			if (accept)
 			{
@@ -69,17 +136,23 @@ namespace RD.Corporation
 					case OfficeEventKind.Deadline:
 						OrderState order = Find(notice.OrderId);
 						if (order == null || !order.Active || order.DueAt <= _state.GameSeconds)
+						{
 							return false;
+						}
 
 						order.DeadlineBonus = 180;
 						break;
 					case OfficeEventKind.Pilot:
 						if (!QueueMigration(notice.OrderId, notice.Capability, 240))
+						{
 							return false;
+						}
 						break;
 					default:
 						if (!ResolveDistrictEvent(notice))
+						{
 							return false;
+						}
 						break;
 				}
 			}
@@ -104,7 +177,9 @@ namespace RD.Corporation
 			{
 				ModulePin pin = client.Pins.Find(item => item.Capability == feature);
 				if (pin == null)
+				{
 					return (double)localDebt;
+				}
 
 				return feature == capability && target != null ? target.Debt : FindVersion(pin).Debt;
 			}).DefaultIfEmpty(0).Average();
@@ -123,7 +198,9 @@ namespace RD.Corporation
 			ModuleState target = LatestModule(capability);
 			if (client == null || !IsClient(client) || pin == null || target == null || pin.Version >= target.Version
 				|| _state.Operations.Any(job => job.ClientId == orderId && job.Capability == capability))
+			{
 				return false;
+			}
 
 			_state.Operations.Add(new OfficeOperation
 			{
@@ -141,7 +218,9 @@ namespace RD.Corporation
 		{
 			List<OperationWork> work = new();
 			if (_state.Operations.Count == 0 && !_state.Employees.Any(item => item.SupportDuty))
+			{
 				return work;
+			}
 
 			HashSet<int> busy = new(orders.Select(item => item.EmployeeId));
 			int qa = QaCapacity(_state.Furniture)
@@ -151,13 +230,17 @@ namespace RD.Corporation
 				.OrderByDescending(SubscriptionPaused).ThenByDescending(item => item.SupportBacklog).ThenBy(item => item.Id))
 			{
 				if (stands == 0)
+				{
 					break;
+				}
 
-				EmployeeState worker = _state.Employees.Where(item => item.SupportDuty && item.TrainingEndsAt == 0
+				EmployeeState worker = _state.Employees.Where(item => item.SupportDuty && item.TrainingEndsAt == 0 && !item.Resting
 					&& HasInstalledDesk(item) && !busy.Contains(item.Id))
 					.OrderByDescending(EmployeeCatalog.SkillOf).ThenBy(item => item.Id).FirstOrDefault();
 				if (worker == null)
+				{
 					break;
+				}
 
 				work.Add(new OperationWork(null, client, worker.Id, SupportWorkRate(worker)));
 				busy.Add(worker.Id);
@@ -167,20 +250,26 @@ namespace RD.Corporation
 			foreach (OfficeOperation job in _state.Operations.OrderBy(item => item.Id))
 			{
 				if (job.InQa && qa == 0)
+				{
 					continue;
+				}
 
 				OrderStage stage = job.InQa ? OrderStage.Verification : OrderStage.Development;
-				EmployeeState worker = _state.Employees.Where(item => !item.SupportDuty && item.OrderId == 0 && item.TrainingEndsAt == 0
+				EmployeeState worker = _state.Employees.Where(item => !item.SupportDuty && item.OrderId == 0 && item.TrainingEndsAt == 0 && !item.Resting
 					&& HasInstalledDesk(item) && !busy.Contains(item.Id) &&
 					EmployeeCatalog.RolePercent(EmployeeCatalog.RoleOf(item), stage, _balance?.Content) > 0)
 					.OrderByDescending(item => Rate(item, stage, null)).ThenBy(item => item.Id).FirstOrDefault();
 				if (worker == null)
+				{
 					continue;
+				}
 
 				work.Add(new OperationWork(job, null, worker.Id, Rate(worker, stage, null)));
 				busy.Add(worker.Id);
 				if (job.InQa)
+				{
 					qa--;
+				}
 			}
 
 			return work;
@@ -222,10 +311,14 @@ namespace RD.Corporation
 		{
 			if (_state.Notice != null && (_state.Notice.ExpiresAt <= _state.GameSeconds ||
 				(_state.Notice.Kind is OfficeEventKind.Deadline or OfficeEventKind.MarketDeadline) && Find(_state.Notice.OrderId)?.Active != true))
+			{
 				CloseNotice();
+			}
 
 			if (_state.Notice != null || _state.GameSeconds < _state.NextEventAt)
+			{
 				return;
+			}
 
 			OrderState client = Clients().FirstOrDefault();
 			if (client != null && (_state.EventHistory & (int)OfficeEventKind.FirstRelease) == 0)
@@ -247,14 +340,20 @@ namespace RD.Corporation
 			}
 
 			if ((_state.EventHistory & (int)OfficeEventKind.Pilot) == 0)
-			foreach (OrderState candidate in Clients())
-				foreach (ModulePin pin in candidate.Pins)
-					if (LatestModule(pin.Capability).Version > pin.Version
-						&& !_state.Operations.Any(job => job.ClientId == candidate.Id && job.Capability == pin.Capability))
+			{
+				foreach (OrderState candidate in Clients())
+				{
+					foreach (ModulePin pin in candidate.Pins)
 					{
-						OpenNotice(OfficeEventKind.Pilot, candidate.Id, pin.Capability);
-						return;
+						if (LatestModule(pin.Capability).Version > pin.Version
+							&& !_state.Operations.Any(job => job.ClientId == candidate.Id && job.Capability == pin.Capability))
+						{
+							OpenNotice(OfficeEventKind.Pilot, candidate.Id, pin.Capability);
+							return;
+						}
 					}
+				}
+			}
 
 			RefreshDistrictEvents();
 		}
@@ -285,9 +384,13 @@ namespace RD.Corporation
 			{
 				int remaining = (int)Math.Max(0, Remaining - elapsed * Rate);
 				if (Job != null)
+				{
 					Job.Remaining = remaining;
+				}
 				else
+				{
 					Client.SupportBacklog = remaining;
+				}
 			}
 		}
 	}

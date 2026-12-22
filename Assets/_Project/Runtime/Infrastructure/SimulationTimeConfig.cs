@@ -20,11 +20,15 @@ namespace RD.Corporation
 		{
 			SimulationTimeConfig config = Resources.Load<SimulationTimeConfig>(ResourceName);
 			if (config == null)
+			{
 				throw new InvalidOperationException($"The '{ResourceName}' resource is missing.");
+			}
 
 			if (config.LongForecastWeeks <= config.ShortForecastWeeks ||
 				config.Balance.WeeksPerYear % config.Balance.WeeksPerMonth != 0)
+			{
 				throw new ContentValidationException("The balance table has invalid forecast horizons or calendar periods.");
+			}
 
 			return config;
 		}

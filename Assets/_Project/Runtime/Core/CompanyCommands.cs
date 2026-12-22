@@ -24,7 +24,9 @@ namespace RD.Corporation
 		public static CommandResult Rejected(string errorCode, params object[] arguments)
 		{
 			if (string.IsNullOrWhiteSpace(errorCode))
+			{
 				throw new ArgumentException("A rejected command requires a stable error code.", nameof(errorCode));
+			}
 
 			object[] copy = arguments == null ? Array.Empty<object>() : (object[])arguments.Clone();
 			return new CommandResult(false, errorCode, Array.AsReadOnly(copy));
@@ -42,11 +44,15 @@ namespace RD.Corporation
 		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
 		{
 			if (state.HasQaStand)
+			{
 				return CommandResult.Rejected("office.qa_already_owned");
+			}
 
 			PlacementIssue issue = simulation.PreviewPlacement(FurnitureKind.QaStand, 7, 2, 0);
 			if (issue != PlacementIssue.Valid)
+			{
 				return CommandResult.Rejected("office.placement_invalid", issue);
+			}
 
 			return simulation.BuildForCommand(FurnitureKind.QaStand, 7, 2, 0)
 				? CommandResult.Success()
@@ -71,23 +77,33 @@ namespace RD.Corporation
 		{
 			OrderState order = state.Orders.Find(item => item.Id == OrderId);
 			if (order == null)
+			{
 				return CommandResult.Rejected("order.not_found", OrderId);
+			}
 
 			if (order.Stage != OrderStage.Offered)
+			{
 				return CommandResult.Rejected("order.not_available", OrderId);
+			}
 
 			if (state.Orders.Count(item => item.Active) >= 3)
+			{
 				return CommandResult.Rejected("order.active_limit");
+			}
 
 			OrderDefinition definition = OrderCatalog.Get(order.TemplateId);
 			if (order.TemplateId != OrderCatalog.RescueId &&
 				((!order.LegacyOffer && !CompanySimulation.DistrictUnlocked(OrderCatalog.DistrictOf(order.TemplateId), state.Chapter)) ||
 				 state.Orders.Any(item => item.Active && OrderCatalog.Get(item.TemplateId).ClientKey == definition.ClientKey)))
+			{
 				return CommandResult.Rejected("order.unavailable", OrderId);
+			}
 
 			RecipePreview recipe = simulation.PreviewRecipe(order.TemplateId, Rush, Reuse);
 			if (Rush && (order.TemplateId == OrderCatalog.RescueId || recipe.ExpectedQuality < definition.QualityThreshold))
+			{
 				return CommandResult.Rejected("order.rush_unavailable", OrderId);
+			}
 
 			return simulation.Accept(OrderId, Rush, Reuse)
 				? CommandResult.Success()
@@ -110,10 +126,14 @@ namespace RD.Corporation
 		{
 			OrderState order = state.Orders.Find(item => item.Id == OrderId);
 			if (order == null)
+			{
 				return CommandResult.Rejected("order.not_found", OrderId);
+			}
 
 			if (!order.Active || Priority < 0 || Priority > 2)
+			{
 				return CommandResult.Rejected("order.priority_invalid", OrderId, Priority);
+			}
 
 			return simulation.SetPriority(OrderId, Priority)
 				? CommandResult.Success()
@@ -130,10 +150,14 @@ namespace RD.Corporation
 		{
 			OrderState order = state.Orders.Find(item => item.Id == OrderId);
 			if (order == null)
+			{
 				return CommandResult.Rejected("order.not_found", OrderId);
+			}
 
 			if (!order.Active || order.TemplateId == OrderCatalog.RescueId)
+			{
 				return CommandResult.Rejected("order.cannot_cancel", OrderId);
+			}
 
 			return simulation.Cancel(OrderId)
 				? CommandResult.Success()
@@ -150,10 +174,14 @@ namespace RD.Corporation
 		{
 			OrderState order = state.Orders.Find(item => item.Id == OrderId);
 			if (order == null)
+			{
 				return CommandResult.Rejected("order.not_found", OrderId);
+			}
 
 			if (order.Stage != OrderStage.Rework)
+			{
 				return CommandResult.Rejected("order.not_in_rework", OrderId);
+			}
 
 			return simulation.RetryVerification(OrderId)
 				? CommandResult.Success()
@@ -170,10 +198,14 @@ namespace RD.Corporation
 		{
 			OrderState order = state.Orders.Find(item => item.Id == OrderId);
 			if (order == null)
+			{
 				return CommandResult.Rejected("order.not_found", OrderId);
+			}
 
 			if (order.Stage != OrderStage.Rework || order.ReusedModules == Capability.None)
+			{
 				return CommandResult.Rejected("order.recipe_cannot_rebuild", OrderId);
+			}
 
 			return simulation.RebuildRecipe(OrderId)
 				? CommandResult.Success()
@@ -189,7 +221,9 @@ namespace RD.Corporation
 		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
 		{
 			if (!CompanySimulation.DistrictUnlocked(District, state.Chapter))
+			{
 				return CommandResult.Rejected("district.locked", District);
+			}
 
 			return simulation.SelectDistrict(District)
 				? CommandResult.Success()
@@ -220,7 +254,9 @@ namespace RD.Corporation
 		{
 			PlacementIssue issue = simulation.PreviewPlacement(Kind, X, Z, Rotation);
 			if (issue != PlacementIssue.Valid)
+			{
 				return CommandResult.Rejected("office.placement_invalid", issue);
+			}
 
 			return simulation.BuildForCommand(Kind, X, Z, Rotation)
 				? CommandResult.Success()
@@ -251,11 +287,15 @@ namespace RD.Corporation
 		{
 			FurnitureState item = state.Furniture.Find(value => value.Id == FurnitureId);
 			if (item == null)
+			{
 				return CommandResult.Rejected("office.furniture_not_found", FurnitureId);
+			}
 
 			PlacementIssue issue = simulation.PreviewPlacement(item.Kind, X, Z, Rotation, FurnitureId);
 			if (issue != PlacementIssue.Valid)
+			{
 				return CommandResult.Rejected("office.placement_invalid", issue);
+			}
 
 			return simulation.MoveFurnitureForCommand(FurnitureId, X, Z, Rotation)
 				? CommandResult.Success()
@@ -307,7 +347,9 @@ namespace RD.Corporation
 		{
 			PlacementIssue issue = simulation.PreviewStoredPlacement(FurnitureId, X, Z, Rotation);
 			if (issue != PlacementIssue.Valid)
+			{
 				return CommandResult.Rejected("office.placement_invalid", issue);
+			}
 
 			return simulation.PlaceStoredFurnitureForCommand(FurnitureId, X, Z, Rotation)
 				? CommandResult.Success()
@@ -336,13 +378,19 @@ namespace RD.Corporation
 		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
 		{
 			if (!Confirmed)
+			{
 				return CommandResult.Rejected("office.sale_confirmation_required", FurnitureId);
+			}
 
 			if (state.Furniture.Find(item => item.Id == FurnitureId) == null)
+			{
 				return CommandResult.Rejected("office.furniture_not_found", FurnitureId);
+			}
 
 			if (state.Employees.Any(worker => worker.DeskId == FurnitureId))
+			{
 				return CommandResult.Rejected("office.furniture_assigned", FurnitureId);
+			}
 
 			return simulation.SellFurniture(FurnitureId, confirmActiveResourceShutdown: true)
 				? CommandResult.Success()
@@ -358,24 +406,36 @@ namespace RD.Corporation
 		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
 		{
 			if (!EmployeeCatalog.IsKnown(DefinitionId))
+			{
 				return CommandResult.Rejected("employee.definition_not_found", DefinitionId);
+			}
 
 			if (state.Employees.Any(worker => worker.DefinitionId == DefinitionId))
+			{
 				return CommandResult.Rejected("employee.already_hired", DefinitionId);
+			}
 
 			EmployeeDefinition candidate = EmployeeCatalog.Get(DefinitionId);
 			if (!EmployeeCatalog.CanRecruit(candidate, state.Chapter))
+			{
 				return CommandResult.Rejected("employee.locked", DefinitionId);
+			}
 
 			if (!state.Furniture.Any(item => OfficeGrid.IsWorkplace(item.Kind) &&
 				!state.Employees.Any(worker => worker.DeskId == item.Id)))
+			{
 				return CommandResult.Rejected("office.no_free_desk");
+			}
 
 			if (!FinanceSystem.CanSpend(state.Finance, candidate.Fee))
+			{
 				return CommandResult.Rejected("company.insufficient_funds", candidate.Fee);
+			}
 
 			if (state.NextEmployeeId <= 0 || state.Employees.Any(worker => worker.Id >= state.NextEmployeeId))
+			{
 				return CommandResult.Rejected("employee.instance_ids_exhausted");
+			}
 
 			try
 			{
@@ -404,20 +464,30 @@ namespace RD.Corporation
 		{
 			EmployeeCandidateState candidate = state.Candidates.Find(item => item.Id == CandidateId);
 			if (candidate == null)
+			{
 				return CommandResult.Rejected("employee.candidate_not_found", CandidateId);
+			}
 
 			if (!EmployeeCatalog.CanRecruit(candidate.Role, state.Chapter))
+			{
 				return CommandResult.Rejected("employee.locked", CandidateId);
+			}
 
 			if (!state.Furniture.Any(item => OfficeGrid.IsWorkplace(item.Kind) &&
 				!state.Employees.Any(worker => worker.DeskId == item.Id)))
+			{
 				return CommandResult.Rejected("office.no_free_desk");
+			}
 
 			if (!FinanceSystem.CanSpend(state.Finance, candidate.Fee))
+			{
 				return CommandResult.Rejected("company.insufficient_funds", candidate.Fee);
+			}
 
 			if (state.NextEmployeeId <= 0 || state.Employees.Any(worker => worker.Id >= state.NextEmployeeId))
+			{
 				return CommandResult.Rejected("employee.instance_ids_exhausted");
+			}
 
 			try
 			{
@@ -445,7 +515,9 @@ namespace RD.Corporation
 		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
 		{
 			if (!state.Employees.Any(worker => worker.Id == EmployeeId))
+			{
 				return CommandResult.Rejected("employee.not_found", EmployeeId);
+			}
 
 			return simulation.Dismiss(EmployeeId)
 				? CommandResult.Success()
@@ -468,16 +540,22 @@ namespace RD.Corporation
 		{
 			EmployeeState worker = state.Employees.Find(item => item.Id == EmployeeId);
 			if (worker == null)
+			{
 				return CommandResult.Rejected("employee.not_found", EmployeeId);
+			}
 
 			if (OrderId != 0)
 			{
 				OrderState order = state.Orders.Find(item => item.Id == OrderId);
 				if (order == null || !order.Active)
+				{
 					return CommandResult.Rejected("order.not_assignable", OrderId);
+				}
 
 				if (EmployeeCatalog.RoleOf(worker) == EmployeeRole.SupportSpecialist)
+				{
 					return CommandResult.Rejected("employee.role_ineligible", EmployeeId);
+				}
 			}
 
 			return simulation.Assign(EmployeeId, OrderId)
@@ -495,18 +573,77 @@ namespace RD.Corporation
 		{
 			EmployeeState worker = state.Employees.Find(item => item.Id == EmployeeId);
 			if (worker == null)
+			{
 				return CommandResult.Rejected("employee.not_found", EmployeeId);
+			}
 
-			if (worker.TrainingEndsAt != 0 || EmployeeCatalog.SkillOf(worker) >= 5)
+			if (worker.TrainingEndsAt != 0 || worker.Resting || EmployeeCatalog.SkillOf(worker) >= 5)
+			{
 				return CommandResult.Rejected("employee.training_unavailable", EmployeeId);
+			}
 
 			int price = EmployeeCatalog.TrainingPrice(worker);
 			if (!FinanceSystem.CanSpend(state.Finance, price))
+			{
 				return CommandResult.Rejected("company.insufficient_funds", price);
+			}
 
 			return simulation.Train(EmployeeId)
 				? CommandResult.Success()
 				: CommandResult.Rejected("employee.training_rejected", EmployeeId);
+		}
+	}
+
+	public sealed class SetEmployeeRestingCommand : CompanyCommand
+	{
+		public SetEmployeeRestingCommand(int employeeId, bool resting)
+		{
+			EmployeeId = employeeId;
+			Resting = resting;
+		}
+
+		public int EmployeeId { get; }
+		public bool Resting { get; }
+
+		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
+		{
+			EmployeeState worker = state.Employees.Find(item => item.Id == EmployeeId);
+			if (worker == null)
+			{
+				return CommandResult.Rejected("employee.not_found", EmployeeId);
+			}
+
+			if ((Resting && worker.Fatigue <= 0) || worker.TrainingEndsAt != 0 || worker.Resting == Resting)
+			{
+				return CommandResult.Rejected("employee.rest_unavailable", EmployeeId);
+			}
+
+			return simulation.SetEmployeeResting(EmployeeId, Resting)
+				? CommandResult.Success()
+				: CommandResult.Rejected("employee.rest_rejected", EmployeeId);
+		}
+	}
+
+	public sealed class SetTeamCrunchCommand : CompanyCommand
+	{
+		public SetTeamCrunchCommand(bool enabled) => Enabled = enabled;
+		public bool Enabled { get; }
+
+		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
+		{
+			if (Enabled && !simulation.CanStartTeamCrunch)
+			{
+				return CommandResult.Rejected("company.crunch_unavailable");
+			}
+
+			if (!Enabled && !simulation.IsCrunchActive)
+			{
+				return CommandResult.Rejected("company.crunch_inactive");
+			}
+
+			return simulation.SetTeamCrunch(Enabled)
+				? CommandResult.Success()
+				: CommandResult.Rejected("company.crunch_rejected");
 		}
 	}
 
@@ -524,13 +661,19 @@ namespace RD.Corporation
 		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
 		{
 			if (!state.Employees.Any(worker => worker.Id == EmployeeId))
+			{
 				return CommandResult.Rejected("employee.not_found", EmployeeId);
+			}
 
 			if (!state.Furniture.Any(item => item.Id == DeskId && OfficeGrid.IsWorkplace(item.Kind)))
+			{
 				return CommandResult.Rejected("office.desk_not_found", DeskId);
+			}
 
 			if (state.Employees.Any(worker => worker.Id != EmployeeId && worker.DeskId == DeskId))
+			{
 				return CommandResult.Rejected("office.desk_occupied", DeskId);
+			}
 
 			return simulation.ChangeDesk(EmployeeId, DeskId)
 				? CommandResult.Success()
@@ -553,10 +696,14 @@ namespace RD.Corporation
 		{
 			EmployeeState worker = state.Employees.Find(item => item.Id == EmployeeId);
 			if (worker == null)
+			{
 				return CommandResult.Rejected("employee.not_found", EmployeeId);
+			}
 
 			if (Enabled && !simulation.CanSupport(EmployeeCatalog.RoleOf(worker)))
+			{
 				return CommandResult.Rejected("employee.cannot_support", EmployeeId);
+			}
 
 			return simulation.SetSupportDuty(EmployeeId, Enabled)
 				? CommandResult.Success()
@@ -605,7 +752,9 @@ namespace RD.Corporation
 		{
 			OfficeRelocationFurniture item = _furniture.Find(value => value.FurnitureId == furnitureId);
 			if (item == null || rotation < 0 || rotation > 3)
+			{
 				return false;
+			}
 
 			item.IsPlaced = true;
 			item.X = x;
@@ -618,7 +767,9 @@ namespace RD.Corporation
 		{
 			OfficeRelocationFurniture item = _furniture.Find(value => value.FurnitureId == furnitureId);
 			if (item == null)
+			{
 				return false;
+			}
 
 			item.IsPlaced = false;
 			return true;
@@ -712,13 +863,19 @@ namespace RD.Corporation
 		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
 		{
 			if (state.Expanded)
+			{
 				return CommandResult.Rejected("office.already_expanded");
+			}
 
 			if (!FinanceSystem.CanSpend(state.Finance, simulation.ExpansionCost))
+			{
 				return CommandResult.Rejected("company.insufficient_funds", simulation.ExpansionCost);
+			}
 
 			if (state.Reputation < simulation.ExpansionReputationRequired)
+			{
 				return CommandResult.Rejected("office.reputation_too_low", simulation.ExpansionReputationRequired);
+			}
 
 			return simulation.Expand()
 				? CommandResult.Success()
@@ -735,13 +892,19 @@ namespace RD.Corporation
 		{
 			ModuleState module = simulation.LatestModule(Capability);
 			if (module == null)
+			{
 				return CommandResult.Rejected("module.not_found", Capability);
+			}
 
 			if (module.Debt == 0 && state.Chapter < CampaignChapter.DistrictPlatform)
+			{
 				return CommandResult.Rejected("module.stabilization_unavailable", Capability);
+			}
 
 			if (state.Operations.Any(job => job.Capability == Capability && job.ClientId == 0))
+			{
 				return CommandResult.Rejected("module.stabilization_pending", Capability);
+			}
 
 			return simulation.Stabilize(Capability)
 				? CommandResult.Success()
@@ -766,10 +929,14 @@ namespace RD.Corporation
 			ModulePin pin = client?.Pins.Find(item => item.Capability == Capability);
 			ModuleState target = simulation.LatestModule(Capability);
 			if (client == null || !CompanySimulation.IsClient(client) || pin == null || target == null || pin.Version >= target.Version)
+			{
 				return CommandResult.Rejected("module.migration_unavailable", OrderId, Capability);
+			}
 
 			if (state.Operations.Any(job => job.ClientId == OrderId && job.Capability == Capability))
+			{
 				return CommandResult.Rejected("module.migration_pending", OrderId, Capability);
+			}
 
 			return simulation.MigrateClient(OrderId, Capability)
 				? CommandResult.Success()
@@ -785,7 +952,9 @@ namespace RD.Corporation
 		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
 		{
 			if (state.Notice == null || state.Notice.ExpiresAt <= state.GameSeconds)
+			{
 				return CommandResult.Rejected("event.not_available");
+			}
 
 			OfficeEventKind kind = state.Notice.Kind;
 			return simulation.ResolveEvent(Accept)
@@ -807,7 +976,9 @@ namespace RD.Corporation
 		internal override CommandResult Execute(CompanySimulation simulation, CompanyState state)
 		{
 			if (!simulation.CanDeclineRescue)
+			{
 				return CommandResult.Rejected("company.rescue_decline_unavailable");
+			}
 
 			return simulation.DeclineRescue()
 				? CommandResult.Success()

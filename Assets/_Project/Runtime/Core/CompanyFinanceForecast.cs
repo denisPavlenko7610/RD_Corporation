@@ -90,16 +90,26 @@ namespace RD.Corporation
 		)
 		{
 			if (state == null)
+			{
 				throw new ArgumentNullException(nameof(state));
+			}
 			if (maximumHorizonWeeks <= 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(maximumHorizonWeeks));
+			}
 			if (horizonWeeks <= 0 || horizonWeeks > maximumHorizonWeeks)
+			{
 				throw new ArgumentOutOfRangeException(nameof(horizonWeeks));
+			}
 			if (secondsPerWeek <= 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(secondsPerWeek));
+			}
 			if (state.GameSeconds < 0 || !FinanceSystem.IsValid(state.Finance) || state.Employees == null ||
 				state.Orders == null || state.Modules == null || state.Operations == null)
+			{
 				throw new InvalidOperationException("The company state is invalid for a finance forecast.");
+			}
 
 			secondsPerWeek = balance?.SecondsPerWeek ?? secondsPerWeek;
 			int periodSeconds = balance?.SettlementPeriodSeconds ?? CompanySimulation.PeriodSeconds;
@@ -111,7 +121,9 @@ namespace RD.Corporation
 			foreach (EmployeeState employee in state.Employees)
 			{
 				if (employee == null || !EmployeeCatalog.IsKnown(employee.DefinitionId))
+				{
 					throw new InvalidOperationException("The employee roster is invalid for a finance forecast.");
+				}
 
 				monthlyPayroll = checked(monthlyPayroll + simulation.MonthlySalary(employee));
 			}
@@ -122,9 +134,13 @@ namespace RD.Corporation
 			foreach (OrderState order in state.Orders)
 			{
 				if (order == null || !OrderCatalog.IsKnown(order.TemplateId) || order.Pins == null)
+				{
 					throw new InvalidOperationException("The contract list is invalid for a finance forecast.");
+				}
 				if (!CompanySimulation.IsClient(order))
+				{
 					continue;
+				}
 
 				if (simulation.SubscriptionPaused(order))
 				{
@@ -167,10 +183,14 @@ namespace RD.Corporation
 				Charge(ref cash, ref debt, monthlyPayroll);
 				Charge(ref cash, ref debt, monthlyRent);
 				if (!cashRunwaySeconds.HasValue && cash == 0)
+				{
 					cashRunwaySeconds = settlementAt - state.GameSeconds;
+				}
 
 				if (settlementAt > horizonEnd - periodSeconds)
+				{
 					break;
+				}
 
 				settlementAt = checked(settlementAt + periodSeconds);
 			}

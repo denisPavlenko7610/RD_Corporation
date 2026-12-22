@@ -30,6 +30,22 @@ namespace RD.Corporation.Tests
 			Assert.That(registry.Balance.Count, Is.EqualTo(rowCounts["balance.csv"]));
 			Assert.That(registry.EmployeeNames.Count, Is.EqualTo(rowCounts["employee_names.csv"]));
 			Assert.That(registry.Roles.Count, Is.EqualTo(rowCounts["roles.csv"]));
+			Assert.That(registry.GameDesign.Genres.Count, Is.EqualTo(rowCounts["genres.csv"]));
+			Assert.That(registry.GameDesign.Topics.Count, Is.EqualTo(rowCounts["topics.csv"]));
+			Assert.That(registry.GameDesign.Audiences.Count, Is.EqualTo(rowCounts["audiences.csv"]));
+			Assert.That(registry.GameDesign.Platforms.Count, Is.EqualTo(rowCounts["platforms.csv"]));
+			Assert.That(registry.GameDesign.ProjectSizes.Count, Is.EqualTo(rowCounts["project_sizes.csv"]));
+			Assert.That(registry.Eras.Count, Is.EqualTo(rowCounts["eras.csv"]));
+			Assert.That(registry.Eras.Select(era => era.StartWeek), Is.EqualTo(new[] { 1, 97, 337, 673 }));
+			Assert.That(registry.Offices.Count, Is.EqualTo(4));
+			Assert.That(registry.Furniture.Count, Is.EqualTo(24));
+			Assert.That(registry.DemoFurniture.Count(), Is.EqualTo(10));
+			Assert.That(registry.StartingEmployees.Count, Is.EqualTo(2));
+			Assert.That(registry.StartingFurniture.Count, Is.EqualTo(3));
+			Assert.That(registry.GameDesign.DemoGenres, Has.Count.EqualTo(4));
+			Assert.That(registry.GameDesign.DemoTopics, Has.Count.EqualTo(8));
+			Assert.That(registry.GameDesign.DemoPlatforms.Select(item => item.Id), Is.EqualTo(new[] { "deskbox" }));
+			Assert.That(registry.GameDesign.DemoProjectSizes.Select(item => item.Id), Is.EqualTo(new[] { "tiny" }));
 
 			Assert.That(registry.TryGetOffice("garage", out OfficeContentDefinition office), Is.True);
 			Assert.That(office.Width, Is.EqualTo(9));
@@ -46,6 +62,34 @@ namespace RD.Corporation.Tests
 			Assert.That(maintenance.RequiredResource, Is.EqualTo(WorkResourceKind.RobotService));
 			Assert.That(registry.TryGetBalance("rescue_cooldown", out BalanceContentDefinition cooldown), Is.True);
 			Assert.That(cooldown.Value, Is.EqualTo(16));
+		}
+
+		[Test]
+		public void ReimportingGameDataKeepsContentDefinitionsStable()
+		{
+			string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+			string dataDirectory = Path.Combine(projectRoot, "GameData");
+			string assetPath = $"Assets/_Project/Tests/EditMode/ContentDefinitions-{Guid.NewGuid():N}.asset";
+
+			try
+			{
+				ContentDefinitionsImporter.ImportFromDirectory(dataDirectory, assetPath);
+				ContentDefinitionsAsset asset = UnityEditor.AssetDatabase.LoadAssetAtPath<ContentDefinitionsAsset>(assetPath);
+				Assert.That(asset, Is.Not.Null);
+				string firstImport = UnityEditor.EditorJsonUtility.ToJson(asset);
+
+				ContentDefinitionsImporter.ImportFromDirectory(dataDirectory, assetPath);
+				ContentDefinitionsAsset reimportedAsset =
+					UnityEditor.AssetDatabase.LoadAssetAtPath<ContentDefinitionsAsset>(assetPath);
+				Assert.That(UnityEditor.EditorJsonUtility.ToJson(reimportedAsset), Is.EqualTo(firstImport));
+				ContentRegistry registry = reimportedAsset.Validate();
+				Assert.That(registry.Furniture.Count, Is.EqualTo(24));
+				Assert.That(registry.GameDesign.DemoGenres, Has.Count.EqualTo(4));
+			}
+			finally
+			{
+				UnityEditor.AssetDatabase.DeleteAsset(assetPath);
+			}
 		}
 
 		[Test]

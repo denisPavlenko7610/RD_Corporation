@@ -114,7 +114,9 @@ namespace RD.Corporation
 		{
 			Capability required = Requirements(templateId);
 			if (required == Capability.None || reused == Capability.None)
+			{
 				return 0;
+			}
 
 			int units = Get(templateId).DevelopmentUnits;
 			return units * 6000 * Count(reused & required) * 2 / (5 * Count(required));
@@ -124,7 +126,9 @@ namespace RD.Corporation
 		public static int StageWork(int templateId, OrderStage stage, bool rush, Capability reused)
 		{
 			if (stage is not (OrderStage.Research or OrderStage.Development or OrderStage.Verification))
+			{
 				return 0;
+			}
 
 			int work = Get(templateId).Work(stage, rush);
 			return stage == OrderStage.Development ? Math.Max(0, work - WorkSaved(templateId, reused)) : work;

@@ -9,7 +9,9 @@ namespace RD.Corporation
 		public SimulationClock(TimeSpan durationPerWeek)
 		{
 			if (durationPerWeek <= TimeSpan.Zero)
+			{
 				throw new ArgumentOutOfRangeException(nameof(durationPerWeek));
+			}
 
 			_simulationTicksPerWeek = durationPerWeek.Ticks;
 		}
@@ -23,10 +25,14 @@ namespace RD.Corporation
 		public long Advance(TimeSpan elapsed, int speedMultiplier = 1)
 		{
 			if (elapsed < TimeSpan.Zero)
+			{
 				throw new ArgumentOutOfRangeException(nameof(elapsed));
+			}
 
 			if (speedMultiplier < 0)
+			{
 				throw new ArgumentOutOfRangeException(nameof(speedMultiplier));
+			}
 
 			long previousWeeks = CompletedWeeks;
 			long addedTicks = checked(elapsed.Ticks * speedMultiplier);

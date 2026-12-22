@@ -70,6 +70,9 @@ namespace RD.Corporation.Tests
 		public IEnumerator CandidateMarketAndDuplicateArchetypesSurviveSaveReload() => WaitFor(VerifyCandidateMarketSaveLoad());
 
 		[UnityTest]
+		public IEnumerator TrainingDurationAndSkillSurviveSaveReload() => WaitFor(VerifyTrainingSaveLoad());
+
+		[UnityTest]
 		public IEnumerator FailedRelocationSaveKeepsTheOldSnapshotAndCanRetry() => WaitFor(VerifyRelocationSaveFailure());
 
 		[UnityTest]
@@ -89,6 +92,9 @@ namespace RD.Corporation.Tests
 
 		[UnityTest]
 		public IEnumerator AutosaveUsesTheGameWeekBoundary() => WaitFor(VerifyGameWeekAutosave());
+
+		[UnityTest]
+		public IEnumerator EmployeeWellbeingAndCrunchSurviveSaveReloadMidweek() => WaitFor(VerifyWellbeingSaveReload());
 
 		[Test]
 		public void RuntimeTimeForecastAndRescueRulesMatchTheBalanceTable()
@@ -156,7 +162,9 @@ namespace RD.Corporation.Tests
 			Assert.Throws<NotSupportedException>(() => ((IList<CompanyOrderSnapshot>)initial.Orders).Clear());
 			CommandResult purchase = await session.ExecuteAsync(new BuyQaStandCommand());
 			if (!purchase.Succeeded)
+			{
 				Assert.Fail("QA purchase rejected: " + purchase.ErrorCode);
+			}
 			Assert.That((await new CompanySave(_directory).LoadAsync()).State.HasQaStand, Is.True);
 
 			CompanyQuerySnapshot changed = session.QuerySnapshot;
@@ -378,7 +386,9 @@ namespace RD.Corporation.Tests
 			session.SaveStatusChanged += status =>
 			{
 				if (status == CompanySaveStatus.Saving)
+				{
 					session.Dispose();
+				}
 			};
 
 			try
@@ -420,8 +430,9 @@ namespace RD.Corporation.Tests
 			CompanySimulation simulation = new(old);
 			simulation.BuyQaStand();
 			simulation.Accept(1);
-			simulation.Advance(338);
 			simulation.MoveFurniture(1, 2, 4, 0);
+			old.Modules.Add(new ModuleState { Capability = Capability.Slots, Version = 1 });
+			old.Orders[0].ReusedModules = Capability.Slots;
 			old.Schema = 2;
 			old.Orders[0].Pins.Clear();
 			old.Modules[0].Version = 0;
@@ -480,9 +491,15 @@ namespace RD.Corporation.Tests
 			CompanySimulation simulation = new(old);
 			simulation.BuyQaStand();
 			simulation.Accept(1, rush: true);
-			simulation.Advance(310);
+			old.Modules.Add(new ModuleState { Capability = Capability.Slots, Debt = 5, Version = 1 });
+			old.Orders[0].Pins.Add(new ModulePin { Capability = Capability.Slots, Version = 1 });
 			simulation.Stabilize(Capability.Slots);
-			simulation.Advance(15);
+			old.Notice = new OfficeEvent
+			{
+				Kind = OfficeEventKind.FirstRelease,
+				OrderId = old.Orders[0].Id,
+				ExpiresAt = old.GameSeconds + 60
+			};
 			old.Orders.Add(new OrderState { Id = old.NextOrderId++, TemplateId = 4 });
 			int legacyOrder = old.Orders.Last().Id;
 			old.Schema = 3;
@@ -709,7 +726,7 @@ namespace RD.Corporation.Tests
 			state.Employees.Add(new EmployeeState
 			{
 				Id = 3, DefinitionId = 2, DeskId = 3, Name = "Mina Chen", AvatarId = "avatar_2",
-				Role = EmployeeRole.Programmer, Skill = 1, Salary = 350
+				TraitId = "adaptive", Role = EmployeeRole.Programmer, Skill = 1, Salary = 350
 			});
 
 			CompanySave save = new(_directory);
@@ -731,20 +748,21 @@ namespace RD.Corporation.Tests
 				DefinitionId = firstCandidate.DefinitionId,
 				Name = firstCandidate.Name + " Twin",
 				AvatarId = firstCandidate.AvatarId,
+				TraitId = firstCandidate.TraitId,
 				Role = firstCandidate.Role,
 				Skill = firstCandidate.Skill,
 				Salary = firstCandidate.Salary,
 				Fee = firstCandidate.Fee
 			};
 			state.Candidates.Add(duplicateCandidate);
-			(int Id, int DefinitionId, string Name, string AvatarId, EmployeeRole Role, int Skill, int Salary, int Fee)[] expectedMarket =
-				state.Candidates.Select(item => (item.Id, item.DefinitionId, item.Name, item.AvatarId, item.Role, item.Skill, item.Salary, item.Fee))
+			(int Id, int DefinitionId, string Name, string AvatarId, string TraitId, EmployeeRole Role, int Skill, int Salary, int Fee)[] expectedMarket =
+				state.Candidates.Select(item => (item.Id, item.DefinitionId, item.Name, item.AvatarId, item.TraitId, item.Role, item.Skill, item.Salary, item.Fee))
 				.ToArray();
 			CompanySave save = new(_directory);
 			await save.WriteAsync(state, 1);
 			CompanyState loaded = (await save.LoadAsync()).State;
 
-			Assert.That(loaded.Candidates.Select(item => (item.Id, item.DefinitionId, item.Name, item.AvatarId, item.Role, item.Skill, item.Salary, item.Fee)),
+			Assert.That(loaded.Candidates.Select(item => (item.Id, item.DefinitionId, item.Name, item.AvatarId, item.TraitId, item.Role, item.Skill, item.Salary, item.Fee)),
 				Is.EqualTo(expectedMarket));
 
 			loaded.Chapter = CampaignChapter.ProductStudio;
@@ -768,7 +786,33 @@ namespace RD.Corporation.Tests
 			EmployeeState[] restoredEmployees = reloaded.Employees.Where(item => item.DefinitionId == firstCandidate.DefinitionId).ToArray();
 			Assert.That(restoredEmployees.Select(item => (item.Id, item.Name, item.AvatarId, item.Role, item.Skill, item.Salary)),
 				Is.EqualTo(hired.Select(item => (item.Id, item.Name, item.AvatarId, item.Role, item.Skill, item.Salary))));
-			Assert.That(reloaded.Candidates.Select(item => item.Id), Is.EqualTo(loaded.Candidates.Select(item => item.Id)));
+			Assert.That(reloaded.Candidates.Select(item => (item.Id, item.TraitId)),
+				Is.EqualTo(loaded.Candidates.Select(item => (item.Id, item.TraitId))));
+		}
+
+		private async Task VerifyTrainingSaveLoad()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			state.Employees.Single(item => item.Id == 1).TraitId = "mentor";
+			CompanySimulation simulation = new(state);
+			Assert.That(simulation.ExecuteCommand(new TrainEmployeeCommand(2)).Succeeded, Is.True);
+			long expectedTrainingEnd = state.Employees.Single(item => item.Id == 2).TrainingEndsAt;
+			CompanySave save = new(_directory);
+			await save.WriteAsync(state, 1);
+			CompanyState loaded = (await save.LoadAsync()).State;
+			EmployeeState worker = loaded.Employees.Single(item => item.Id == 2);
+			Assert.That(worker.TrainingEndsAt, Is.EqualTo(expectedTrainingEnd));
+			Assert.That(worker.MentorId, Is.EqualTo(1));
+
+			CompanySimulation resumed = new(loaded);
+			long remainingTraining = worker.TrainingEndsAt - loaded.GameSeconds;
+			resumed.Advance(remainingTraining - 1);
+			Assert.That(EmployeeCatalog.SkillOf(worker), Is.EqualTo(1));
+			Assert.That(worker.TrainingEndsAt, Is.EqualTo(expectedTrainingEnd));
+			resumed.Advance(1);
+			Assert.That(EmployeeCatalog.SkillOf(worker), Is.EqualTo(2));
+			Assert.That(worker.TrainingEndsAt, Is.Zero);
+			Assert.That(worker.MentorId, Is.Zero);
 		}
 
 		private async Task AssertInvalidState(CompanyState state)
@@ -1096,6 +1140,51 @@ namespace RD.Corporation.Tests
 			{
 				reloaded.Dispose();
 			}
+		}
+
+		private async Task VerifyWellbeingSaveReload()
+		{
+			CompanyBalance balance = SimulationTimeConfig.Load().Balance;
+			CompanyState state = CompanySimulation.Create(1000, 42, balance);
+			EmployeeState working = state.Employees.Single(item => item.Id == 1);
+			EmployeeState resting = state.Employees.Single(item => item.Id == 2);
+			CompanySimulation simulation = new(state, balance.RescueRules, balance);
+			OrderState order = state.Orders.Single(item => item.Id == 1);
+
+			Assert.That(simulation.Accept(order.Id), Is.True);
+			Assert.That(simulation.Assign(working.Id, order.Id), Is.True);
+			resting.Fatigue = 25;
+			Assert.That(simulation.ExecuteCommand(new SetEmployeeRestingCommand(resting.Id, true)).Succeeded, Is.True);
+			Assert.That(simulation.ExecuteCommand(new SetTeamCrunchCommand(true)).Succeeded, Is.True);
+			simulation.Advance(5);
+			Assert.That(working.WorkedThisWeek, Is.True);
+			Assert.That(working.CrunchWorkedThisWeek, Is.True);
+
+			CompanySave save = new(_directory);
+			await save.WriteAsync(state, 1);
+			CompanyState loaded = (await save.LoadAsync()).State;
+			EmployeeState loadedWorker = loaded.Employees.Single(item => item.Id == working.Id);
+			EmployeeState loadedResting = loaded.Employees.Single(item => item.Id == resting.Id);
+			Assert.That(loaded.CrunchEndsAt, Is.EqualTo(2L * balance.SecondsPerWeek));
+			Assert.That(loadedResting.Resting, Is.True);
+			Assert.That(loadedResting.Fatigue, Is.EqualTo(25));
+			Assert.That(loadedWorker.WorkedThisWeek, Is.True);
+			Assert.That(loadedWorker.CrunchWorkedThisWeek, Is.True);
+
+			CompanySimulation reloadedSimulation = new(loaded, balance.RescueRules, balance);
+			reloadedSimulation.Advance(balance.SecondsPerWeek - 5);
+			Assert.That(loadedWorker.Motivation, Is.EqualTo(72));
+			Assert.That(loadedWorker.Fatigue, Is.EqualTo(10));
+			Assert.That(loadedResting.Fatigue, Is.EqualTo(5));
+			Assert.That(loadedResting.Resting, Is.True);
+			Assert.That(loaded.CrunchEndsAt, Is.GreaterThan(loaded.GameSeconds));
+
+			reloadedSimulation.Advance(balance.SecondsPerWeek);
+			Assert.That(loadedWorker.Motivation, Is.EqualTo(64));
+			Assert.That(loadedWorker.Fatigue, Is.EqualTo(20));
+			Assert.That(loadedResting.Fatigue, Is.Zero);
+			Assert.That(loadedResting.Resting, Is.False);
+			Assert.That(loaded.CrunchEndsAt, Is.Zero);
 		}
 
 		private async Task VerifyFutureSchema()

@@ -13,6 +13,7 @@ namespace RD.Corporation
 		private readonly IReadOnlyList<CompanyCandidateSnapshot> _candidates;
 		private readonly IReadOnlyList<CompanyModuleSnapshot> _modules;
 		private readonly IReadOnlyList<CompanyOperationSnapshot> _operations;
+		private readonly IReadOnlyList<CompanyProjectSnapshot> _projects;
 		private readonly IReadOnlyList<CompanyEventSnapshot> _notices;
 		private readonly IReadOnlyList<CompanyLedgerSnapshot> _ledger;
 		private readonly IReadOnlyList<CompanyCatalogItemSnapshot> _catalog;
@@ -50,6 +51,14 @@ namespace RD.Corporation
 			CompletedMigrations = state.CompletedMigrations;
 			RestructuringEndsAt = state.RestructuringEndsAt;
 			RescueCooldownEndsAt = state.RescueCooldownEndsAt;
+			CrunchEndsAt = state.CrunchEndsAt;
+			HasWellbeingRules = simulation.HasWellbeingRules;
+			CrunchWeeksRemaining = simulation.CrunchWeeksRemaining;
+			CrunchRateBasisPoints = simulation.CrunchRateBasisPoints;
+			MotivationCrunchLoss = simulation.MotivationCrunchLoss;
+			CrunchFatigueGain = simulation.CrunchFatigueGain;
+			FatigueRestRecovery = simulation.FatigueRestRecovery;
+			CanStartTeamCrunch = simulation.CanStartTeamCrunch;
 			RescuesThisCrisis = state.RescuesThisCrisis;
 			IsBankrupt = state.IsBankrupt;
 			CanDeclineRescue = simulation.CanDeclineRescue;
@@ -58,12 +67,15 @@ namespace RD.Corporation
 			_furniture = Array.AsReadOnly(state.Furniture.Select(item => new CompanyFurnitureSnapshot(item, simulation)).ToArray());
 			_storedFurniture = Array.AsReadOnly(state.StoredFurniture.Select(item => new CompanyFurnitureSnapshot(item, simulation)).ToArray());
 			_employees = Array.AsReadOnly(state.Employees.Select(worker => new CompanyEmployeeSnapshot(worker,
-				simulation.CanSupport(EmployeeCatalog.RoleOf(worker)))).ToArray());
-			_candidates = Array.AsReadOnly(state.Candidates.Select(candidate => new CompanyCandidateSnapshot(candidate)).ToArray());
+				simulation.CanSupport(EmployeeCatalog.RoleOf(worker)), EmployeeCatalog.TraitOf(worker, simulation.Content),
+				simulation.MentorCapacityCostBasisPoints)).ToArray());
+			_candidates = Array.AsReadOnly(state.Candidates.Select(candidate => new CompanyCandidateSnapshot(candidate,
+				EmployeeCatalog.TraitOf(candidate, simulation.Content), simulation.MentorCapacityCostBasisPoints)).ToArray());
 			_modules = Array.AsReadOnly(state.Modules.Select(module =>
 				new CompanyModuleSnapshot(module, simulation.LatestModule(module.Capability)?.Version ?? 0)
 			).ToArray());
 			_operations = Array.AsReadOnly(state.Operations.Select(operation => new CompanyOperationSnapshot(operation)).ToArray());
+			_projects = Array.AsReadOnly(state.Projects.Select(project => new CompanyProjectSnapshot(project)).ToArray());
 			_notices = Array.AsReadOnly(state.Notices.Select(notice => new CompanyEventSnapshot(notice)).ToArray());
 			_ledger = Array.AsReadOnly(state.Finance.Transactions.Select(entry => new CompanyLedgerSnapshot(entry)).ToArray());
 			Report = new CompanyAdvanceSnapshot(report);
@@ -110,6 +122,14 @@ namespace RD.Corporation
 		public int CompletedMigrations { get; }
 		public long RestructuringEndsAt { get; }
 		public long RescueCooldownEndsAt { get; }
+		public long CrunchEndsAt { get; }
+		public bool HasWellbeingRules { get; }
+		public int CrunchWeeksRemaining { get; }
+		public int CrunchRateBasisPoints { get; }
+		public int MotivationCrunchLoss { get; }
+		public int CrunchFatigueGain { get; }
+		public int FatigueRestRecovery { get; }
+		public bool CanStartTeamCrunch { get; }
 		public int RescuesThisCrisis { get; }
 		public bool IsBankrupt { get; }
 		public bool CanDeclineRescue { get; }
@@ -122,6 +142,7 @@ namespace RD.Corporation
 		public IReadOnlyList<CompanyCandidateSnapshot> Candidates => _candidates;
 		public IReadOnlyList<CompanyModuleSnapshot> Modules => _modules;
 		public IReadOnlyList<CompanyOperationSnapshot> Operations => _operations;
+		public IReadOnlyList<CompanyProjectSnapshot> Projects => _projects;
 		public IReadOnlyList<CompanyEventSnapshot> Notices => _notices;
 		public IReadOnlyList<CompanyLedgerSnapshot> Ledger => _ledger;
 		public CompanyAdvanceSnapshot Report { get; }
@@ -338,9 +359,13 @@ namespace RD.Corporation
 			if (!Unlocked)
 			{
 				if (Definition == null)
+				{
 					LockDistrict = OfficeGrid.FurnitureDistrict(kind);
+				}
 				else
+				{
 					UnlockEraId = Definition.UnlockEraId;
+				}
 			}
 		}
 
@@ -367,6 +392,24 @@ namespace RD.Corporation
 		public IReadOnlyList<CompanyCatalogEffectSnapshot> Effects { get; }
 	}
 
+	public readonly struct CompanyProjectSnapshot
+	{
+		public readonly int Id;
+		public readonly string Title;
+		public readonly ProjectStage Stage;
+		public readonly string GenreId;
+		public readonly string TopicId;
+
+		internal CompanyProjectSnapshot(ProjectState project)
+		{
+			Id = project.Id;
+			Title = project.Title;
+			Stage = project.Stage;
+			GenreId = project.Recipe?.GenreId;
+			TopicId = project.Recipe?.TopicId;
+		}
+	}
+
 	public readonly struct CompanyEmployeeSnapshot
 	{
 		public readonly int Id;
@@ -379,11 +422,17 @@ namespace RD.Corporation
 		public readonly int Skill;
 		public readonly int Salary;
 		public readonly long TrainingEndsAt;
+		public readonly int MentorId;
+		public readonly int Motivation;
+		public readonly int Fatigue;
+		public readonly bool Resting;
 		public readonly bool SupportDuty;
 		public readonly bool CanSupport;
 		public readonly int TrainingPrice;
+		public readonly CompanyTraitSnapshot Trait;
 
-		internal CompanyEmployeeSnapshot(EmployeeState worker, bool canSupport)
+		internal CompanyEmployeeSnapshot(EmployeeState worker, bool canSupport, TraitContentDefinition trait,
+			int mentorCapacityCostBasisPoints)
 		{
 			Id = worker.Id;
 			DefinitionId = worker.DefinitionId;
@@ -395,9 +444,34 @@ namespace RD.Corporation
 			Skill = EmployeeCatalog.SkillOf(worker);
 			Salary = worker.Salary;
 			TrainingEndsAt = worker.TrainingEndsAt;
+			MentorId = worker.MentorId;
+			Motivation = worker.Motivation;
+			Fatigue = worker.Fatigue;
+			Resting = worker.Resting;
 			SupportDuty = worker.SupportDuty;
 			CanSupport = canSupport;
 			TrainingPrice = EmployeeCatalog.TrainingPrice(worker);
+			Trait = new CompanyTraitSnapshot(EmployeeCatalog.TraitIdOf(worker), trait, mentorCapacityCostBasisPoints);
+		}
+	}
+
+	public readonly struct CompanyTraitSnapshot
+	{
+		public readonly string Id;
+		public readonly string NameKey;
+		public readonly TraitEffectType EffectType;
+		public readonly int AmountBasisPoints;
+		public readonly int MentorCapacityCostBasisPoints;
+		public readonly bool HasEffect;
+
+		internal CompanyTraitSnapshot(string id, TraitContentDefinition definition, int mentorCapacityCostBasisPoints)
+		{
+			Id = id;
+			NameKey = definition?.NameKey ?? "trait." + id;
+			EffectType = definition == null ? default : definition.EffectType;
+			AmountBasisPoints = definition?.AmountBasisPoints ?? 0;
+			MentorCapacityCostBasisPoints = mentorCapacityCostBasisPoints;
+			HasEffect = definition != null;
 		}
 	}
 
@@ -411,8 +485,10 @@ namespace RD.Corporation
 		public readonly int Skill;
 		public readonly int Salary;
 		public readonly int Fee;
+		public readonly CompanyTraitSnapshot Trait;
 
-		internal CompanyCandidateSnapshot(EmployeeCandidateState candidate)
+		internal CompanyCandidateSnapshot(EmployeeCandidateState candidate, TraitContentDefinition trait,
+			int mentorCapacityCostBasisPoints)
 		{
 			Id = candidate.Id;
 			DefinitionId = candidate.DefinitionId;
@@ -422,6 +498,7 @@ namespace RD.Corporation
 			Skill = candidate.Skill;
 			Salary = candidate.Salary;
 			Fee = candidate.Fee;
+			Trait = new CompanyTraitSnapshot(EmployeeCatalog.TraitIdOf(candidate), trait, mentorCapacityCostBasisPoints);
 		}
 	}
 

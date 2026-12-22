@@ -32,6 +32,7 @@ namespace RD.Corporation
 		public int CompletedMigrations;
 		public long RestructuringEndsAt;
 		public long RescueCooldownEndsAt;
+		public long CrunchEndsAt;
 		public int RescuesThisCrisis;
 		public bool IsBankrupt;
 		public int NextOperationId;
@@ -50,11 +51,17 @@ namespace RD.Corporation
 		public List<EmployeeCandidateState> Candidates = new();
 		public List<ModuleState> Modules = new();
 		public List<OrderState> Orders = new();
+		public int NextProjectId;
+		public int NextProductId;
+		public List<ProjectState> Projects = new();
+		public List<ProductState> Products = new();
 
 		public static CompanyStateDto FromState(CompanyState state)
 		{
 			if (state == null)
+			{
 				throw new ArgumentNullException(nameof(state));
+			}
 
 			CompanyStateDto dto = new()
 			{
@@ -75,6 +82,7 @@ namespace RD.Corporation
 				CompletedMigrations = state.CompletedMigrations,
 				RestructuringEndsAt = state.RestructuringEndsAt,
 				RescueCooldownEndsAt = state.RescueCooldownEndsAt,
+				CrunchEndsAt = state.CrunchEndsAt,
 				RescuesThisCrisis = state.RescuesThisCrisis,
 				IsBankrupt = state.IsBankrupt,
 				NextOperationId = state.NextOperationId,
@@ -92,7 +100,11 @@ namespace RD.Corporation
 				Employees = state.Employees,
 				Candidates = state.Candidates,
 				Modules = state.Modules,
-				Orders = state.Orders
+				Orders = state.Orders,
+				NextProjectId = state.NextProjectId,
+				NextProductId = state.NextProductId,
+				Projects = state.Projects,
+				Products = state.Products
 			};
 
 			if (state.Schema < CompanySimulation.FinanceSchema)
@@ -138,6 +150,7 @@ namespace RD.Corporation
 			CompletedMigrations = CompletedMigrations,
 			RestructuringEndsAt = RestructuringEndsAt,
 			RescueCooldownEndsAt = RescueCooldownEndsAt,
+			CrunchEndsAt = CrunchEndsAt,
 			RescuesThisCrisis = RescuesThisCrisis,
 			IsBankrupt = IsBankrupt,
 			NextOperationId = NextOperationId,
@@ -154,7 +167,11 @@ namespace RD.Corporation
 			Employees = Employees,
 			Candidates = Candidates ?? new List<EmployeeCandidateState>(),
 			Modules = Modules,
-			Orders = Orders
+			Orders = Orders,
+			NextProjectId = NextProjectId,
+			NextProductId = NextProductId,
+			Projects = Projects ?? new List<ProjectState>(),
+			Products = Products ?? new List<ProductState>()
 		};
 
 		private FinanceState LegacyFinance() => new()

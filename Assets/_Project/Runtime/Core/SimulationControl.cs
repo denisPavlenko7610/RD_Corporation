@@ -23,19 +23,25 @@ namespace RD.Corporation
 		public SimulationControl(IEnumerable<int> supportedSpeedMultipliers)
 		{
 			if (supportedSpeedMultipliers == null)
+			{
 				throw new ArgumentNullException(nameof(supportedSpeedMultipliers));
+			}
 
 			_supportedSpeedMultipliers = new HashSet<int>();
 			foreach (int speedMultiplier in supportedSpeedMultipliers)
 			{
 				if (speedMultiplier <= 0)
+				{
 					throw new ArgumentOutOfRangeException(nameof(supportedSpeedMultipliers));
+				}
 
 				_supportedSpeedMultipliers.Add(speedMultiplier);
 			}
 
 			if (!_supportedSpeedMultipliers.Contains(1))
+			{
 				throw new ArgumentException("Supported speeds must include 1.", nameof(supportedSpeedMultipliers));
+			}
 		}
 
 		public int SelectedSpeedMultiplier => _selectedSpeedMultiplier;
@@ -57,7 +63,9 @@ namespace RD.Corporation
 			}
 
 			if (!_supportedSpeedMultipliers.Contains(speedMultiplier))
+			{
 				throw new ArgumentOutOfRangeException(nameof(speedMultiplier));
+			}
 
 			_selectedSpeedMultiplier = speedMultiplier;
 			RemovePauseReason(SimulationPauseReason.User);
@@ -68,7 +76,9 @@ namespace RD.Corporation
 			ValidatePauseReason(reason);
 
 			if ((_pauseReasons & reason) == reason)
+			{
 				return false;
+			}
 
 			_pauseReasons |= reason;
 			return true;
@@ -79,7 +89,9 @@ namespace RD.Corporation
 			ValidatePauseReason(reason);
 
 			if ((_pauseReasons & reason) == 0)
+			{
 				return false;
+			}
 
 			_pauseReasons &= ~reason;
 			return true;
@@ -93,7 +105,9 @@ namespace RD.Corporation
 		public long Advance(SimulationClock clock, TimeSpan elapsed)
 		{
 			if (clock == null)
+			{
 				throw new ArgumentNullException(nameof(clock));
+			}
 
 			return clock.Advance(elapsed, EffectiveSpeedMultiplier);
 		}

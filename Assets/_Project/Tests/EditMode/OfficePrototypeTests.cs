@@ -296,6 +296,59 @@ namespace RD.Corporation.Tests
 		}
 
 		[Test]
+		public void TrainingPausesAssignedWorkAndResumesItAfterSkillGain()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			EmployeeState worker = state.Employees.Single(item => item.Id == 1);
+			state.Employees.RemoveAll(item => item.Id != worker.Id);
+			CompanySimulation simulation = new(state);
+			OrderState order = state.Orders.Single(item => item.Id == 1);
+			Assert.That(simulation.Accept(order.Id), Is.True);
+			order.RemainingWork = 100000;
+			Assert.That(simulation.Assign(worker.Id, order.Id), Is.True);
+			Assert.That(simulation.ExecuteCommand(new TrainEmployeeCommand(worker.Id)).Succeeded, Is.True);
+
+			long remainingWork = order.RemainingWork;
+			AdvanceReport trainingReport = simulation.Advance(1);
+			Assert.That(order.RemainingWork, Is.EqualTo(remainingWork));
+			Assert.That(trainingReport.Workers.Any(item => item.EmployeeId == worker.Id), Is.False);
+			Assert.That(worker.OrderId, Is.EqualTo(order.Id));
+
+			long secondsUntilCompletion = worker.TrainingEndsAt - state.GameSeconds;
+			simulation.Advance(secondsUntilCompletion - 1);
+			Assert.That(EmployeeCatalog.SkillOf(worker), Is.EqualTo(1));
+			Assert.That(worker.TrainingEndsAt, Is.GreaterThan(state.GameSeconds));
+			simulation.Advance(1);
+			Assert.That(EmployeeCatalog.SkillOf(worker), Is.EqualTo(2));
+			Assert.That(worker.TrainingEndsAt, Is.Zero);
+
+			AdvanceReport resumedReport = simulation.Advance(1);
+			Assert.That(resumedReport.Workers.Single(item => item.EmployeeId == worker.Id).OrderId, Is.EqualTo(order.Id));
+			Assert.That(order.RemainingWork, Is.LessThan(remainingWork));
+		}
+
+		[Test]
+		public void TrainingRaisesSkillToCapAndCannotTrainAgain()
+		{
+			CompanyState state = CompanySimulation.Create(1000, 42);
+			CompanySimulation simulation = new(state);
+			EmployeeState worker = state.Employees.Single(item => item.Id == 2);
+			worker.Skill = 4;
+			long cashBeforeTraining = state.Finance.Cash;
+			int trainingPrice = EmployeeCatalog.TrainingPrice(worker);
+
+			Assert.That(simulation.ExecuteCommand(new TrainEmployeeCommand(worker.Id)).Succeeded, Is.True);
+			long trainingDuration = worker.TrainingEndsAt - state.GameSeconds;
+			Assert.That(state.Finance.Cash, Is.EqualTo(cashBeforeTraining - trainingPrice));
+			simulation.Advance(trainingDuration);
+
+			Assert.That(EmployeeCatalog.SkillOf(worker), Is.EqualTo(5));
+			Assert.That(simulation.ExecuteCommand(new TrainEmployeeCommand(worker.Id)).Succeeded, Is.False);
+			Assert.That(state.Finance.Cash, Is.EqualTo(cashBeforeTraining - trainingPrice));
+			Assert.That(state.Finance.Transactions.Count(item => item.Reason == CashReason.Training), Is.EqualTo(1));
+		}
+
+		[Test]
 		public void ReusingAShippedCapabilityDiscountsItsShareAndCarriesDebt()
 		{
 			CompanyState state = CompanySimulation.Create(1000, 42);

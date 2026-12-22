@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## Task sequencing
+
+- If the next queued task is blocked by unmet documented dependencies or unavailable human/external input, leave it open and continue with the earliest open task whose documented dependencies are satisfied. Do not waive acceptance criteria or gates; return to blocked tasks when their blockers are cleared.
+
 ## Language and formatting
 
 - Write code identifiers, comments, test names, and assertion messages in English. Maintain the GDD in Russian and
@@ -18,15 +22,16 @@
   design-wide change. Re-read the exact section before editing it and never cite a file you only searched.
 - Check the CSV tables in GameData before implementing gameplay data. Use them as the source for corresponding game
   content and values instead of duplicating those values in code; keep the GDD aligned with changes to design rules.
-- Preserve the core experience of hiring, furnishing a visible office, and growing a software business. Build RD
-  Corporation's identity around reusable product modules, client commitments, and room workflows. Create original
+- Preserve the core experience of hiring, furnishing a visible office, and growing a game studio. Build RD
+  Corporation's identity around the game-studio loop (ADR-003): design and release own games, department rooms,
+  and engine technology with its debt. Client contracts are early income, not the core. Create original
   content, layouts, characters, visuals, and audio.
 - Treat numerical values in the GDD as initial balance targets. Record meaningful adjustments and the playtest results
   that motivated them.
 
 ## Unity structure and shared modules
 
-- Build runtime UI with UI Toolkit. Use VContainer for runtime dependency injection; do not replace it with `RD.DependencyInjection` from UnityTemplates.
+- Build runtime UI with UI Toolkit. Use the linked `RD.DependencyInjection` module for runtime dependency injection; do not add another DI container.
 
 - Put new project-owned content under `Assets/_Project`. Follow the responsibilities in the GDD when adding folders and
   assemblies.
@@ -49,3 +54,25 @@
 ## Asset selection
 
 - First search the project for existing assets and use suitable ones. Only if none fits should you download free assets that match the project's needs and visual direction; verify from the authoritative source that the license permits commercial use, and retain required attribution and license records.
+
+## Check UnityTemplates first
+
+- Before writing reusable code (parsing, saves, settings, audio, input, navigation, UI helpers, timers, localization, startup, state machines, stats, wallet, inventory, quests, cameras and so on), look in the sibling `../UnityTemplates` for an existing module or kit. Scan `../UnityTemplates/Assets/UnityTemplates/Documentation/ModulesCatalog.md` (every package in one line with its dependencies), then read the module `README.md`.
+- Reuse or adapt a fitting module. Write own code only when nothing fits, and say why in the task report. Never copy or fork module sources into this project.
+- Link a module by adding its unit to `UnityTemplates.txt` and running `../UnityTemplates/Tools/Link-UnityTemplates.ps1` with Unity closed.
+
+## Tasks come from Tasks.md
+
+- Always take the next task from `docs/Tasks.md` first. It is the single task list: keep new tasks there, not in other docs, and mark a task done there only after its acceptance criterion holds.
+
+## Task reports
+
+- Report task results in the chat reply only. Never create report, summary or status files for a task (for example `*_Report.md`, `*_SUMMARY.md`, `TASK_RESULT.md`).
+
+## Partial types
+
+- Do not use `partial` types. Allow `partial` only when a framework or source generator requires it (for example attributes or Unity/source-generated code); otherwise keep each type in one file.
+
+## No side branches
+
+- Commit directly to `master`. Do not create feature or task branches unless the user asks for one.

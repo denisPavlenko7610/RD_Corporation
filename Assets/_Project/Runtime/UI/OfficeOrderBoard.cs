@@ -68,11 +68,15 @@ namespace RD.Corporation
 				{
 					CompanyOrderSnapshot[] members = orders.Where(order => GroupOf(order) == group).ToArray();
 					if (members.Length == 0 && group != 1)
+					{
 						continue;
+					}
 
 					list.Add(OfficeUi.Text(_text.Get(headings[group]), "section"));
 					if (members.Length == 0)
+					{
 						list.Add(OfficeUi.EmptyState(_text.Get("emptyDistrict"), "city"));
+					}
 
 					foreach (CompanyOrderSnapshot order in members)
 					{
@@ -84,7 +88,9 @@ namespace RD.Corporation
 			foreach (CompanyOrderSnapshot order in orders)
 			{
 				if (_active.TryGetValue(order.Id, out ActiveCard card))
+				{
 					UpdateActive(card, order, report, state.GameSeconds);
+				}
 			}
 		}
 
@@ -161,10 +167,14 @@ namespace RD.Corporation
 			chips.Add(OfficeUi.Chip(_text.Get("minutesChip", definition.DueSeconds / 60), "clock"));
 			chips.Add(OfficeUi.Chip(_text.Get("qualityChip", definition.QualityThreshold), "flask"));
 			if (definition.Reputation > 0)
+			{
 				chips.Add(OfficeUi.Chip(_text.Get("reputationChip", definition.Reputation), "star", "warn"));
+			}
 
 			if (definition.Subscription > 0)
+			{
 				chips.Add(OfficeUi.Chip(_text.Get("subscriptionChip", definition.Subscription), "trend", "good"));
+			}
 
 			details.Add(chips);
 			if (recipe.Required != Capability.None)
@@ -249,10 +259,14 @@ namespace RD.Corporation
 				)
 			);
 			if (normal.Reused != Capability.None)
+			{
 				actions.Add(ActionButton("fresh", _text.Get("fresh"), () => _execute(new AcceptOrderCommand(id, rush: false, reuse: false))));
+			}
 
 			if (definition.Subscription > 0 && rushed.ExpectedQuality >= definition.QualityThreshold)
+			{
 				actions.Add(ActionButton("rush", _text.Get("rush"), () => _execute(new AcceptOrderCommand(id, rush: true))));
+			}
 
 			return actions;
 		}
@@ -266,20 +280,8 @@ namespace RD.Corporation
 			head.Add(card.StageChip);
 
 			VisualElement details = new();
-			VisualElement steps = OfficeUi.Row("steps");
 			string[] names = { _text.Get("Research"), _text.Get("Development"), _text.Get("Verification"), _text.Get("stageRelease") };
-			card.Steps = new VisualElement[names.Length];
-			for (int index = 0; index < names.Length; index++)
-			{
-				VisualElement step = new() { pickingMode = PickingMode.Ignore };
-				step.AddToClassList("step");
-				VisualElement bar = new() { pickingMode = PickingMode.Ignore };
-				bar.AddToClassList("step-bar");
-				step.Add(bar);
-				step.Add(OfficeUi.Text(names[index], "step-label"));
-				steps.Add(step);
-				card.Steps[index] = step;
-			}
+			VisualElement steps = OfficeUi.Steps(names, out card.Steps);
 
 			details.Add(steps);
 			card.Meter = OfficeUi.Meter(0f);
@@ -301,7 +303,9 @@ namespace RD.Corporation
 			card.NextAction = ActionButton("resolve-block", string.Empty, () =>
 			{
 				if (activeCard.Destination != null)
+				{
 					_openTab(activeCard.Destination);
+				}
 			});
 			card.NextAction.style.alignSelf = Align.FlexStart;
 			details.Add(card.NextAction);
@@ -313,10 +317,14 @@ namespace RD.Corporation
 			int id = order.Id;
 			VisualElement actions = OfficeUi.Row("actions");
 			if (order.Stage == OrderStage.Rework && order.ReusedModules != Capability.None)
+			{
 				actions.Add(ActionButton("rebuild", _text.Get("rebuild"), () => _execute(new RebuildRecipeCommand(id))));
+			}
 
 			if (order.Stage == OrderStage.Rework)
+			{
 				actions.Add(ActionButton("retry", _text.Get("retry"), () => _execute(new RetryVerificationCommand(id)), true));
+			}
 
 			actions.Add(
 				ActionButton(
@@ -343,29 +351,22 @@ namespace RD.Corporation
 			OrderDefinition definition = OrderCatalog.Get(order.TemplateId);
 			BlockReason reason = BlockReason.None;
 			if (report?.Blocked != null)
+			{
 				foreach (OrderBlock block in report.Blocked)
+				{
 					if (block.OrderId == order.Id)
 					{
 						reason = block.Reason;
 						break;
 					}
+				}
+			}
 
 			bool rework = order.Stage == OrderStage.Rework;
 			card.Stage.text = _text.Get(order.Stage.ToString());
 			SetTone(card.StageChip, rework ? "bad" : "info");
 
-			int current = order.Stage switch
-			{
-				OrderStage.Research => 0,
-				OrderStage.Development => 1,
-				_ => 2
-			};
-			for (int index = 0; index < card.Steps.Length; index++)
-			{
-				card.Steps[index].EnableInClassList("step-done", index < current);
-				card.Steps[index].EnableInClassList("step-current", index == current && !rework);
-				card.Steps[index].EnableInClassList("step-bad", index == current && rework);
-			}
+			OfficeUi.SetSteps(card.Steps, order.Stage);
 
 			int total = OrderCatalog.StageWork(order.TemplateId, order.Stage, order.Rush, order.ReusedModules);
 			float progress = total <= 0 ? 1f : 1f - order.RemainingWork / (float)total;
@@ -382,7 +383,9 @@ namespace RD.Corporation
 			};
 			card.NextAction.style.display = card.Destination == null ? DisplayStyle.None : DisplayStyle.Flex;
 			if (card.Destination != null)
+			{
 				card.NextAction.SetLabel(_text.Get(reason == BlockReason.QaStand ? "openBuild" : "openTeam"));
+			}
 
 			long remaining = Math.Max(0, order.DueAt - gameSeconds);
 			card.Deadline.text = order.Late ? _text.Get("late") : $"{remaining / 60:00}:{remaining % 60:00}";
@@ -431,7 +434,9 @@ namespace RD.Corporation
 		private string ForecastBlockText(CompanyForecastScenario scenario, long horizonSeconds)
 		{
 			if (scenario.RejectionCode != null)
+			{
 				return _text.Get(scenario.RejectionCode == "order.active_limit" ? "forecastActiveLimit" : "forecastUnavailable");
+			}
 
 			return scenario.Blocker != BlockReason.None
 				? BlockText(scenario.Blocker)

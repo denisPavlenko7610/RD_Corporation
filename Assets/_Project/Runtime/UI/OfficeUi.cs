@@ -86,7 +86,9 @@ namespace RD.Corporation
 			badge.AddToClassList("furn-badge");
 			badge.AddToClassList("furn-" + kind);
 			if (sizeClass != null)
+			{
 				badge.AddToClassList(sizeClass);
+			}
 
 			badge.Add(Icon(FurnitureIcon(kind), "furn-glyph"));
 			return badge;
@@ -111,10 +113,14 @@ namespace RD.Corporation
 			VisualElement chip = new() { pickingMode = PickingMode.Ignore };
 			chip.AddToClassList("chip");
 			if (tone != null)
+			{
 				chip.AddToClassList("chip-" + tone);
+			}
 
 			if (icon != null)
+			{
 				chip.Add(Icon(icon, "chip-icon"));
+			}
 
 			chip.Add(Text(text, "chip-text"));
 			return chip;
@@ -198,14 +204,18 @@ namespace RD.Corporation
 				foreach (char symbol in part)
 				{
 					if (!char.IsLetter(symbol))
+					{
 						continue;
+					}
 
 					initials += char.ToUpperInvariant(symbol);
 					break;
 				}
 
 				if (initials.Length == 2)
+				{
 					break;
+				}
 			}
 
 			return initials.Length == 0 ? "?" : initials;
@@ -223,6 +233,42 @@ namespace RD.Corporation
 
 		public static string IconOf(string tab) => Array.IndexOf(IconNames, tab) >= 0 ? tab : "orders";
 
+		public static VisualElement Steps(string[] names, out VisualElement[] steps)
+		{
+			VisualElement row = Row("steps");
+			steps = new VisualElement[names.Length];
+			for (int index = 0; index < names.Length; index++)
+			{
+				VisualElement step = new() { pickingMode = PickingMode.Ignore };
+				step.AddToClassList("step");
+				VisualElement bar = new() { pickingMode = PickingMode.Ignore };
+				bar.AddToClassList("step-bar");
+				step.Add(bar);
+				step.Add(Text(names[index], "step-label"));
+				row.Add(step);
+				steps[index] = step;
+			}
+
+			return row;
+		}
+
+		public static void SetSteps(VisualElement[] steps, OrderStage stage)
+		{
+			bool rework = stage == OrderStage.Rework;
+			int current = stage switch
+			{
+				OrderStage.Research => 0,
+				OrderStage.Development => 1,
+				_ => 2
+			};
+			for (int index = 0; index < steps.Length; index++)
+			{
+				steps[index].EnableInClassList("step-done", index < current);
+				steps[index].EnableInClassList("step-current", index == current && !rework);
+				steps[index].EnableInClassList("step-bad", index == current && rework);
+			}
+		}
+
 		public static string BlockReasonKey(BlockReason reason) => reason switch
 		{
 			BlockReason.QaStand => "noQa",
@@ -235,7 +281,9 @@ namespace RD.Corporation
 		public static void Pulse(VisualElement element, string className, long milliseconds)
 		{
 			if (element == null)
+			{
 				return;
+			}
 
 			element.AddToClassList(className);
 			element.schedule.Execute(() => element.RemoveFromClassList(className)).ExecuteLater(milliseconds);

@@ -201,6 +201,25 @@ namespace RD.Corporation.Tests
 		}
 
 		[Test]
+		public void QaFurnitureEffectUsesNearestAccessibleNeighborWithoutApproach()
+		{
+			CompanyBalance balance = new(CreateCatalog(qaEffectAmountBasisPoints: 1500,
+				qaApproachSide: FurnitureApproachSide.None));
+			CompanyState state = CompanySimulation.Create(100, 42, balance);
+			CompanySimulation simulation = new(state, balance.RescueRules, balance);
+			FurnitureState stand = new()
+			{
+				Id = 11, Kind = FurnitureKind.QaStand, DefinitionId = "qa_stand", X = 2, Z = 5
+			};
+			List<FurnitureState> layout = new(state.Furniture) { stand };
+
+			(int Employee, OrderStage Stage, int Delta) effect = simulation.PreviewLayoutEffects(layout)
+				.Single(item => item.Employee == 1 && item.Stage == OrderStage.Verification);
+
+			Assert.That(effect.Delta, Is.EqualTo(15));
+		}
+
+		[Test]
 		public void ComfortFurnitureDoesNotDirectlyIncreaseWorkRate()
 		{
 			CompanyBalance balance = new(CreateCatalog());
@@ -439,14 +458,18 @@ namespace RD.Corporation.Tests
 			Assert.That(order.RemainingWork, Is.LessThan(100000));
 		}
 
-		private static ContentRegistry CreateCatalog(int qaSlots = 1, int qaEffectAmountBasisPoints = 1000)
+		private static ContentRegistry CreateCatalog(
+			int qaSlots = 1,
+			int qaEffectAmountBasisPoints = 1000,
+			FurnitureApproachSide qaApproachSide = FurnitureApproachSide.South
+		)
 		{
 			OfficeContentDefinition garage = new(
 				"garage", "office.garage", "indie", true, 9, 6, 0, 320, 6, 0, 3, 2, 1, 0
 			);
 			FurnitureContentDefinition qaStand = new(
 				"qa_stand", "furniture.qa_stand", "indie", true, FurnitureCategory.QualityAssurance, 775, 2, 1, 0, qaSlots, 0, 0, 1, 10000, 0, 0,
-				"furniture.qa_stand", FurnitureApproachSide.South, true
+				"furniture.qa_stand", qaApproachSide, true
 			);
 			FurnitureContentDefinition desk = new(
 				"desk", "furniture.desk", "indie", true, FurnitureCategory.Work, 300, 1, 1, 1, 0, 0, 0, 0, 10000, 0, 0,
@@ -481,6 +504,17 @@ namespace RD.Corporation.Tests
 				new("contract_late_penalty", 1000, "bp", "test"),
 				new("furniture_resale", 4000, "bp", "test"),
 				new("mentor_training_speed", 1500, "bp", "test"),
+				new("starting_motivation", 80, "points", "test"),
+				new("starting_fatigue", 0, "points", "test"),
+				new("fatigue_work_gain", 5, "points/week", "test"),
+				new("fatigue_rest_recovery", 20, "points/week", "test"),
+				new("motivation_crunch_loss", 8, "points/week", "test"),
+				new("crunch_max_weeks", 2, "weeks", "test"),
+				new("crunch_rate_bonus", 2500, "bp", "test"),
+				new("motivation_factor_min", 6000, "bp", "test"),
+				new("motivation_factor_max", 11000, "bp", "test"),
+				new("fatigue_factor_min", 6000, "bp", "test"),
+				new("fatigue_factor_max", 10000, "bp", "test"),
 				new("office_expansion_cost", 2500, "credits", "test"),
 				new("office_expansion_reputation", 9, "points", "test"),
 				new("restructure_duration", 8, "weeks", "test"),

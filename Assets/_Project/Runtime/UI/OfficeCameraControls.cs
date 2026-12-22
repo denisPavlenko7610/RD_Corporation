@@ -41,6 +41,8 @@ namespace RD.Corporation
 			_camera.backgroundColor = new Color32(211, 226, 238, 255);
 			_root.RegisterCallback<GeometryChangedEvent>(_ => UpdateLayout());
 			_viewport.RegisterCallback<GeometryChangedEvent>(_ => UpdateViewport());
+			// A taller HUD moves the overlay without changing the viewport's own layout.
+			_root.Q("officeOverlay").RegisterCallback<GeometryChangedEvent>(_ => UpdateViewport());
 			_root.schedule.Execute(UpdateLayout);
 			_viewport.RegisterCallback<PointerDownEvent>(Down);
 			_viewport.RegisterCallback<PointerMoveEvent>(Move);
@@ -86,7 +88,9 @@ namespace RD.Corporation
 		{
 			Rect bounds = _root.worldBound;
 			if (bounds.width <= 0 || bounds.height <= 0)
+			{
 				return;
+			}
 
 			bool portrait = bounds.height > bounds.width;
 			SetOfficeOrientation(portrait);
@@ -102,13 +106,17 @@ namespace RD.Corporation
 			VisualElement dockBar = _root.Q("dockBar");
 			Color backdrop = dockBar?.resolvedStyle.backgroundColor ?? Color.clear;
 			if (backdrop.a > 0.99f)
+			{
 				_camera.backgroundColor = backdrop;
+			}
 		}
 
 		private void SetOfficeOrientation(bool portrait)
 		{
 			if (_portrait == portrait)
+			{
 				return;
+			}
 
 			float previousScale = ZoomScale;
 			_portrait = portrait;
@@ -136,7 +144,9 @@ namespace RD.Corporation
 			Rect display = _root.worldBound;
 			Rect viewport = _viewport.worldBound;
 			if (display.width <= 0 || display.height <= 0 || viewport.width <= 0 || viewport.height <= 0)
+			{
 				return;
+			}
 
 			float x = (viewport.xMin - display.xMin) / display.width;
 			float y = (display.yMax - viewport.yMax) / display.height;
@@ -146,7 +156,9 @@ namespace RD.Corporation
 		private void Down(PointerDownEvent evt)
 		{
 			if (evt.button != 0 || _pointers.Count >= 2)
+			{
 				return;
+			}
 
 			_pointers[evt.pointerId] = evt.position;
 			_canPick = _pointers.Count == 1;
@@ -157,20 +169,28 @@ namespace RD.Corporation
 		private void Move(PointerMoveEvent evt)
 		{
 			if (!_pointers.TryGetValue(evt.pointerId, out Vector2 previous))
+			{
 				return;
+			}
 
 			Vector2 next = evt.position;
 			if (_canPick && (next - _tapStart).sqrMagnitude < 16)
+			{
 				return;
+			}
 
 			_canPick = false;
 			if (_pointers.Count == 2)
 			{
 				foreach (KeyValuePair<int, Vector2> pointer in _pointers)
+				{
 					if (pointer.Key != evt.pointerId)
+					{
 						Zoom(
 							(Vector2.Distance(previous, pointer.Value) - Vector2.Distance(next, pointer.Value)) * 0.01f
 						);
+					}
+				}
 			}
 			else
 			{
@@ -204,7 +224,9 @@ namespace RD.Corporation
 		{
 			_pointers.Remove(id);
 			if (_viewport.HasPointerCapture(id))
+			{
 				_viewport.ReleasePointer(id);
+			}
 		}
 
 		private void Zoom(float delta) =>

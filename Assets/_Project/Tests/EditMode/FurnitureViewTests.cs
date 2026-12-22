@@ -58,7 +58,9 @@ namespace RD.Corporation.Tests
 					(int width, int depth, GridCell? approach) = OfficeGrid.Footprint(item, definition);
 					Assert.That(anchor != null, Is.EqualTo(approach.HasValue), definition.Id);
 					if (anchor == null)
+					{
 						continue;
+					}
 
 					// The view places the prefab pivot at the footprint centre and turns it by 90 degrees per rotation step.
 					Vector3 centre = new(item.X + (width - 1) / 2f, 0, item.Z + (depth - 1) / 2f);

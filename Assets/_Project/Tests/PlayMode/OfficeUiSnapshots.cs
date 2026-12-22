@@ -39,7 +39,9 @@ namespace RD.Corporation.Tests
 			PlayerPrefs.DeleteKey("rd.corporation." + _profile + ".tutorial.office-intro-v1");
 			string directory = Path.Combine(Application.persistentDataPath, _profile);
 			if (Directory.Exists(directory))
+			{
 				Directory.Delete(directory, recursive: true);
+			}
 		}
 
 		[UnityTest]
@@ -48,13 +50,17 @@ namespace RD.Corporation.Tests
 		{
 			string output = Environment.GetEnvironmentVariable(DirectoryVariable);
 			if (string.IsNullOrEmpty(output))
+			{
 				Assert.Ignore($"Set {DirectoryVariable} to capture interface snapshots.");
+			}
 
 			Directory.CreateDirectory(output);
 			foreach (string state in new[] { "fresh", "mid" })
 			{
 				if (state == "mid")
+				{
 					WriteProfile(MidGameState());
+				}
 
 				Debug.Log("Loading state " + state);
 				yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
@@ -95,6 +101,17 @@ namespace RD.Corporation.Tests
 								yield return new WaitForSecondsRealtime(0.6f);
 								string name = $"{state}-{(portrait ? "portrait" : compact ? "compact" : "landscape")}-{locale}-{tab}.png";
 								yield return Capture(Path.Combine(output, name), sceneTarget, uiTarget);
+							}
+
+							if (state == "mid")
+							{
+								Submit(root.Q<Button>("tab-orders"));
+								Submit(root.Q<Button>("new-game"));
+								root.Q<TextField>("wizardName").value = "Robot Garden";
+								yield return new WaitForSecondsRealtime(0.6f);
+								string orientation = portrait ? "portrait" : compact ? "compact" : "landscape";
+								yield return Capture(Path.Combine(output, $"wizard-{orientation}-{locale}.png"), sceneTarget, uiTarget);
+								Submit(root.Q<Button>("wizardDiscard"));
 							}
 
 							if (state == "fresh")
@@ -147,7 +164,9 @@ namespace RD.Corporation.Tests
 		{
 			string output = Environment.GetEnvironmentVariable(DirectoryVariable);
 			if (string.IsNullOrEmpty(output))
+			{
 				Assert.Ignore($"Set {DirectoryVariable} to capture interface snapshots.");
+			}
 
 			yield return SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
 
@@ -338,11 +357,13 @@ namespace RD.Corporation.Tests
 								$"logical size {expectedLogicalWidth}x{expectedLogicalHeight}."
 						);
 						if (size.x == 1920)
+						{
 							Assert.That(
 								root.Q("theme-kpi").worldBound.y,
 								Is.EqualTo(root.Q("theme-normal-card").worldBound.y).Within(2f),
 								"All theme samples should fit in one row at 1920x1080."
 							);
+						}
 
 						focusButton.Focus();
 						yield return null;
@@ -415,7 +436,9 @@ namespace RD.Corporation.Tests
 		{
 			string output = Environment.GetEnvironmentVariable(DirectoryVariable);
 			if (string.IsNullOrEmpty(output))
+			{
 				Assert.Ignore($"Set {DirectoryVariable} to capture interface snapshots.");
+			}
 
 			CompanyState state = CompanySimulation.Create(DateTimeOffset.UtcNow.ToUnixTimeSeconds(), 42);
 			state.Chapter = CampaignChapter.ProductStudio;
@@ -425,7 +448,9 @@ namespace RD.Corporation.Tests
 				for (int x = 0; x < OfficeGrid.Width && state.Employees.Count < 6; x++)
 				{
 					if (simulation.Build(FurnitureKind.Desk, x, z, 0))
+					{
 						Assert.That(simulation.Hire(state.Employees.Count + 1), Is.True, "The fixture hire failed.");
+					}
 				}
 			}
 
@@ -469,9 +494,13 @@ namespace RD.Corporation.Tests
 				for (int index = 0; index < samples.Length; index++)
 				{
 					if (index == 60)
+					{
 						Submit(root.Q<Button>("tab-team"));
+					}
 					if (index == 120)
+					{
 						Submit(root.Q<Button>("tab-orders"));
+					}
 
 					yield return null;
 
@@ -513,7 +542,9 @@ namespace RD.Corporation.Tests
 		{
 			string output = Environment.GetEnvironmentVariable(DirectoryVariable);
 			if (string.IsNullOrEmpty(output))
+			{
 				Assert.Ignore($"Set {DirectoryVariable} to capture interface snapshots.");
+			}
 
 			Directory.CreateDirectory(output);
 			string id = Guid.NewGuid().ToString("N");
@@ -531,7 +562,9 @@ namespace RD.Corporation.Tests
 					yield return null;
 
 				if (start.IsFaulted)
+				{
 					throw start.Exception;
+				}
 
 				consumer = start.Result;
 				yield return WaitUntil(() =>
@@ -596,20 +629,28 @@ namespace RD.Corporation.Tests
 			finally
 			{
 				if (camera != null)
+				{
 					camera.targetTexture = null;
+				}
 				if (settings != null)
+				{
 					settings.targetTexture = null;
+				}
 
 				UnityEngine.Object.Destroy(sceneTarget);
 				UnityEngine.Object.Destroy(uiTarget);
 				if (consumer != null)
+				{
 					UnityEngine.Object.DestroyImmediate(consumer.gameObject);
+				}
 
 				foreach (string key in new[] { "language", "reduceMotion", "officeVolume" })
 					PlayerPrefs.DeleteKey(settingsPrefix + key);
 
 				if (Directory.Exists(directory))
+				{
 					Directory.Delete(directory, recursive: true);
+				}
 			}
 		}
 
@@ -633,7 +674,9 @@ namespace RD.Corporation.Tests
 			Button build = root.Q<Button>("tab-build");
 			bool english = build.text == "Build";
 			if (english != (locale == "en"))
+			{
 				Submit(root.Q<Button>("language"));
+			}
 
 			yield return WaitUntil(() => (build.text == "Build") == (locale == "en"));
 			yield return new WaitForSecondsRealtime(0.3f);
@@ -979,7 +1022,9 @@ namespace RD.Corporation.Tests
 		private void AssignProfile(Scene scene, LoadSceneMode mode)
 		{
 			if (scene.path != ScenePath)
+			{
 				return;
+			}
 
 			OfficePreview preview = UnityEngine.Object.FindAnyObjectByType<OfficePreview>();
 			SerializedObject settings = new(preview);
